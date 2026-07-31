@@ -1,17 +1,20 @@
 import { useEffect, useCallback } from 'react';
 import { Dialog, IconButton, Box, Typography } from '@mui/material';
 import { Close, ChevronLeft, ChevronRight } from '@mui/icons-material';
+import type { ImageVariants } from '@/types/api';
+import { getImageSource } from '@/utils/imageVariants';
 
 interface LightboxProps {
   open: boolean;
   images: string[];
+  imageVariants?: ImageVariants[];
   currentIndex: number;
   onClose: () => void;
   onNavigate: (index: number) => void;
   alt?: string;
 }
 
-export default function Lightbox({ open, images, currentIndex, onClose, onNavigate, alt }: LightboxProps) {
+export default function Lightbox({ open, images, imageVariants, currentIndex, onClose, onNavigate, alt }: LightboxProps) {
   const handlePrev = useCallback(() => {
     if (currentIndex > 0) onNavigate(currentIndex - 1);
   }, [currentIndex, onNavigate]);
@@ -93,7 +96,7 @@ export default function Lightbox({ open, images, currentIndex, onClose, onNaviga
       >
         <Box
           component="img"
-          src={images[currentIndex]}
+           src={getImageSource(images[currentIndex], imageVariants?.[currentIndex], 'original')}
           alt={alt ? `${alt} ${currentIndex + 1}` : ''}
           tabIndex={0}
           role="img"

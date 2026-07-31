@@ -13,6 +13,8 @@ interface ResponsiveImageProps extends Omit<BoxProps, 'component'> {
   srcSet?: { url: string; width: number }[];
   /** 是否懒加载，默认 true */
   lazy?: boolean;
+  /** 首屏关键图片可设置为 high，其他图片保持默认 auto */
+  fetchPriority?: 'high' | 'low' | 'auto';
 }
 
 const transparentPlaceholder = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
@@ -35,6 +37,7 @@ const ResponsiveImage = ({
   sizes = '100vw',
   srcSet,
   lazy = true,
+  fetchPriority,
   sx,
   ...rest
 }: ResponsiveImageProps) => {
@@ -52,6 +55,7 @@ const ResponsiveImage = ({
       {...(srcSetStr ? { srcSet: srcSetStr } : {})}
       loading={lazy ? 'lazy' : 'eager'}
       decoding="async"
+      fetchPriority={fetchPriority}
       sx={sx}
       {...rest}
     />

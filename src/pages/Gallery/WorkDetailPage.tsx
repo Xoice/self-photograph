@@ -9,6 +9,7 @@ import SEOHead from '@/components/ui/SEOHead';
 import ShareButton from '@/components/ui/ShareButton';
 import Lightbox from '@/components/ui/Lightbox';
 import ResponsiveImage from '@/components/ui/ResponsiveImage';
+import { getImageSource, getImageSrcSet } from '@/utils/imageVariants';
 
 const WorkDetailPage = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -158,7 +159,7 @@ const WorkDetailPage = () => {
         </Box>
 
         <Box className="work-section" sx={{ mb: 8 }}>
-          <ResponsiveImage src={work.coverImage} alt={work.title} sizes="(min-width: 1200px) 1200px, 100vw"
+          <ResponsiveImage src={getImageSource(work.coverImage, work.coverImageVariants, 'detail')} srcSet={getImageSrcSet(work.coverImageVariants)} alt={work.title} sizes="(min-width: 1200px) 1200px, 100vw"
            tabIndex={0}
            role="button"
           onClick={() => { setLightboxIndex(0); setLightboxOpen(true); }}
@@ -195,7 +196,8 @@ const WorkDetailPage = () => {
                 <ResponsiveImage
                   key={idx}
 
-                  src={img}
+                   src={getImageSource(img, work.imageVariants?.[idx + 1], 'detail')}
+                   srcSet={getImageSrcSet(work.imageVariants?.[idx + 1])}
                   alt={`${work.title} - ${idx + 2}`}
                    sizes="(min-width: 1200px) 1200px, 100vw"
                    tabIndex={0}
@@ -220,6 +222,7 @@ const WorkDetailPage = () => {
       <Lightbox
         open={lightboxOpen}
         images={work.images}
+        imageVariants={work.imageVariants}
         currentIndex={lightboxIndex}
         onClose={() => setLightboxOpen(false)}
         onNavigate={setLightboxIndex}

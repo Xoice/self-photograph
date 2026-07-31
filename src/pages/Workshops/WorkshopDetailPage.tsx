@@ -9,6 +9,7 @@ import { useWorkshop } from '@/hooks/useWorkshop';
 import SEOHead from '@/components/ui/SEOHead';
 import ShareButton from '@/components/ui/ShareButton';
 import EnrollmentDialog from '@/components/ui/EnrollmentDialog';
+import { getImageSource } from '@/utils/imageVariants';
 
 const formatDate = (dateStr?: string | null) => {
   if (!dateStr) return '--';
@@ -99,7 +100,7 @@ const WorkshopDetailPage = () => {
       <SEOHead
         title={workshop.title}
         description={workshop.summary}
-        image={workshop.coverImage}
+        image={getImageSource(workshop.coverImage, workshop.coverImageVariants, 'detail')}
         url={`/workshops/${workshop.slug}`}
         type="article"
       />

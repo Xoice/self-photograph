@@ -4,13 +4,15 @@ import { Delete, ContentCopy, Check, Edit, Search } from '@mui/icons-material';
 import { getErrorMessage } from '@/utils/error';
 import { Close } from '@mui/icons-material';
 import { TextField, InputAdornment } from '@mui/material';
-import { getMediaList, deleteMedia, renameMedia, type MediaItem } from '@/api/media';
+import { getMediaList, deleteMedia, renameMedia, generateMissingVariants, type MediaItem } from '@/api/media';
 import ImageUploader from '@/components/ui/ImageUploader';
+import ResponsiveImage from '@/components/ui/ResponsiveImage';
 
 const MediaPage = () => {
   const [items, setItems] = useState<MediaItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -22,6 +24,7 @@ const MediaPage = () => {
   const [renameTarget, setRenameTarget] = useState<MediaItem | null>(null);
   const [renameValue, setRenameValue] = useState('');
   const [renaming, setRenaming] = useState(false);
+  const [generating, setGenerating] = useState(false);
 
   const loadMedia = useCallback(() => {
     setLoading(true);
@@ -88,6 +91,21 @@ const MediaPage = () => {
     loadMedia();
   };
 
+  const handleGenerateVariants = async () => {
+    setGenerating(true);
+    setError('');
+    setSuccess('');
+    try {
+      const result = await generateMissingVariants();
+      setSuccess(`变体生成完成：处理 ${result.generated} 张，跳过 ${result.skipped} 张`);
+      loadMedia();
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, '生成图片变体失败'));
+    } finally {
+      setGenerating(false);
+    }
+  };
+
   return (
     <Container maxWidth="lg" sx={{ py: 4 }}>
       {error && (
@@ -95,8 +113,18 @@ const MediaPage = () => {
           {error}
         </Alert>
       )}
+      {success && (
+        <Alert severity="success" sx={{ mb: 3 }} onClose={() => setSuccess('')}>
+          {success}
+        </Alert>
+      )}
 
-      <Typography variant="h4" sx={{ mb: 4, fontWeight: 700 }}>媒体库</Typography>
+       <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ xs: 'flex-start', sm: 'center' }} spacing={2} sx={{ mb: 4 }}>
+         <Typography variant="h4" sx={{ fontWeight: 700 }}>媒体库</Typography>
+         <Button variant="outlined" onClick={handleGenerateVariants} disabled={generating}>
+           {generating ? '生成中...' : '补生成图片变体'}
+         </Button>
+       </Stack>
 
       <Box sx={{ mb: 4 }}>
         <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>上传新图片</Typography>
@@ -149,14 +177,11 @@ const MediaPage = () => {
                   }}
                   onClick={() => setPreviewItem(item)}
                 >
-                  <Box
-                    component="img"
-                    src={item.url}
-                    alt={item.fileName}
-                    loading="lazy"
-                    decoding="async"
-                    sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                  />
+                   <ResponsiveImage
+                     src={item.thumbnailUrl || item.url}
+                     alt={item.fileName}
+                     sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                   />
                   <Stack
                     direction="row"
                     spacing={0.5}

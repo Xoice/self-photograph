@@ -2,6 +2,7 @@ import { Injectable, NotFoundException, ConflictException } from '@nestjs/common
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { sanitizeHtml } from '../../common/utils/sanitize';
+import { imageVariantsFor } from '../../common/utils/image-variants';
 
 @Injectable()
 export class WorkshopsService {
@@ -50,6 +51,15 @@ export class WorkshopsService {
       }),
       this.prisma.workshop.count({ where }),
     ]);
+    const media = await this.prisma.mediaAsset.findMany({
+      where: { url: { in: items.map((w) => w.coverImage).filter((url): url is string => Boolean(url)) } },
+      select: { url: true, thumbnailUrl: true, mediumUrl: true, detailUrl: true },
+    });
+    const variantsByOriginal = new Map(media.map((m) => [m.url, {
+      thumbnail: m.thumbnailUrl,
+      medium: m.mediumUrl,
+      detail: m.detailUrl,
+    }]));
 
     return {
       items: items.map((w) => ({
@@ -60,6 +70,7 @@ export class WorkshopsService {
         summary: w.summary,
         content: w.content,
         coverImage: w.coverImage,
+        coverImageVariants: imageVariantsFor(w.coverImage, variantsByOriginal),
         priceText: w.priceText,
         location: w.location,
         startDate: w.startDate?.toISOString(),
@@ -95,6 +106,16 @@ export class WorkshopsService {
     if (!workshop) throw new NotFoundException('活动不存在');
     if (!includeUnpublished && !workshop.isPublished) throw new NotFoundException('活动不存在');
 
+    const media = workshop.coverImage ? await this.prisma.mediaAsset.findFirst({
+      where: { url: workshop.coverImage },
+      select: { url: true, thumbnailUrl: true, mediumUrl: true, detailUrl: true },
+    }) : null;
+    const variantsByOriginal = new Map(media ? [[media.url, {
+      thumbnail: media.thumbnailUrl,
+      medium: media.mediumUrl,
+      detail: media.detailUrl,
+    }]] : []);
+
     const siteConfig = await this.prisma.siteConfig.findFirst();
 
     const feeIncludes = workshop.feeItems.filter((f) => f.type === 'included').map((f) => f.content);
@@ -108,6 +129,7 @@ export class WorkshopsService {
       summary: workshop.summary,
       content: workshop.content,
       coverImage: workshop.coverImage,
+      coverImageVariants: imageVariantsFor(workshop.coverImage, variantsByOriginal),
       priceText: workshop.priceText,
       location: workshop.location,
       startDate: workshop.startDate?.toISOString(),

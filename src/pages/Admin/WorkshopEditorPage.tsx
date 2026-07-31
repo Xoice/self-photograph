@@ -87,8 +87,9 @@ const WorkshopEditorPage = () => {
   }, [id, isNew]);
 
   useEffect(() => {
+    const timers = debounceTimers.current;
     return () => {
-      Object.values(debounceTimers.current).forEach(clearTimeout);
+      Object.values(timers).forEach(clearTimeout);
     };
   }, []);
 

@@ -6,6 +6,8 @@ import { useGSAP } from '@gsap/react';
 import { gsap, ScrollTrigger } from '@/utils/gsap';
 import { useWorkshops } from '@/hooks/useWorkshops';
 import type { WorkshopStatus } from '@/types/api';
+import ResponsiveImage from '@/components/ui/ResponsiveImage';
+import { getImageSource, getImageSrcSet } from '@/utils/imageVariants';
 
 const statusMap: Record<WorkshopStatus, string> = {
   draft: '草稿',
@@ -95,7 +97,16 @@ const PhotographyStudy = () => {
                       boxShadow: workshop.isFeatured ? '0 20px 40px rgba(224, 164, 88, 0.2)' : '0 20px 40px rgba(0,0,0,0.4)',
                     },
                   }}
-                >
+                 >
+                  {workshop.coverImage && (
+                    <ResponsiveImage
+                      src={getImageSource(workshop.coverImage, workshop.coverImageVariants, 'thumbnail')}
+                      srcSet={getImageSrcSet(workshop.coverImageVariants)}
+                      alt={workshop.title}
+                      sizes="(min-width: 900px) 50vw, 100vw"
+                      sx={{ width: '100%', aspectRatio: '16/9', objectFit: 'cover', display: 'block' }}
+                    />
+                  )}
                   <CardContent sx={{ p: 4, flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
                     <Stack direction="row" spacing={1} sx={{ mb: 2, flexWrap: 'wrap' }}>
                       {workshop.tags.map((tag) => (

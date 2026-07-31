@@ -3,6 +3,8 @@ import gsap from 'gsap';
 import { lazy, Suspense, useRef, useState, useEffect } from 'react';
 import { useSiteConfig } from '@/hooks/useSiteConfig';
 import { useGalleryWorks } from '@/hooks/useGalleryWorks';
+import ResponsiveImage from '@/components/ui/ResponsiveImage';
+import { getImageSource, getImageSrcSet } from '@/utils/imageVariants';
 
 const HeroCanvas = lazy(() => import('../../../components/three/HeroCanvas'));
 
@@ -30,7 +32,8 @@ const HeroSection = () => {
   const [canvasVisible, setCanvasVisible] = useState(true);
   const { data: config } = useSiteConfig();
   const { data: galleryData } = useGalleryWorks({ featured: true, pageSize: 1 });
-  const heroImage = galleryData?.items?.[0]?.coverImage;
+  const heroWork = galleryData?.items?.[0];
+  const heroImage = heroWork ? getImageSource(heroWork.coverImage, heroWork.coverImageVariants, 'detail') : undefined;
 
   const titleParts = config?.heroTitle?.trim().split(/\s+/) ?? [];
   const subtitle = config?.heroSubtitle?.trim() ?? '';
@@ -145,11 +148,14 @@ const HeroSection = () => {
     >
       {/* 真实代表作背景图 */}
       {heroImage && (
-        <Box
-          component="img"
-          src={heroImage}
-          alt=""
-          aria-hidden="true"
+          <ResponsiveImage
+            src={heroImage}
+            alt=""
+            srcSet={heroWork ? getImageSrcSet(heroWork.coverImageVariants) : undefined}
+            sizes="100vw"
+            lazy={false}
+            fetchPriority="high"
+            aria-hidden="true"
           sx={{
             position: 'absolute',
             inset: 0,

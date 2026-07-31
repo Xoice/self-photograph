@@ -40,6 +40,13 @@ export interface SiteConfig {
   footerText: string;
 }
 
+export interface ImageVariants {
+  original: string;
+  thumbnail: string | null;
+  medium: string | null;
+  detail: string | null;
+}
+
 export interface GalleryCategory {
   id: string;
   name: string;
@@ -61,6 +68,7 @@ export interface GalleryWorkItem {
   summary: string;
   description?: string;
   coverImage: string;
+  coverImageVariants?: ImageVariants | null;
   categoryId: string | null;
   category: { name: string; slug: string };
   tags: string[];
@@ -73,6 +81,7 @@ export interface GalleryWorkItem {
 export interface GalleryWorkDetail extends GalleryWorkItem {
   description: string;
   images: string[];
+  imageVariants?: ImageVariants[];
   location: string;
   shootDate: string;
   cameraInfo: string;
@@ -86,6 +95,7 @@ export interface VideoItem {
   platform: string;
   videoUrl: string;
   coverImage: string;
+  coverImageVariants?: ImageVariants | null;
   durationSeconds: number;
   durationText: string;
   category: string;
@@ -109,6 +119,7 @@ export interface WorkshopSummary {
   summary: string;
   content?: string;
   coverImage: string;
+  coverImageVariants?: ImageVariants | null;
   priceText: string;
   location: string;
   startDate: string;

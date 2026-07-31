@@ -2,6 +2,7 @@
 import { Prisma } from '@prisma/client';
 
 import { sanitizeHtml } from '../../common/utils/sanitize';
+import { imageVariantsFor } from '../../common/utils/image-variants';
 
 interface CategoryInput {
   name?: string;
@@ -147,6 +148,15 @@ export class GalleryService {
       }),
       this.prisma.galleryWork.count({ where }),
     ]);
+    const media = await this.prisma.mediaAsset.findMany({
+      where: { url: { in: items.map((w) => w.coverImage) } },
+      select: { url: true, thumbnailUrl: true, mediumUrl: true, detailUrl: true },
+    });
+    const variantsByOriginal = new Map(media.map((m) => [m.url, {
+      thumbnail: m.thumbnailUrl,
+      medium: m.mediumUrl,
+      detail: m.detailUrl,
+    }]));
 
     return {
       items: items.map((w) => ({
@@ -155,6 +165,7 @@ export class GalleryService {
         slug: w.slug,
         summary: w.summary,
         coverImage: w.coverImage,
+        coverImageVariants: imageVariantsFor(w.coverImage, variantsByOriginal),
         categoryId: w.categoryId,
         category: w.category,
         tags: w.tags.map((t) => t.name),
@@ -183,6 +194,16 @@ export class GalleryService {
     });
     if (!work) throw new NotFoundException('作品不存在');
     if (!includeUnpublished && !work.isPublished) throw new NotFoundException('作品不存在');
+    const imageUrls = [work.coverImage, work.thumbnailImage].filter((url): url is string => Boolean(url));
+    const media = await this.prisma.mediaAsset.findMany({
+      where: { url: { in: imageUrls } },
+      select: { url: true, thumbnailUrl: true, mediumUrl: true, detailUrl: true },
+    });
+    const variantsByOriginal = new Map(media.map((m) => [m.url, {
+      thumbnail: m.thumbnailUrl,
+      medium: m.mediumUrl,
+      detail: m.detailUrl,
+    }]));
     return {
       id: work.id,
       title: work.title,
@@ -190,7 +211,9 @@ export class GalleryService {
       summary: work.summary,
       description: work.description,
       coverImage: work.coverImage,
+      coverImageVariants: imageVariantsFor(work.coverImage, variantsByOriginal),
       images: work.thumbnailImage ? [work.coverImage, work.thumbnailImage] : [work.coverImage],
+      imageVariants: imageUrls.map((url) => imageVariantsFor(url, variantsByOriginal)),
       category: work.category,
       tags: work.tags.map((t) => t.name),
       location: work.location,

@@ -2,6 +2,7 @@ import { Injectable, ConflictException, NotFoundException } from '@nestjs/common
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { sanitizeHtml } from '../../common/utils/sanitize';
+import { imageVariantsFor } from '../../common/utils/image-variants';
 
 @Injectable()
 export class VideosService {
@@ -30,6 +31,15 @@ export class VideosService {
       }),
       this.prisma.video.count({ where }),
     ]);
+    const media = await this.prisma.mediaAsset.findMany({
+      where: { url: { in: items.map((v) => v.coverImage).filter((url): url is string => Boolean(url)) } },
+      select: { url: true, thumbnailUrl: true, mediumUrl: true, detailUrl: true },
+    });
+    const variantsByOriginal = new Map(media.map((m) => [m.url, {
+      thumbnail: m.thumbnailUrl,
+      medium: m.mediumUrl,
+      detail: m.detailUrl,
+    }]));
 
     return {
       items: items.map((v) => ({
@@ -40,6 +50,7 @@ export class VideosService {
         platform: v.platform,
         videoUrl: v.videoUrl,
         coverImage: v.coverImage,
+        coverImageVariants: imageVariantsFor(v.coverImage, variantsByOriginal),
         durationSeconds: v.durationSeconds,
         durationText: v.durationSeconds
           ? `${Math.floor(v.durationSeconds / 60)}:${String(v.durationSeconds % 60).padStart(2, '0')}`

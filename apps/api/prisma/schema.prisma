@@ -203,6 +203,9 @@ model MediaAsset {
   fileType  String   @map("file_type")
   mimeType  String   @map("mime_type")
   url       String
+  thumbnailUrl String? @map("thumbnail_url")
+  mediumUrl String? @map("medium_url")
+  detailUrl String? @map("detail_url")
   width     Int?
   height    Int?
   sizeBytes Int?     @map("size_bytes")

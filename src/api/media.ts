@@ -3,6 +3,9 @@ import apiClient from './client';
 export interface MediaItem {
   id: string;
   url: string;
+  thumbnailUrl: string | null;
+  mediumUrl: string | null;
+  detailUrl: string | null;
   fileName: string;
   fileType: string;
   mimeType: string;
@@ -15,6 +18,9 @@ export interface MediaItem {
 export interface UploadResult {
   id: string;
   url: string;
+  thumbnailUrl: string | null;
+  mediumUrl: string | null;
+  detailUrl: string | null;
   fileName: string;
   width: number | null;
   height: number | null;
@@ -45,4 +51,15 @@ export function renameMedia(id: string, fileName: string): Promise<MediaItem> {
 
 export function deleteMedia(id: string): Promise<void> {
   return apiClient.delete(`/admin/media/${id}`);
+}
+
+export interface GenerateVariantsResult {
+  generated: number;
+  skipped: number;
+  failed: number;
+  total: number;
+}
+
+export function generateMissingVariants(): Promise<GenerateVariantsResult> {
+  return apiClient.post('/admin/media/generate-variants');
 }

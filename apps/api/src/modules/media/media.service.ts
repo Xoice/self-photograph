@@ -1,7 +1,9 @@
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { join } from 'path';
+import { dirname, join } from 'path';
 import { existsSync, unlinkSync, openSync, readSync, closeSync } from 'fs';
+import { basename, extname } from 'path';
+import sharp = require('sharp');
 import { PrismaService } from '../../prisma/prisma.service';
 
 const MAGIC_BYTES: Record<string, number[]> = {
@@ -45,35 +47,44 @@ export class MediaService {
     const detected = readAndDetectMime(file.path);
     if (!detected || detected !== file.mimetype) {
       if (file.path && existsSync(file.path)) {
-        try { unlinkSync(file.path); } catch {}
+        try { unlinkSync(file.path); } catch { /* best effort cleanup */ }
       }
       throw new BadRequestException('文件内容与声明的类型不匹配');
     }
 
     const dimensions = readImageDimensions(file.path);
+    let variants: { thumbnailUrl: string; mediumUrl: string; detailUrl: string };
+    try {
+      variants = await this.generateVariants(file.path);
+    } catch (error) {
+      this.removeFile(file.path);
+      throw error;
+    }
 
-    const media = await this.prisma.mediaAsset.create({
-      data: {
+    try {
+      const media = await this.prisma.mediaAsset.create({
+        data: {
         fileName: customName || file.originalname,
         fileType: file.mimetype.split('/')[1] || 'unknown',
         mimeType: file.mimetype,
         url: `/uploads/${file.filename}`,
+        thumbnailUrl: variants.thumbnailUrl,
+        mediumUrl: variants.mediumUrl,
+        detailUrl: variants.detailUrl,
         width: dimensions?.width ?? null,
         height: dimensions?.height ?? null,
         sizeBytes: file.size,
         provider: 'local',
         createdBy: userId,
-      },
-    });
+        },
+      });
 
-    return {
-      id: media.id,
-      url: media.url,
-      fileName: media.fileName,
-      width: media.width,
-      height: media.height,
-      sizeBytes: media.sizeBytes,
-    };
+      return this.toMediaResponse(media);
+    } catch (error) {
+      this.removeVariantFiles(variants);
+      this.removeFile(file.path);
+      throw error;
+    }
   }
 
   async getMediaList(query: { page?: number; pageSize?: number; type?: string; q?: string }) {
@@ -106,6 +117,9 @@ export class MediaService {
         fileName: m.fileName,
         fileType: m.fileType,
         mimeType: m.mimeType,
+        thumbnailUrl: m.thumbnailUrl,
+        mediumUrl: m.mediumUrl,
+        detailUrl: m.detailUrl,
         width: m.width,
         height: m.height,
         sizeBytes: m.sizeBytes,
@@ -144,7 +158,123 @@ export class MediaService {
         // 删盘失败不阻断数据库删除流程
       }
     }
+    this.removeVariantFiles({
+      thumbnailUrl: media.thumbnailUrl,
+      mediumUrl: media.mediumUrl,
+      detailUrl: media.detailUrl,
+    });
     return this.prisma.mediaAsset.delete({ where: { id } });
+  }
+
+  async generateMissingVariants() {
+    const mediaItems = await this.prisma.mediaAsset.findMany({
+      where: { provider: 'local' },
+      orderBy: { createdAt: 'asc' },
+    });
+    let generated = 0;
+    let skipped = 0;
+    let failed = 0;
+
+    for (const media of mediaItems) {
+      if (media.thumbnailUrl && media.mediumUrl && media.detailUrl) {
+        skipped++;
+        continue;
+      }
+      const filePath = media.url.startsWith('/uploads/') ? join(process.cwd(), media.url) : '';
+      if (!filePath || !existsSync(filePath)) {
+        skipped++;
+        continue;
+      }
+      try {
+        const variants = await this.generateVariants(filePath);
+        await this.prisma.mediaAsset.update({
+          where: { id: media.id },
+          data: variants,
+        });
+        generated++;
+      } catch {
+        failed++;
+      }
+    }
+
+    return { generated, skipped, failed, total: mediaItems.length };
+  }
+
+  private async generateVariants(filePath: string) {
+    const extension = extname(filePath);
+    const stem = basename(filePath, extension);
+    const directory = dirname(filePath);
+    const createVariant = async (suffix: string, width: number, quality: number) => {
+      const outputPath = join(directory, `${stem}--${suffix}.webp`);
+      await sharp(filePath)
+        .rotate()
+        .resize({ width, withoutEnlargement: true })
+        .webp({ quality })
+        .toFile(outputPath);
+      return `/uploads/${stem}--${suffix}.webp`;
+    };
+
+    const generated: string[] = [];
+    try {
+      const thumbnailUrl = await createVariant('thumb', 400, 76);
+      generated.push(thumbnailUrl);
+      const mediumUrl = await createVariant('medium', 1200, 82);
+      generated.push(mediumUrl);
+      const detailUrl = await createVariant('detail', 2400, 86);
+      generated.push(detailUrl);
+      return { thumbnailUrl, mediumUrl, detailUrl };
+    } catch (error) {
+      this.removeVariantFiles({
+        thumbnailUrl: generated[0],
+        mediumUrl: generated[1],
+        detailUrl: generated[2],
+      });
+      throw error;
+    }
+  }
+
+  private removeVariantFiles(variants: { thumbnailUrl?: string | null; mediumUrl?: string | null; detailUrl?: string | null }) {
+    for (const url of [variants.thumbnailUrl, variants.mediumUrl, variants.detailUrl]) {
+      if (!url?.startsWith('/uploads/')) continue;
+      const filePath = join(process.cwd(), url);
+      try {
+        if (existsSync(filePath)) unlinkSync(filePath);
+      } catch {
+        // Variant cleanup is best effort and must not mask the original operation.
+      }
+    }
+  }
+
+  private removeFile(filePath: string) {
+    try {
+      if (existsSync(filePath)) unlinkSync(filePath);
+    } catch {
+      // File cleanup is best effort and must not mask the original operation.
+    }
+  }
+
+  private toMediaResponse(media: {
+    id: string;
+    url: string;
+    fileName: string;
+    thumbnailUrl: string | null;
+    mediumUrl: string | null;
+    detailUrl: string | null;
+    width: number | null;
+    height: number | null;
+    sizeBytes: number | null;
+  }) {
+    return {
+      id: media.id,
+      url: media.url,
+      thumbnailUrl: media.thumbnailUrl,
+      mediumUrl: media.mediumUrl,
+      detailUrl: media.detailUrl,
+      fileName: media.fileName,
+      width: media.width,
+      height: media.height,
+      sizeBytes: media.sizeBytes,
+    };
   }
 }
 

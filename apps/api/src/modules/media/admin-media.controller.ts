@@ -27,6 +27,12 @@ export class AdminMediaController {
     });
   }
 
+  @Post('generate-variants')
+  @Throttle({ default: { limit: 1, ttl: 60000 } })
+  async generateVariants() {
+    return this.mediaService.generateMissingVariants();
+  }
+
   @Patch(':id/rename')
   async renameMedia(@Param('id', ParseUUIDPipe) id: string, @Body('fileName') fileName: string) {
     return this.mediaService.renameMedia(id, fileName);

@@ -110,8 +110,10 @@ const MediaBrowser = ({ open, onClose, onSelect }: MediaBrowserProps) => {
                   >
                     <Box
                       component="img"
-                      src={item.url}
+                      src={item.thumbnailUrl || item.url}
                       alt={item.fileName}
+                      loading="lazy"
+                      decoding="async"
                       sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
                     />
                     <Box

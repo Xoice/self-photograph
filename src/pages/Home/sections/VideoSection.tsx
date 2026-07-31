@@ -7,6 +7,7 @@ import { cardHoverSx } from '@/utils/theme';
 import ResponsiveImage from '@/components/ui/ResponsiveImage';
 import { useVideos } from '@/hooks/useVideos';
 import { useSiteConfig } from '@/hooks/useSiteConfig';
+import { getImageSource, getImageSrcSet } from '@/utils/imageVariants';
 
 const VideoSection = () => {
   const sectionRef = useRef<HTMLDivElement>(null);
@@ -76,7 +77,8 @@ const VideoSection = () => {
                   <Box sx={{ position: 'relative', aspectRatio: '16/9' }}>
                     {video.coverImage && (
                     <ResponsiveImage
-                      src={video.coverImage}
+                      src={getImageSource(video.coverImage, video.coverImageVariants, 'thumbnail')}
+                      srcSet={getImageSrcSet(video.coverImageVariants)}
                       alt={video.title}
                       sizes="(min-width: 900px) 33vw, 100vw"
                       sx={{ height: '100%', objectFit: 'cover' }}

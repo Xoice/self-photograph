@@ -693,6 +693,9 @@
   "data": {
     "id": "media_uuid",
     "url": "/uploads/1781427729851-369158021.jpg",
+    "thumbnailUrl": "/uploads/1781427729851-369158021--thumb.webp",
+    "mediumUrl": "/uploads/1781427729851-369158021--medium.webp",
+    "detailUrl": "/uploads/1781427729851-369158021--detail.webp",
     "fileName": "cover.jpg",
     "width": null,
     "height": null,
@@ -704,6 +707,27 @@
 ### 获取媒体列表
 
 `GET /api/v1/admin/media`
+
+列表数据包含 `thumbnailUrl`、`mediumUrl`、`detailUrl`。前端媒体库和内容列表应优先使用缩略图或中图，`url` 保留为原图地址。
+
+公开画廊、视频和研学数据中的 `coverImageVariants` 结构如下：
+
+```json
+{
+  "original": "/uploads/original.jpg",
+  "thumbnail": "/uploads/original--thumb.webp",
+  "medium": "/uploads/original--medium.webp",
+  "detail": "/uploads/original--detail.webp"
+}
+```
+
+作品详情还会为 `images` 对应返回 `imageVariants`，供详情图和 Lightbox 按需选择资源。
+
+### 补生成历史媒体变体
+
+`POST /api/v1/admin/media/generate-variants`
+
+为本地媒体库中缺少变体的原图生成三种 WebP 展示图。该接口需要管理员 JWT，建议部署后手动执行一次。
 
 查询参数：
 
@@ -794,3 +818,4 @@
 33. `POST /api/v1/admin/media/upload`
 34. `PATCH /api/v1/admin/media/:id`
 35. `DELETE /api/v1/admin/media/:id`
+36. `POST /api/v1/admin/media/generate-variants`

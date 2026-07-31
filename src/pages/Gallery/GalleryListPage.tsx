@@ -8,6 +8,7 @@ import { useGalleryCategories } from '@/hooks/useGalleryCategories';
 import SEOHead from '@/components/ui/SEOHead';
 import ResponsiveImage from '@/components/ui/ResponsiveImage';
 import { Home } from '@mui/icons-material';
+import { getImageSource, getImageSrcSet } from '@/utils/imageVariants';
 
 const GalleryListPage = () => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -123,7 +124,8 @@ const GalleryListPage = () => {
                   }}
                 >
                   <ResponsiveImage
-                    src={work.coverImage}
+                    src={getImageSource(work.coverImage, work.coverImageVariants, 'medium')}
+                    srcSet={getImageSrcSet(work.coverImageVariants)}
                     alt={work.title}
                     sizes="(min-width: 1200px) 25vw, (min-width: 900px) 33vw, 100vw"
                     sx={{
