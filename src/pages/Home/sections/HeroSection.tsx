@@ -5,6 +5,7 @@ import { useSiteConfig } from '@/hooks/useSiteConfig';
 import { useGalleryWorks } from '@/hooks/useGalleryWorks';
 import ResponsiveImage from '@/components/ui/ResponsiveImage';
 import { getImageSource, getImageSrcSet } from '@/utils/imageVariants';
+import { prefersReducedMotion, usePrefersReducedMotion } from '@/utils/motion';
 
 const HeroCanvas = lazy(() => import('../../../components/three/HeroCanvas'));
 
@@ -30,14 +31,38 @@ const HeroFallback = () => (
 const HeroSection = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [canvasVisible, setCanvasVisible] = useState(true);
+  const [canvasReady, setCanvasReady] = useState(false);
+  const [loadedHeroImage, setLoadedHeroImage] = useState<string>();
+  const reducedMotion = usePrefersReducedMotion();
+  const canvasEligible = useState(() => {
+    if (typeof window === 'undefined') return false;
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    const deviceMemory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+    const lowPowerDevice = Boolean(connection?.saveData)
+      || (typeof deviceMemory === 'number' && deviceMemory <= 2)
+      || (navigator.hardwareConcurrency > 0 && navigator.hardwareConcurrency <= 2);
+    // HeroCanvas has a dedicated low-density mobile profile. Keep the galaxy
+    // effect on normal phones/tablets, while still avoiding very low-power devices.
+    return !lowPowerDevice;
+  })[0];
   const { data: config } = useSiteConfig();
   const { data: galleryData } = useGalleryWorks({ featured: true, pageSize: 1 });
   const heroWork = galleryData?.items?.[0];
   const heroImage = heroWork ? getImageSource(heroWork.coverImage, heroWork.coverImageVariants, 'detail') : undefined;
+  const heroImageLoaded = !heroImage || loadedHeroImage === heroImage;
 
   const titleParts = config?.heroTitle?.trim().split(/\s+/) ?? [];
   const subtitle = config?.heroSubtitle?.trim() ?? '';
   const hasHeroCopy = titleParts.length > 0 || subtitle.length > 0;
+
+  useEffect(() => {
+    if (reducedMotion || !canvasEligible) {
+      const timer = window.setTimeout(() => setCanvasReady(false), 0);
+      return () => window.clearTimeout(timer);
+    }
+    const timer = window.setTimeout(() => setCanvasReady(true), 800);
+    return () => window.clearTimeout(timer);
+  }, [canvasEligible, reducedMotion]);
 
   // 滚出视口后暂停 R3F 渲染循环，省 CPU
   useEffect(() => {
@@ -53,7 +78,7 @@ const HeroSection = () => {
 
   useEffect(() => {
     const container = containerRef.current;
-    if (!container || !hasHeroCopy) return undefined;
+    if (!container || !hasHeroCopy || prefersReducedMotion()) return undefined;
 
     const context = gsap.context(() => {
       const tl = gsap.timeline();
@@ -85,7 +110,7 @@ const HeroSection = () => {
   // 文字 3D 视差：入场动画完成后启用，幅度小不影响可读性
   useEffect(() => {
     const el = containerRef.current;
-    if (!el) return;
+    if (!el || prefersReducedMotion()) return undefined;
 
     let xToTitle: ReturnType<typeof gsap.quickTo> | null = null;
     let yToTitle: ReturnType<typeof gsap.quickTo> | null = null;
@@ -150,11 +175,13 @@ const HeroSection = () => {
       {heroImage && (
           <ResponsiveImage
             src={heroImage}
+            fallbackSrc={heroWork?.coverImage}
             alt=""
             srcSet={heroWork ? getImageSrcSet(heroWork.coverImageVariants) : undefined}
             sizes="100vw"
             lazy={false}
             fetchPriority="high"
+            onLoad={() => setLoadedHeroImage(heroImage)}
             aria-hidden="true"
           sx={{
             position: 'absolute',
@@ -178,9 +205,11 @@ const HeroSection = () => {
         }}
       />
       <Box sx={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', zIndex: 0 }}>
-        <Suspense fallback={<HeroFallback />}>
-          <HeroCanvas visible={canvasVisible} />
-        </Suspense>
+        {canvasEligible && !reducedMotion && canvasReady && heroImageLoaded ? (
+          <Suspense fallback={<HeroFallback />}>
+            <HeroCanvas visible={canvasVisible} />
+          </Suspense>
+        ) : !heroImage ? <HeroFallback /> : null}
       </Box>
 
       <Stack

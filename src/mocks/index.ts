@@ -16,6 +16,55 @@ const mockCategories = [
   { id: 'cat_stars', name: '星空', slug: 'stars', parentId: null, sortOrder: 4, isVisible: true, children: [] },
 ];
 
+type MockEnrollment = {
+  id: string;
+  workshopId: string;
+  name: string;
+  phone: string;
+  wechat: string | null;
+  email: string | null;
+  message: string | null;
+  status: 'new' | 'contacted' | 'confirmed' | 'cancelled';
+  createdAt: string;
+};
+
+const mockWorkshopEnrollments: MockEnrollment[] = [
+  {
+    id: 'enrollment_001',
+    workshopId: 'workshop_kenya_2025',
+    name: '林知夏',
+    phone: '13800001234',
+    wechat: 'linzhixia_photo',
+    email: 'linzhixia@example.com',
+    message: '希望了解住宿和器材建议。',
+    status: 'new',
+    createdAt: '2026-07-28T09:30:00.000Z',
+  },
+  {
+    id: 'enrollment_002',
+    workshopId: 'workshop_001',
+    name: '周远',
+    phone: '13900005678',
+    wechat: null,
+    email: 'zhouyuan@example.com',
+    message: '有两年人像拍摄经验。',
+    status: 'contacted',
+    createdAt: '2026-07-26T14:10:00.000Z',
+  },
+];
+
+function parseMockData(data: unknown): Record<string, unknown> {
+  if (typeof data === 'string') {
+    try {
+      const parsed: unknown = JSON.parse(data);
+      return parsed && typeof parsed === 'object' ? parsed as Record<string, unknown> : {};
+    } catch {
+      return {};
+    }
+  }
+  return data && typeof data === 'object' ? data as Record<string, unknown> : {};
+}
+
 function ok<T>(data: T): ApiResponse<T> {
   return { code: 0, message: 'ok', data };
 }
@@ -74,7 +123,7 @@ function getMockResponse(method: string, url: string, _data?: unknown): ApiRespo
     'GET /admin/workshops': () => paginated(mockWorkshops),
     'POST /admin/workshops': () => ok({ id: `mock_workshop_${Date.now()}` }),
     'GET /admin/leads/contact': () => paginated([]),
-    'GET /admin/leads/workshop-enrollments': () => paginated([]),
+    'GET /admin/leads/workshop-enrollments': () => paginated(mockWorkshopEnrollments),
     'POST /admin/media/upload': () => ok({
       id: `mock_media_${Date.now()}`,
       url: `https://picsum.photos/seed/upload${Date.now()}/800/600.jpg`,
@@ -135,6 +184,17 @@ function getMockResponse(method: string, url: string, _data?: unknown): ApiRespo
 
   if (path.startsWith('/admin/leads/contact/') && path.endsWith('/status')) { return ok({ success: true }); }
   if (path.startsWith('/admin/leads/contact/') && method === 'DELETE') { return ok({ success: true }); }
+
+  if (path.startsWith('/admin/leads/workshop-enrollments/') && path.endsWith('/status') && method === 'PATCH') {
+    const id = path.split('/').at(-2);
+    const status = parseMockData(_data).status;
+    const enrollment = mockWorkshopEnrollments.find((item) => item.id === id);
+    if (!enrollment || typeof status !== 'string') return ok({ success: false });
+    if (status === 'new' || status === 'contacted' || status === 'confirmed' || status === 'cancelled') {
+      enrollment.status = status;
+    }
+    return ok({ ...enrollment });
+  }
 
   return { code: 40002, message: 'Not found', data: null };
 }

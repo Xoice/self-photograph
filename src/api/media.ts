@@ -1,4 +1,5 @@
 import apiClient from './client';
+import type { AxiosProgressEvent } from 'axios';
 
 export interface MediaItem {
   id: string;
@@ -27,13 +28,17 @@ export interface UploadResult {
   sizeBytes: number | null;
 }
 
-export async function uploadMedia(file: File, customName?: string): Promise<UploadResult> {
+export async function uploadMedia(
+  file: File,
+  customName?: string,
+  onUploadProgress?: (event: AxiosProgressEvent) => void,
+): Promise<UploadResult> {
   const formData = new FormData();
   formData.append('file', file);
   if (customName) {
     formData.append('customName', customName);
   }
-  return apiClient.post('/admin/media/upload', formData);
+  return apiClient.post('/admin/media/upload', formData, { onUploadProgress });
 }
 
 export function getMediaList(query?: {
@@ -41,8 +46,8 @@ export function getMediaList(query?: {
   pageSize?: number;
   type?: string;
   q?: string;
-}): Promise<{ items: MediaItem[]; pagination: { page: number; pageSize: number; total: number; totalPages: number } }> {
-  return apiClient.get('/admin/media', { params: query });
+}, signal?: AbortSignal): Promise<{ items: MediaItem[]; pagination: { page: number; pageSize: number; total: number; totalPages: number } }> {
+  return apiClient.get('/admin/media', { params: query, signal });
 }
 
 export function renameMedia(id: string, fileName: string): Promise<MediaItem> {

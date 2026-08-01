@@ -1,7 +1,7 @@
 import { Controller, Get, Patch, Delete, Param, Body, Query, UseGuards, ParseUUIDPipe } from '@nestjs/common';
 import { LeadsService } from './leads.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
-import { UpdateLeadStatusDto } from './dto/leads.dto';
+import { UpdateEnrollmentStatusDto, UpdateLeadStatusDto } from './dto/leads.dto';
 
 @Controller('admin/leads')
 @UseGuards(JwtAuthGuard)
@@ -29,5 +29,13 @@ export class AdminLeadsController {
   @Get('workshop-enrollments')
   async getEnrollments(@Query() query: Record<string, string>) {
     return this.leadsService.getEnrollments(query);
+  }
+
+  @Patch('workshop-enrollments/:id/status')
+  async updateEnrollmentStatus(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: UpdateEnrollmentStatusDto,
+  ) {
+    return this.leadsService.updateEnrollmentStatus(id, body.status);
   }
 }

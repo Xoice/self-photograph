@@ -36,3 +36,7 @@ export function getAdminEnrollments(query?: {
 }) {
   return apiClient.get('/admin/leads/workshop-enrollments', { params: query });
 }
+
+export function updateEnrollmentStatus(id: string, status: string) {
+  return apiClient.patch(`/admin/leads/workshop-enrollments/${id}/status`, { status });
+}

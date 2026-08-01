@@ -3,6 +3,9 @@ import { Box, Typography, Dialog, DialogTitle, DialogContent, Grid, IconButton, 
 import { Search } from '@mui/icons-material';
 import { Close, ContentCopy, Check } from '@mui/icons-material';
 import { getMediaList, type MediaItem } from '@/api/media';
+import ResponsiveImage from './ResponsiveImage';
+import { getImageSource, getImageSrcSet } from '@/utils/imageVariants';
+import type { ImageVariants } from '@/types/api';
 
 interface MediaBrowserProps {
   open: boolean;
@@ -19,23 +22,31 @@ const MediaBrowser = ({ open, onClose, onSelect }: MediaBrowserProps) => {
   const [searchQuery, setSearchQuery] = useState('');
   const copyTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const loadMedia = useCallback(() => {
+  const loadMedia = useCallback((signal?: AbortSignal) => {
     setLoading(true);
-    getMediaList({ page, pageSize: 20, q: searchQuery || undefined })
+    getMediaList({ page, pageSize: 20, q: searchQuery || undefined }, signal)
       .then((res) => {
+        if (signal?.aborted) return;
         setItems(res.items || []);
         setTotalPages(res.pagination?.totalPages || 1);
       })
       .catch(() => {
+        if (signal?.aborted) return;
         setItems([]);
       })
-      .finally(() => setLoading(false));
+      .finally(() => { if (!signal?.aborted) setLoading(false); });
   }, [page, searchQuery]);
 
   useEffect(() => {
+    return () => { if (copyTimerRef.current) clearTimeout(copyTimerRef.current); };
+  }, []);
+
+  useEffect(() => {
     if (open) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- 打开媒体库时拉取列表，属外部状态同步
-      loadMedia();
+      const controller = new AbortController();
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- 请求函数同步设置加载态并订阅外部请求
+      loadMedia(controller.signal);
+      return () => controller.abort();
     }
   }, [open, loadMedia]);
 
@@ -108,12 +119,17 @@ const MediaBrowser = ({ open, onClose, onSelect }: MediaBrowserProps) => {
                       },
                     }}
                   >
-                    <Box
-                      component="img"
-                      src={item.thumbnailUrl || item.url}
+                    <ResponsiveImage
+                      src={getImageSource(item.url, {
+                        original: item.url,
+                        thumbnail: item.thumbnailUrl,
+                        medium: item.mediumUrl,
+                        detail: item.detailUrl,
+                      } satisfies ImageVariants, 'thumbnail')}
+                      fallbackSrc={item.url}
+                      srcSet={getImageSrcSet({ original: item.url, thumbnail: item.thumbnailUrl, medium: item.mediumUrl, detail: item.detailUrl })}
                       alt={item.fileName}
-                      loading="lazy"
-                      decoding="async"
+                      sizes="(min-width: 900px) 220px, 45vw"
                       sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
                     />
                     <Box

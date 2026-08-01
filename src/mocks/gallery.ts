@@ -1,5 +1,12 @@
 import type { GalleryWorkItem } from '@/types/api';
 
+const mockImageVariants = (seed: string) => ({
+  original: `https://picsum.photos/seed/${seed}/600/900.jpg`,
+  thumbnail: `https://picsum.photos/seed/${seed}/400/600.jpg`,
+  medium: `https://picsum.photos/seed/${seed}/800/1200.jpg`,
+  detail: `https://picsum.photos/seed/${seed}/1200/1800.jpg`,
+});
+
 export const mockGalleryWorks: GalleryWorkItem[] = [
   {
     id: 'work_001',
@@ -7,6 +14,7 @@ export const mockGalleryWorks: GalleryWorkItem[] = [
     slug: 'silent-ridge',
     summary: '精选风景作品',
     coverImage: 'https://picsum.photos/seed/mountains/600/900.jpg',
+    coverImageVariants: mockImageVariants('mountains'),
     categoryId: 'cat_landscape',
     category: { name: '风景', slug: 'landscape' },
     tags: ['山峦', '自然'],
@@ -21,6 +29,7 @@ export const mockGalleryWorks: GalleryWorkItem[] = [
     slug: 'afternoon-light',
     summary: '人像摄影作品',
     coverImage: 'https://picsum.photos/seed/portrait/600/900.jpg',
+    coverImageVariants: mockImageVariants('portrait'),
     categoryId: 'cat_portrait',
     category: { name: '人像', slug: 'portrait' },
     tags: ['人像', '光影'],
@@ -35,6 +44,7 @@ export const mockGalleryWorks: GalleryWorkItem[] = [
     slug: 'unplaced-youth',
     summary: '县城纪实作品',
     coverImage: 'https://picsum.photos/seed/town/600/900.jpg',
+    coverImageVariants: mockImageVariants('town'),
     categoryId: 'cat_county',
     category: { name: '县城', slug: 'county' },
     tags: ['县城', '纪实'],
@@ -49,6 +59,7 @@ export const mockGalleryWorks: GalleryWorkItem[] = [
     slug: 'echo-of-ages',
     summary: '星空摄影作品',
     coverImage: 'https://picsum.photos/seed/stars/600/900.jpg',
+    coverImageVariants: mockImageVariants('stars'),
     categoryId: 'cat_stars',
     category: { name: '星空', slug: 'stars' },
     tags: ['星空', '银河'],

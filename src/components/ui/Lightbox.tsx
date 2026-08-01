@@ -1,8 +1,9 @@
-import { useEffect, useCallback } from 'react';
-import { Dialog, IconButton, Box, Typography } from '@mui/material';
+import { useEffect, useCallback, useState } from 'react';
+import { Dialog, IconButton, Box, Typography, CircularProgress } from '@mui/material';
 import { Close, ChevronLeft, ChevronRight } from '@mui/icons-material';
 import type { ImageVariants } from '@/types/api';
 import { getImageSource } from '@/utils/imageVariants';
+import ResponsiveImage from './ResponsiveImage';
 
 interface LightboxProps {
   open: boolean;
@@ -15,6 +16,7 @@ interface LightboxProps {
 }
 
 export default function Lightbox({ open, images, imageVariants, currentIndex, onClose, onNavigate, alt }: LightboxProps) {
+  const [imageLoading, setImageLoading] = useState(true);
   const handlePrev = useCallback(() => {
     if (currentIndex > 0) onNavigate(currentIndex - 1);
   }, [currentIndex, onNavigate]);
@@ -25,6 +27,17 @@ export default function Lightbox({ open, images, imageVariants, currentIndex, on
 
   useEffect(() => {
     if (!open || images.length === 0) return;
+    // 切换图片时重置加载态，等待当前大图的 onLoad 事件。
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setImageLoading(true);
+    const preload = (index: number) => {
+      if (!images[index]) return;
+      const image = new window.Image();
+      image.src = getImageSource(images[index], imageVariants?.[index], 'original');
+    };
+    preload(currentIndex);
+    preload(currentIndex + 1);
+    preload(currentIndex - 1);
     const handler = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
       if (e.key === 'ArrowLeft') handlePrev();
@@ -32,7 +45,7 @@ export default function Lightbox({ open, images, imageVariants, currentIndex, on
     };
     document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);
-  }, [open, images.length, handlePrev, handleNext, onClose]);
+  }, [open, currentIndex, images, imageVariants, handlePrev, handleNext, onClose]);
 
   if (images.length === 0) return null;
 
@@ -94,13 +107,14 @@ export default function Lightbox({ open, images, imageVariants, currentIndex, on
           width: '100%', height: '100%', p: { xs: 2, md: 8 },
         }}
       >
-        <Box
-          component="img"
-           src={getImageSource(images[currentIndex], imageVariants?.[currentIndex], 'original')}
+        {imageLoading && <CircularProgress aria-label="图片加载中" sx={{ position: 'absolute', color: 'primary.main' }} />}
+        <ResponsiveImage
+          src={getImageSource(images[currentIndex], imageVariants?.[currentIndex], 'original')}
+          fallbackSrc={images[currentIndex]}
           alt={alt ? `${alt} ${currentIndex + 1}` : ''}
-          tabIndex={0}
-          role="img"
-          sx={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
+          lazy={false}
+          onLoad={() => setImageLoading(false)}
+          sx={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', opacity: imageLoading ? 0 : 1, transition: 'opacity 0.2s ease' }}
         />
       </Box>
 

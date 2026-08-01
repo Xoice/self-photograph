@@ -31,7 +31,10 @@ const AccountPage = () => {
     e.preventDefault();
     setEmailError('');
     setEmailSuccess(false);
-    if (!newEmail || !emailPassword) return;
+    if (!newEmail || !emailPassword) {
+      setEmailError('请填写新邮箱和当前密码');
+      return;
+    }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) {
       setEmailError('邮箱格式不正确');
       return;
@@ -77,8 +80,12 @@ const AccountPage = () => {
     e.preventDefault();
     setPwdError('');
     setPwdSuccess(false);
-    if (newPassword.length < 6) {
-      setPwdError('新密码长度不能少于6位');
+    if (!currentPassword) {
+      setPwdError('请输入当前密码');
+      return;
+    }
+    if (newPassword.length < 6 || newPassword.length > 72) {
+      setPwdError('新密码长度需为 6-72 位');
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -132,6 +139,7 @@ const AccountPage = () => {
             onChange={(e) => setNewEmail(e.target.value)}
             fullWidth
             required
+            error={!!emailError && (!newEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail))}
             sx={{ mb: 3, ...inputSx }}
             InputProps={{
               startAdornment: <InputAdornment position="start"><Email sx={{ color: 'text.secondary', fontSize: 20 }} /></InputAdornment>,
@@ -144,6 +152,7 @@ const AccountPage = () => {
             onChange={(e) => setEmailPassword(e.target.value)}
             fullWidth
             required
+            error={!!pwdError && !currentPassword}
             helperText="验证当前密码以确认操作"
             sx={{ mb: 4, ...inputSx }}
             InputProps={{
@@ -215,7 +224,8 @@ const AccountPage = () => {
             onChange={(e) => setNewPassword(e.target.value)}
             fullWidth
             required
-            helperText="至少 6 位"
+            error={!!pwdError && (newPassword.length < 6 || newPassword.length > 72)}
+            helperText={pwdError && (newPassword.length < 6 || newPassword.length > 72) ? '新密码长度需为 6-72 位' : '至少 6 位，最多 72 位'}
             sx={{ mb: 3, ...inputSx }}
             InputProps={{
               endAdornment: (

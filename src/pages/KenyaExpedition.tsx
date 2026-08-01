@@ -4,6 +4,7 @@ import { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useGSAP } from '@gsap/react';
 import { gsap } from '@/utils/gsap';
+import { prefersReducedMotion } from '@/utils/motion';
 import { useSiteConfig } from '@/hooks/useSiteConfig';
 
 const KenyaExpedition = () => {
@@ -12,6 +13,7 @@ const KenyaExpedition = () => {
   const { data: config } = useSiteConfig();
 
   useGSAP(() => {
+    if (prefersReducedMotion()) return;
     gsap.fromTo('.expedition-header',
       { y: 50, opacity: 0 },
       { y: 0, opacity: 1, duration: 1, ease: 'power3.out' },
@@ -26,7 +28,7 @@ const KenyaExpedition = () => {
   }, { scope: containerRef });
 
   return (
-    <Box ref={containerRef} sx={{ bgcolor: '#050505', minHeight: '100vh', pt: 15, pb: 10 }}>
+    <Box ref={containerRef} sx={{ bgcolor: '#050505', minHeight: '100vh', pt: { xs: 10, md: 15 }, pb: { xs: 8, md: 10 } }}>
       <Container maxWidth="lg">
         <Button
           onClick={() => navigate('/#photographystudy')}

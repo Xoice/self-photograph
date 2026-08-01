@@ -4,6 +4,8 @@ import { Box, Typography, List, ListItem, ListItemButton, ListItemIcon, ListItem
 import { Dashboard, Image, OndemandVideo, School, Logout, Menu as MenuIcon, Close, PhotoLibrary, Category, Mail, Settings, AccountCircle } from '@mui/icons-material';
 import { useAuth } from '@/contexts/AuthContext';
 import type { UserProfile } from '@/api/auth';
+import { useUnsavedChanges } from '@/contexts/UnsavedChangesContext';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
 
 const menuItems = [
   { label: '概览', path: '/admin', icon: <Dashboard /> },
@@ -22,6 +24,8 @@ const AdminLayout = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { isDirty, setDirty } = useUnsavedChanges();
+  const [pendingPath, setPendingPath] = useState<string | null>(null);
 
   useEffect(() => {
     if (!loading && !isAuthenticated) {
@@ -43,8 +47,31 @@ const AdminLayout = () => {
   }
 
   const handleLogout = () => {
+    if (isDirty) {
+      setPendingPath('/admin/login');
+      return;
+    }
     logout();
     navigate('/admin/login');
+  };
+
+  const handleNavigate = (path: string) => {
+    if (isDirty && path !== location.pathname) {
+      setPendingPath(path);
+      return;
+    }
+    navigate(path);
+  };
+
+  const handleDiscardAndNavigate = () => {
+    if (!pendingPath) return;
+    setDirty(false);
+    const path = pendingPath;
+    setPendingPath(null);
+    if (path === '/admin/login') {
+      logout();
+    }
+    navigate(path);
   };
 
   const sidebarWidth = 240;
@@ -69,7 +96,7 @@ const AdminLayout = () => {
           zIndex: 1100,
         }}
       >
-        <IconButton onClick={() => setSidebarOpen(true)} sx={{ color: 'inherit' }}>
+        <IconButton aria-label="打开后台菜单" onClick={() => setSidebarOpen(true)} sx={{ color: 'inherit' }}>
           <MenuIcon />
         </IconButton>
         <Typography variant="h6" sx={{ fontWeight: 700, color: 'primary.main' }}>
@@ -94,7 +121,7 @@ const AdminLayout = () => {
           zIndex: 1000,
         }}
       >
-        <SidebarContent user={user} location={location} onLogout={handleLogout} onNavigate={(path) => navigate(path)} />
+        <SidebarContent user={user} location={location} onLogout={handleLogout} onNavigate={handleNavigate} />
       </Box>
 
       {/* Mobile drawer */}
@@ -128,12 +155,21 @@ const AdminLayout = () => {
         }}
       >
         <Box sx={{ display: 'flex', justifyContent: 'flex-end', p: 1, pt: 'calc(0.5rem + env(safe-area-inset-top))' }}>
-          <IconButton onClick={() => setSidebarOpen(false)} sx={{ color: 'inherit' }}>
+          <IconButton aria-label="关闭后台菜单" onClick={() => setSidebarOpen(false)} sx={{ color: 'inherit' }}>
             <Close />
           </IconButton>
         </Box>
-        <SidebarContent user={user} location={location} onLogout={handleLogout} onNavigate={(path) => navigate(path)} />
+          <SidebarContent user={user} location={location} onLogout={handleLogout} onNavigate={handleNavigate} />
       </Box>
+
+      <ConfirmDialog
+        open={Boolean(pendingPath)}
+        title="放弃未保存修改？"
+        description="当前页面还有未保存的内容，离开后这些修改将丢失。"
+        confirmLabel="放弃并离开"
+        onClose={() => setPendingPath(null)}
+        onConfirm={handleDiscardAndNavigate}
+      />
 
       {/* Main content */}
       <Box

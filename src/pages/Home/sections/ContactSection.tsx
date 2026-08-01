@@ -8,6 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useSiteConfig } from '@/hooks/useSiteConfig';
 import { useSubmitContact } from '@/hooks/useSubmitContact';
+import { prefersReducedMotion } from '@/utils/motion';
 
 const contactSchema = z.object({
   name: z.string().min(1, '请输入姓名'),
@@ -23,6 +24,10 @@ const ContactSection = () => {
   const { mutate: submitContact, isPending, isSuccess, error } = useSubmitContact();
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  useEffect(() => {
+    return () => { if (copyTimerRef.current) clearTimeout(copyTimerRef.current); };
+  }, []);
 
   const { register, handleSubmit, reset, formState: { errors } } = useForm<ContactFormData>({
     resolver: zodResolver(contactSchema),
@@ -60,6 +65,7 @@ const ContactSection = () => {
   const contact = config?.contact;
 
   useGSAP(() => {
+    if (prefersReducedMotion()) return;
     gsap.fromTo('.contact-item',
       { y: 50, opacity: 0 },
       {

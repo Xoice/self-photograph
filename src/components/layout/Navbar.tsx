@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Box, Typography, Stack, Fade, Paper, Drawer, IconButton, Divider, Collapse } from '@mui/material';
+import { Box, Typography, Stack, Fade, Paper, Drawer, IconButton, Divider, Collapse, ButtonBase } from '@mui/material';
 import { ExpandMore, Menu as MenuIcon, Close, ExpandLess } from '@mui/icons-material';
 import { handleNavigation } from '../../utils/navigation';
 import { useGalleryCategories } from '../../hooks/useGalleryCategories';
@@ -32,6 +32,8 @@ const Navbar = () => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 路由变更后关闭移动端抽屉，属外部状态同步
     setMobileOpen(false);
   }, [location]);
+
+  if (location.pathname.startsWith('/admin')) return null;
 
   const handleNavClick = (targetId: string) => {
     handleNavigation(targetId, navigate, location);
@@ -267,7 +269,7 @@ const Navbar = () => {
           <Typography variant="h6" sx={{ color: 'primary.main', fontWeight: 700, letterSpacing: '0.1em' }}>
             XOICE
           </Typography>
-          <IconButton onClick={() => setMobileOpen(false)} sx={{ color: 'inherit' }}>
+          <IconButton aria-label="关闭菜单" onClick={() => setMobileOpen(false)} sx={{ color: 'inherit' }}>
             <Close />
           </IconButton>
         </Box>
@@ -277,7 +279,11 @@ const Navbar = () => {
         <Stack sx={{ p: { xs: 1, sm: 2 } }}>
           {navItems.map((item) => (
             <Box key={item.label}>
-              <Box
+              <ButtonBase
+                component="button"
+                type="button"
+                aria-expanded={item.hasSubmenu ? mobileExpandMenu === item.label : undefined}
+                aria-controls={item.hasSubmenu ? `${item.label}-mobile-submenu` : undefined}
                 onClick={() => {
                   if (item.hasSubmenu) {
                     setMobileExpandMenu(mobileExpandMenu === item.label ? null : item.label);
@@ -302,14 +308,18 @@ const Navbar = () => {
                 {item.hasSubmenu && (
                   mobileExpandMenu === item.label ? <ExpandLess /> : <ExpandMore />
                 )}
-              </Box>
+              </ButtonBase>
 
               {item.hasSubmenu && (
-                <Collapse in={mobileExpandMenu === item.label}>
+                <Collapse id={`${item.label}-mobile-submenu`} in={mobileExpandMenu === item.label}>
                   <Stack sx={{ pl: 3, pb: 1 }}>
-                    <Typography
+                    <ButtonBase
+                      component="button"
+                      type="button"
                       onClick={handleAllWorksClick}
                       sx={{
+                        justifyContent: 'flex-start',
+                        width: '100%',
                         fontSize: '0.9rem',
                         color: 'primary.main',
                         fontWeight: 600,
@@ -319,12 +329,15 @@ const Navbar = () => {
                       }}
                     >
                       全部作品
-                    </Typography>
+                    </ButtonBase>
                     {categories.map((category) => (
                       <Box key={category.id} sx={{ py: 1 }}>
-                        <Typography
+                        <ButtonBase
+                          component="button"
+                          type="button"
                           onClick={() => handleCategoryClick(category.slug)}
                           sx={{
+                            justifyContent: 'flex-start',
                             fontSize: '0.8rem',
                             color: 'primary.main',
                             fontWeight: 600,
@@ -336,11 +349,13 @@ const Navbar = () => {
                           }}
                         >
                           {category.name}
-                        </Typography>
+                        </ButtonBase>
                         {category.children && category.children.length > 0 && (
                           <Stack direction="row" flexWrap="wrap" gap={1}>
                             {category.children.map((sub) => (
-                              <Typography
+                              <ButtonBase
+                                component="button"
+                                type="button"
                                 key={sub.id}
                                 onClick={() => handleCategoryClick(sub.slug)}
                                 sx={{
@@ -352,7 +367,7 @@ const Navbar = () => {
                                 }}
                               >
                                 {sub.name}
-                              </Typography>
+                              </ButtonBase>
                             ))}
                           </Stack>
                         )}

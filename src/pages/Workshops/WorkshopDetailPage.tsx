@@ -10,6 +10,7 @@ import SEOHead from '@/components/ui/SEOHead';
 import ShareButton from '@/components/ui/ShareButton';
 import EnrollmentDialog from '@/components/ui/EnrollmentDialog';
 import { getImageSource } from '@/utils/imageVariants';
+import { prefersReducedMotion } from '@/utils/motion';
 
 const formatDate = (dateStr?: string | null) => {
   if (!dateStr) return '--';
@@ -36,6 +37,7 @@ const WorkshopDetailPage = () => {
   }, []);
 
   useGSAP(() => {
+    if (prefersReducedMotion()) return;
     if (!workshop) return;
     gsap.fromTo('.expedition-header',
       { y: 50, opacity: 0 },
@@ -59,7 +61,7 @@ const WorkshopDetailPage = () => {
 
   if (isLoading) {
     return (
-      <Box sx={{ bgcolor: '#050505', minHeight: '100vh', pt: 15, pb: 10 }}>
+      <Box sx={{ bgcolor: '#050505', minHeight: '100vh', pt: { xs: 10, md: 15 }, pb: { xs: 8, md: 10 } }}>
         <Container maxWidth="lg">
           <Skeleton variant="text" width={200} height={40} sx={{ mb: 4, bgcolor: '#1a1a1a' }} />
           <Skeleton variant="text" width="70%" height={60} sx={{ mb: 2, bgcolor: '#1a1a1a' }} />
@@ -78,7 +80,7 @@ const WorkshopDetailPage = () => {
 
   if (error || !workshop) {
     return (
-      <Box sx={{ bgcolor: '#050505', minHeight: '100vh', pt: 15, pb: 10 }}>
+      <Box sx={{ bgcolor: '#050505', minHeight: '100vh', pt: { xs: 10, md: 15 }, pb: { xs: 8, md: 10 } }}>
         <Container maxWidth="lg">
           <Button
             onClick={() => navigate('/workshops')}
@@ -96,7 +98,7 @@ const WorkshopDetailPage = () => {
   }
 
   return (
-    <Box ref={containerRef} sx={{ bgcolor: '#050505', minHeight: '100vh', pt: 15, pb: 10 }}>
+    <Box ref={containerRef} sx={{ bgcolor: '#050505', minHeight: '100vh', pt: { xs: 10, md: 15 }, pb: { xs: 8, md: 10 } }}>
       <SEOHead
         title={workshop.title}
         description={workshop.summary}

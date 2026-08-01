@@ -1,5 +1,5 @@
 import { useEffect, Suspense, lazy } from 'react';
-import { BrowserRouter as Router, Routes, Route, useLocation, Link } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate, Link } from 'react-router-dom';
 import { ThemeProvider, CssBaseline, Box, Typography, CircularProgress } from '@mui/material';
 import { HelmetProvider } from 'react-helmet-async';
 import Lenis from 'lenis';
@@ -20,8 +20,10 @@ import PhotographyStudy from './pages/Home/sections/PhotographyStudy';
 import ContactSection from './pages/Home/sections/ContactSection';
 import { useSiteConfig } from './hooks/useSiteConfig';
 import { AuthProvider } from './contexts/AuthContext';
+import { UnsavedChangesProvider } from './contexts/UnsavedChangesContext';
+import { handleNavigation } from './utils/navigation';
+import { usePrefersReducedMotion } from './utils/motion';
 
-const KenyaExpedition = lazy(() => import('./pages/KenyaExpedition'));
 const GalleryListPage = lazy(() => import('./pages/Gallery/GalleryListPage'));
 const WorkDetailPage = lazy(() => import('./pages/Gallery/WorkDetailPage'));
 const WorkshopDetailPage = lazy(() => import('./pages/Workshops/WorkshopDetailPage'));
@@ -56,6 +58,7 @@ function Footer() {
   const year = new Date().getFullYear();
   const bilibili = config?.socialLinks?.bilibili;
   const location = useLocation();
+  const navigate = useNavigate();
   if (location.pathname.startsWith('/admin')) return null;
 
   return (
@@ -84,10 +87,9 @@ function Footer() {
               key={item.label}
               component={Link}
               to={item.to}
-              onClick={item.hash ? () => {
-                if (location.pathname !== '/') return;
-                const el = document.querySelector(item.hash!);
-                el?.scrollIntoView({ behavior: 'smooth' });
+              onClick={item.hash ? (event) => {
+                event.preventDefault();
+                handleNavigation(item.hash!.slice(1), navigate, location);
               } : undefined}
               sx={{ color: '#666', fontSize: '0.85rem', textDecoration: 'none', transition: 'color 0.3s', py: { xs: 1.5, md: 0 }, '&:hover': { color: 'primary.main' } }}
             >
@@ -126,7 +128,14 @@ function Footer() {
 }
 
 function App() {
+  const reducedMotion = usePrefersReducedMotion();
+
   useEffect(() => {
+    if (reducedMotion) {
+      setLenisInstance(null);
+      return undefined;
+    }
+
     const lenis = new Lenis({
       duration: 1.2,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
@@ -147,14 +156,16 @@ function App() {
     return () => {
       cancelAnimationFrame(rafId);
       lenis.destroy();
+      setLenisInstance(null);
     };
-  }, []);
+  }, [reducedMotion]);
 
   return (
     <ThemeProvider theme={xoiceTheme}>
       <CssBaseline />
       <HelmetProvider>
       <AuthProvider>
+      <UnsavedChangesProvider>
         <Router>
           <ScrollToTop />
           <CustomCursor />
@@ -179,7 +190,7 @@ function App() {
           <Route path="/gallery/:slug" element={<Suspense fallback={<PageLoader />}><WorkDetailPage /></Suspense>} />
           <Route path="/workshops" element={<Suspense fallback={<PageLoader />}><WorkshopListPage /></Suspense>} />
           <Route path="/workshops/:slug" element={<Suspense fallback={<PageLoader />}><WorkshopDetailPage /></Suspense>} />
-          <Route path="/photographystudy/kenya-expedition" element={<Suspense fallback={<PageLoader />}><KenyaExpedition /></Suspense>} />
+          <Route path="/photographystudy/kenya-expedition" element={<Suspense fallback={<PageLoader />}><WorkshopDetailPage /></Suspense>} />
           <Route path="/admin/login" element={<Suspense fallback={<PageLoader />}><LoginPage /></Suspense>} />
           <Route path="/admin" element={<Suspense fallback={<PageLoader />}><AdminLayout /></Suspense>}>
             <Route index element={<Suspense fallback={<PageLoader />}><DashboardPage /></Suspense>} />
@@ -201,6 +212,7 @@ function App() {
 
           <Footer />
         </Router>
+      </UnsavedChangesProvider>
       </AuthProvider>
       </HelmetProvider>
     </ThemeProvider>

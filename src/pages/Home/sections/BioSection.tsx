@@ -3,10 +3,16 @@ import { useGSAP } from '@gsap/react';
 import { gsap, ScrollTrigger } from '@/utils/gsap';
 import { useRef, useEffect } from 'react';
 import { useSiteConfig } from '@/hooks/useSiteConfig';
+import ResponsiveImage from '@/components/ui/ResponsiveImage';
+import { prefersReducedMotion } from '@/utils/motion';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { handleNavigation } from '@/utils/navigation';
 
 const BioSection = () => {
   const sectionRef = useRef(null);
   const { data: config } = useSiteConfig();
+  const navigate = useNavigate();
+  const location = useLocation();
   const bioImage = config?.bioImage;
 
   const bioTitle = config?.bioTitle || '关于 Xoice';
@@ -16,6 +22,7 @@ const BioSection = () => {
   ];
 
   useGSAP(() => {
+    if (prefersReducedMotion()) return;
     gsap.fromTo('.bio-content',
       { y: 50, opacity: 0 },
       {
@@ -36,11 +43,11 @@ const BioSection = () => {
         <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: { xs: 6, md: 10 }, alignItems: 'center' }}>
           {bioImage && (
             <Box className="bio-content" sx={{ flex: { xs: '0 0 100%', md: '0 0 40%' }, maxWidth: { xs: '100%', md: '500px' }, position: 'relative' }}>
-              <Box
-                component="img"
+              <ResponsiveImage
                 src={bioImage}
                 alt={bioTitle}
-                loading="lazy"
+                lazy
+                fallbackSrc={bioImage}
                 sx={{
                   width: '100%',
                   height: 'auto',
@@ -74,7 +81,7 @@ const BioSection = () => {
             </Typography>
           ))}
           <Box className="bio-content" sx={{ mt: 4 }}>
-            <Button variant="outlined" size="large" className="interactable" href="#gallery">
+            <Button variant="outlined" size="large" className="interactable" href="#gallery" onClick={(event) => { event.preventDefault(); handleNavigation('gallery', navigate, location); }}>
               浏览作品
             </Button>
           </Box>

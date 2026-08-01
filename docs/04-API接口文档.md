@@ -639,7 +639,7 @@
 
 ```json
 {
-  "status": "contacted"
+  "status": "read"
 }
 ```
 
@@ -666,7 +666,9 @@
 
 说明：
 
-- 用于标记报名记录的处理进度（如 `pending`、`contacted`、`confirmed`、`cancelled`）
+- 仅允许：`new`、`contacted`、`confirmed`、`cancelled`
+- 记录不存在返回 `404`，无效 UUID 返回 `400`
+- 仅允许 JWT 管理员访问
 
 ## 媒体管理
 

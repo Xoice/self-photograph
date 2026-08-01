@@ -1,4 +1,4 @@
-import { Box, Typography, Container, Card, CardContent, Chip, Button, Stack, Grid, Skeleton } from '@mui/material';
+import { Box, Typography, Container, Card, CardContent, Chip, Button, Stack, Grid } from '@mui/material';
 import { CalendarToday, LocationOn, People, ArrowForward } from '@mui/icons-material';
 import { useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -8,6 +8,8 @@ import { useWorkshops } from '@/hooks/useWorkshops';
 import type { WorkshopStatus } from '@/types/api';
 import ResponsiveImage from '@/components/ui/ResponsiveImage';
 import { getImageSource, getImageSrcSet } from '@/utils/imageVariants';
+import { prefersReducedMotion } from '@/utils/motion';
+import SectionSkeleton from '@/components/ui/SectionSkeleton';
 
 const statusMap: Record<WorkshopStatus, string> = {
   draft: '草稿',
@@ -24,7 +26,7 @@ const PhotographyStudy = () => {
   const workshops = data?.items ?? [];
 
   useGSAP(() => {
-    if (!data?.items?.length) return;
+    if (!data?.items?.length || prefersReducedMotion()) return;
     gsap.fromTo('.photography-study-card',
       { y: 50, opacity: 0 },
       { y: 0, opacity: 1, duration: 0.8, stagger: 0.15, ease: 'power3.out',
@@ -69,11 +71,13 @@ const PhotographyStudy = () => {
 
         <Grid container spacing={4}>
           {isLoading ? (
-            Array.from({ length: 4 }).map((_, i) => (
-              <Grid size={{ xs: 12, md: 6 }} key={i}>
-                <Skeleton variant="rectangular" height={400} sx={{ bgcolor: '#1a1a1a' }} />
-              </Grid>
-            ))
+            <SectionSkeleton
+              count={4}
+              variant="rectangular"
+              height={400}
+              columns={{ xs: 12, md: 6 }}
+              spacing={4}
+            />
           ) : (
             workshops.map((workshop) => (
               <Grid size={{ xs: 12, md: 6 }} key={workshop.id}>
@@ -101,6 +105,7 @@ const PhotographyStudy = () => {
                   {workshop.coverImage && (
                     <ResponsiveImage
                       src={getImageSource(workshop.coverImage, workshop.coverImageVariants, 'thumbnail')}
+                      fallbackSrc={workshop.coverImage}
                       srcSet={getImageSrcSet(workshop.coverImageVariants)}
                       alt={workshop.title}
                       sizes="(min-width: 900px) 50vw, 100vw"

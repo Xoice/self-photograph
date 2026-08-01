@@ -143,4 +143,18 @@ export class LeadsService {
       pagination: { page, pageSize, total, totalPages: Math.ceil(total / pageSize) },
     };
   }
+
+  async updateEnrollmentStatus(id: string, status: string) {
+    try {
+      return await this.prisma.workshopEnrollment.update({
+        where: { id },
+        data: { status },
+      });
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025') {
+        throw new NotFoundException('报名记录不存在');
+      }
+      throw e;
+    }
+  }
 }

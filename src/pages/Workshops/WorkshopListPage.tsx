@@ -9,6 +9,7 @@ import SEOHead from '@/components/ui/SEOHead';
 import type { WorkshopStatus } from '@/types/api';
 import ResponsiveImage from '@/components/ui/ResponsiveImage';
 import { getImageSource, getImageSrcSet } from '@/utils/imageVariants';
+import { prefersReducedMotion } from '@/utils/motion';
 
 const statusMap: Record<WorkshopStatus, string> = {
   draft: '草稿',
@@ -25,6 +26,7 @@ const WorkshopListPage = () => {
   const workshops = data?.items ?? [];
 
   useGSAP(() => {
+    if (prefersReducedMotion()) return;
     gsap.fromTo('.workshop-grid-item',
       { y: 50, opacity: 0 },
       {
@@ -42,7 +44,7 @@ const WorkshopListPage = () => {
   }, { scope: containerRef, dependencies: [workshops.length] });
 
   return (
-    <Box ref={containerRef} sx={{ minHeight: '100vh', bgcolor: '#0a0a0a', pt: 12, pb: 10 }}>
+    <Box ref={containerRef} sx={{ minHeight: '100vh', bgcolor: '#0a0a0a', pt: { xs: 9, md: 12 }, pb: { xs: 8, md: 10 } }}>
       <SEOHead title="摄影研学" description="深入自然与文化的摄影研学之旅。" url="/workshops" />
       <Container maxWidth="xl">
         <Button
@@ -82,7 +84,10 @@ const WorkshopListPage = () => {
               <Grid key={ws.id} size={{ xs: 12, sm: 6, md: 4 }}>
                 <Box
                   className="workshop-grid-item interactable"
+                  role="button"
+                  tabIndex={0}
                   onClick={() => navigate(`/workshops/${ws.slug}`)}
+                  onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate(`/workshops/${ws.slug}`); } }}
                   sx={{
                     bgcolor: '#111',
                     border: ws.isFeatured ? '2px solid primary.main' : '1px solid rgba(255,255,255,0.05)',
@@ -102,6 +107,7 @@ const WorkshopListPage = () => {
                     {ws.coverImage && (
                      <ResponsiveImage
                        src={getImageSource(ws.coverImage, ws.coverImageVariants, 'thumbnail')}
+                       fallbackSrc={ws.coverImage}
                        srcSet={getImageSrcSet(ws.coverImageVariants)}
                        alt={ws.title}
                        sizes="(min-width: 900px) 33vw, 100vw"

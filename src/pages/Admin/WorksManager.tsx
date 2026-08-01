@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Box, Typography, Container, Button, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, IconButton, Chip, Dialog, DialogTitle, DialogContent, DialogActions, TextField, CircularProgress, Alert, Switch, FormControlLabel, MenuItem, Select, InputLabel, FormControl, InputAdornment } from '@mui/material';
+import { useCallback, useEffect, useState } from 'react';
+import { Box, Typography, Container, Button, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, IconButton, Chip, Dialog, DialogTitle, DialogContent, DialogActions, TextField, CircularProgress, Alert, Switch, FormControlLabel, MenuItem, Select, InputLabel, FormControl, InputAdornment, Pagination, Stack } from '@mui/material';
 import { Add, Edit, Delete } from '@mui/icons-material';
 import apiClient from '@/api/client';
 import type { GalleryWorkItem, GalleryCategory, PaginatedData } from '@/types/api';
@@ -7,6 +7,17 @@ import { getErrorMessage } from '@/utils/error';
 import { titleToSlug } from '@/utils/slug';
 import { checkSlug } from '@/api/gallery';
 import ImageUploader from '@/components/ui/ImageUploader';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import { z } from 'zod';
+import { zodFieldErrors, summarizeFieldErrors, type FieldErrors } from '@/utils/formValidation';
+
+const workSchema = z.object({
+  title: z.string().trim().min(1, '请输入作品标题'),
+  slug: z.string().trim().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, '请输入小写英文 URL 标识'),
+  summary: z.string().trim().min(1, '请输入作品摘要'),
+  coverImage: z.string().trim().min(1, '请上传封面图'),
+  sortOrder: z.number().int('排序必须是整数').min(0, '排序不能小于 0'),
+});
 
 interface FormData {
   title: string;
@@ -35,23 +46,32 @@ const WorksManager = () => {
   const [slugTouched, setSlugTouched] = useState(false);
   const [slugChecking, setSlugChecking] = useState(false);
   const [slugHint, setSlugHint] = useState<{ type: 'available' | 'conflict' | 'error'; text: string } | null>(null);
+  const [formErrors, setFormErrors] = useState<FieldErrors>({});
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [deleteTarget, setDeleteTarget] = useState<GalleryWorkItem | null>(null);
 
-  const loadWorks = () => {
+  const loadWorks = useCallback((pageNumber: number, signal?: AbortSignal) => {
     setLoading(true);
     setError('');
-    apiClient.get<PaginatedData<GalleryWorkItem>>('/admin/gallery/works')
-      .then((res) => setWorks(res.items || []))
-      .catch((err) => { setWorks([]); setError(getErrorMessage(err, '加载失败')); })
-      .finally(() => setLoading(false));
-  };
+    apiClient.get<PaginatedData<GalleryWorkItem>>('/admin/gallery/works', { params: { page: pageNumber, pageSize: 20 }, signal })
+      .then((res) => { if (!signal?.aborted) { setWorks(res.items || []); setTotalPages(res.pagination?.totalPages || 1); } })
+      .catch((err) => { if (!signal?.aborted) { setWorks([]); setError(getErrorMessage(err, '加载失败')); } })
+      .finally(() => { if (!signal?.aborted) setLoading(false); });
+  }, []);
 
-  const loadCategories = () => {
-    apiClient.get<GalleryCategory[]>('/admin/gallery/categories')
-      .then((res) => setCategories(res || []))
-      .catch((err) => { setError(getErrorMessage(err, '加载分类失败')); });
-  };
+  const loadCategories = useCallback((signal?: AbortSignal) => {
+    apiClient.get<GalleryCategory[]>('/admin/gallery/categories', { signal })
+      .then((res) => { if (!signal?.aborted) setCategories(res || []); })
+      .catch((err) => { if (!signal?.aborted) setError(getErrorMessage(err, '加载分类失败')); });
+  }, []);
 
-  useEffect(() => { loadWorks(); loadCategories(); }, []);
+  useEffect(() => {
+    const controller = new AbortController();
+    loadWorks(page, controller.signal);
+    loadCategories(controller.signal);
+    return () => controller.abort();
+  }, [page, loadWorks, loadCategories]);
 
   const handleEdit = (item: GalleryWorkItem) => {
     setEditItem(item);
@@ -63,6 +83,7 @@ const WorksManager = () => {
     // 编辑模式：已有 slug 视为手动设置，不被标题自动覆盖
     setSlugTouched(true);
     setSlugHint(null);
+    setFormErrors({});
     setDialogOpen(true);
   };
 
@@ -72,6 +93,7 @@ const WorksManager = () => {
     // 新建模式：slug 空白，允许标题失焦时自动填充
     setSlugTouched(false);
     setSlugHint(null);
+    setFormErrors({});
     setDialogOpen(true);
   };
 
@@ -118,8 +140,16 @@ const WorksManager = () => {
   };
 
   const handleSave = async () => {
+    const result = workSchema.safeParse(formData);
+    if (!result.success) {
+      const errors = zodFieldErrors(result.error);
+      setFormErrors(errors);
+      setError(summarizeFieldErrors(errors));
+      return;
+    }
     setSaving(true);
     setError('');
+    setFormErrors({});
     try {
       const payload: Record<string, unknown> = { ...formData };
       if (!payload.categoryId) payload.categoryId = null;
@@ -129,7 +159,7 @@ const WorksManager = () => {
         await apiClient.post('/admin/gallery/works', payload);
       }
       setDialogOpen(false);
-      loadWorks();
+      loadWorks(page);
     } catch (err: unknown) {
       setError(getErrorMessage(err, '保存失败'));
     } finally {
@@ -137,12 +167,13 @@ const WorksManager = () => {
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('确定删除？')) return;
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
     setError('');
     try {
-      await apiClient.delete(`/admin/gallery/works/${id}`);
-      loadWorks();
+      await apiClient.delete(`/admin/gallery/works/${deleteTarget.id}`);
+      setDeleteTarget(null);
+      loadWorks(page);
     } catch (err: unknown) {
       setError(getErrorMessage(err, '删除失败'));
     }
@@ -170,7 +201,15 @@ const WorksManager = () => {
       {loading ? (
         <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}><CircularProgress sx={{ color: 'primary.main' }} /></Box>
       ) : (
-        <TableContainer component={Paper} sx={{ bgcolor: '#111', border: '1px solid #222', overflowX: 'auto' }}>
+        <>
+        <Box sx={{ display: { xs: 'grid', md: 'none' }, gap: 1.5 }}>
+          {works.map((work) => <Box key={work.id} sx={{ p: 2, bgcolor: '#111', border: '1px solid #222', borderRadius: 1 }}>
+            <Stack direction="row" justifyContent="space-between" alignItems="flex-start" gap={2}><Box sx={{ minWidth: 0 }}><Typography sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{work.title}</Typography><Typography variant="body2" sx={{ color: 'text.secondary' }}>{work.category?.name || '未分类'}</Typography></Box><Chip label={work.isPublished ? '已发布' : '草稿'} size="small" sx={{ color: work.isPublished ? '#4caf50' : '#888', bgcolor: work.isPublished ? 'rgba(76,175,80,0.2)' : 'rgba(255,255,255,0.1)' }} /></Stack>
+            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 1.5 }}><Typography variant="caption" sx={{ color: '#666' }}>排序 {work.sortOrder}{work.isFeatured ? ' · 精选' : ''}</Typography><Box><IconButton size="small" onClick={() => handleEdit(work)} aria-label={`编辑 ${work.title}`} sx={{ color: 'text.secondary' }}><Edit /></IconButton><IconButton size="small" onClick={() => setDeleteTarget(work)} aria-label={`删除 ${work.title}`} sx={{ color: '#f44336' }}><Delete /></IconButton></Box></Stack>
+          </Box>)}
+          {works.length === 0 && <Typography sx={{ py: 5, textAlign: 'center', color: 'text.secondary' }}>暂无作品</Typography>}
+        </Box>
+        <TableContainer component={Paper} sx={{ display: { xs: 'none', md: 'block' }, bgcolor: '#111', border: '1px solid #222', overflowX: 'auto' }}>
           <Table>
             <TableHead>
               <TableRow>
@@ -199,13 +238,14 @@ const WorksManager = () => {
                   <TableCell>{work.sortOrder}</TableCell>
                   <TableCell>
                     <IconButton size="small" onClick={() => handleEdit(work)} sx={{ color: 'text.secondary' }}><Edit /></IconButton>
-                    <IconButton size="small" onClick={() => handleDelete(work.id)} sx={{ color: '#f44336' }}><Delete /></IconButton>
+          <IconButton size="small" onClick={() => setDeleteTarget(work)} sx={{ color: '#f44336' }} aria-label={`删除 ${work.title}`}><Delete /></IconButton>
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         </TableContainer>
+        </>
       )}
 
       <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="sm" fullWidth >
@@ -213,15 +253,17 @@ const WorksManager = () => {
         <DialogContent data-lenis-prevent sx={{ maxHeight: '80vh', overflowY: 'auto' }}>
           <TextField
             label="标题"
+            error={!!formErrors.title}
+            helperText={formErrors.title || (!slugTouched && formData.title ? '失焦后将自动生成 URL 标识' : ' ')}
             value={formData.title}
             onChange={(e) => setFormData({ ...formData, title: e.target.value })}
             onBlur={handleTitleBlur}
             fullWidth
             sx={{ mb: 2, mt: 1 }}
-            helperText={!slugTouched && formData.title ? '失焦后将自动生成 URL 标识' : ' '}
           />
           <TextField
             label="URL标识（英文）"
+            error={!!formErrors.slug}
             value={formData.slug}
             onChange={(e) => {
               setFormData({ ...formData, slug: e.target.value });
@@ -236,7 +278,7 @@ const WorksManager = () => {
               slugHint?.type === 'available' ? `✓ ${slugHint.text}` :
               slugHint?.type === 'conflict' ? `↻ ${slugHint.text}` :
               slugHint?.type === 'error' ? slugHint.text :
-              'URL 标识，英文，如 silent-ridge；留空或失焦自动从标题生成'
+              formErrors.slug || 'URL 标识，英文，如 silent-ridge；留空或失焦自动从标题生成'
             }
             InputProps={{
               endAdornment: slugChecking ? (
@@ -246,7 +288,7 @@ const WorksManager = () => {
               ) : null,
             }}
           />
-          <TextField label="摘要" value={formData.summary} onChange={(e) => setFormData({ ...formData, summary: e.target.value })} fullWidth sx={{ mb: 2 }} />
+          <TextField label="摘要" value={formData.summary} onChange={(e) => setFormData({ ...formData, summary: e.target.value })} fullWidth sx={{ mb: 2 }} error={!!formErrors.summary} helperText={formErrors.summary || ' '} />
           <TextField label="描述" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} fullWidth multiline rows={3} sx={{ mb: 2 }} />
           <Box sx={{ mb: 2 }}>
             <ImageUploader
@@ -255,6 +297,7 @@ const WorksManager = () => {
               label="封面图"
               aspectRatio={4 / 3}
             />
+            {formErrors.coverImage && <Typography variant="caption" sx={{ color: 'error.main', display: 'block', mt: 0.5 }}>{formErrors.coverImage}</Typography>}
           </Box>
           <FormControl fullWidth sx={{ mb: 2 }}>
             <InputLabel>分类</InputLabel>
@@ -278,7 +321,7 @@ const WorksManager = () => {
               )}
             </Select>
           </FormControl>
-          <TextField label="排序" type="number" value={formData.sortOrder} onChange={(e) => setFormData({ ...formData, sortOrder: parseInt(e.target.value) || 0 })} fullWidth sx={{ mb: 2 }} />
+          <TextField label="排序" type="number" value={formData.sortOrder} onChange={(e) => setFormData({ ...formData, sortOrder: parseInt(e.target.value) || 0 })} fullWidth sx={{ mb: 2 }} error={!!formErrors.sortOrder} helperText={formErrors.sortOrder || ' '} />
           <Box sx={{ display: 'flex', gap: 4 }}>
             <FormControlLabel
               control={<Switch checked={formData.isFeatured} onChange={(e) => setFormData({ ...formData, isFeatured: e.target.checked })} sx={{ '& .MuiSwitch-switchBase.Mui-checked': { color: 'primary.main' }, '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: 'primary.main' } }} />}
@@ -295,6 +338,16 @@ const WorksManager = () => {
           <Button onClick={handleSave} disabled={saving} sx={{ color: 'primary.main' }}>{saving ? '保存中...' : '保存'}</Button>
         </DialogActions>
       </Dialog>
+      <Stack alignItems="center" sx={{ mt: 3 }}>
+        <Pagination count={totalPages} page={page} onChange={(_, value) => setPage(value)} />
+      </Stack>
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="删除作品"
+        description={`确定删除“${deleteTarget?.title || ''}”？此操作不可撤销。`}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleDelete}
+      />
     </Container>
   );
 };

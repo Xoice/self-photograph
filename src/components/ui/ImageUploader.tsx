@@ -6,6 +6,7 @@ import { compressImage } from '@/utils/imageCompress';
 import { getErrorMessage } from '@/utils/error';
 import ImageCropper from './ImageCropper';
 import MediaBrowser from './MediaBrowser';
+import ResponsiveImage from './ResponsiveImage';
 
 interface ImageUploaderProps {
   value: string;
@@ -35,17 +36,17 @@ const ImageUploader = ({ value, onChange, label = '上传图片', aspectRatio = 
     setUploading(true);
     setError('');
     setProgress(0);
-    const interval = setInterval(() => {
-      setProgress((p) => Math.min(p + 10, 90));
-    }, 200);
     try {
-      const result: UploadResult = await uploadMedia(file, customName);
+      const result: UploadResult = await uploadMedia(file, customName, (event) => {
+        if (event.total) {
+          setProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)));
+        }
+      });
       setProgress(100);
       onChange(result.url);
     } catch (err: unknown) {
       setError(getErrorMessage(err, '上传失败'));
     } finally {
-      clearInterval(interval);
       setUploading(false);
       if (progressTimerRef.current) clearTimeout(progressTimerRef.current);
       progressTimerRef.current = setTimeout(() => setProgress(0), 500);
@@ -123,10 +124,11 @@ const ImageUploader = ({ value, onChange, label = '上传图片', aspectRatio = 
             <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1 }}>{label}</Typography>
           )}
           <Box sx={{ position: 'relative', borderRadius: 1, overflow: 'hidden', border: '1px solid #333' }}>
-            <Box
-              component="img"
+            <ResponsiveImage
               src={value}
               alt="预览"
+              fallbackSrc={value}
+              lazy={false}
               sx={{ width: '100%', height: 'auto', maxHeight: 300, objectFit: 'contain', display: 'block', bgcolor: '#0a0a0a' }}
             />
             <IconButton
@@ -190,7 +192,11 @@ const ImageUploader = ({ value, onChange, label = '上传图片', aspectRatio = 
             {uploading ? (
               <Box sx={{ width: '100%' }}>
                 <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>{compressing ? '正在压缩图片...' : '上传中...'}</Typography>
-                <LinearProgress variant="determinate" value={progress} sx={{ '& .MuiLinearProgress-bar': { bgcolor: 'primary.main' } }} />
+                <LinearProgress
+                  variant={progress > 0 ? 'determinate' : 'indeterminate'}
+                  value={progress}
+                  sx={{ '& .MuiLinearProgress-bar': { bgcolor: 'primary.main' } }}
+                />
               </Box>
             ) : compressing ? (
               <Box sx={{ width: '100%' }}>

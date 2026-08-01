@@ -1,9 +1,10 @@
 import { useRef, useEffect, useCallback, useState, useMemo } from 'react';
-import { Box, Typography, Container, Skeleton, Button } from '@mui/material';
+import { Box, Typography, Container, Button } from '@mui/material';
 import { useGalleryWorks } from '@/hooks/useGalleryWorks';
 import { useNavigate } from 'react-router-dom';
 import ResponsiveImage from '@/components/ui/ResponsiveImage';
 import { getImageSource, getImageSrcSet } from '@/utils/imageVariants';
+import SectionSkeleton from '@/components/ui/SectionSkeleton';
 
 const GallerySection = () => {
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -130,9 +131,13 @@ const GallerySection = () => {
           }}
         >
           {isLoading
-            ? Array.from({ length: 4 }).map((_, i) => (
-                <Skeleton key={i} variant="rectangular" sx={{ ...cardSx, bgcolor: '#1a1a1a' }} />
-              ))
+            ? <SectionSkeleton
+                count={4}
+                variant="rectangular"
+                layout="horizontal"
+                itemSx={cardSx}
+                containerSx={{ gap: '1rem' }}
+              />
             : works.map((work) => (
                 <Box
                   key={work.id}
@@ -143,7 +148,7 @@ const GallerySection = () => {
                   onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleWorkClick(work.slug); } }}
                   sx={cardSx}
                 >
-                 <ResponsiveImage src={getImageSource(work.coverImage, work.coverImageVariants, 'medium')} srcSet={getImageSrcSet(work.coverImageVariants)} alt={work.title} sizes={"(min-width: 900px) 400px, 75vw"} sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', transition: 'transform 0.7s cubic-bezier(0.165,0.84,0.44,1)' }} />
+                 <ResponsiveImage src={getImageSource(work.coverImage, work.coverImageVariants, 'medium')} fallbackSrc={work.coverImage} srcSet={getImageSrcSet(work.coverImageVariants)} alt={work.title} sizes={"(min-width: 900px) 400px, 75vw"} sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', transition: 'transform 0.7s cubic-bezier(0.165,0.84,0.44,1)' }} />
                  <Box className="gallery-info" sx={{ position: 'absolute', bottom: 0, left: 0, width: '100%', background: 'linear-gradient(to top, rgba(0,0,0,0.7), transparent)', transform: 'translateY(0)', p: { xs: 2, md: 3 }, transition: 'transform 0.4s cubic-bezier(0.165,0.84,0.44,1)' }}>
                     <Typography variant="caption" sx={{ color: 'primary.main', display: 'block', mb: 1 }}>{work.category?.name || ''}</Typography>
                     <Typography variant="h5">{work.title}</Typography>
@@ -162,9 +167,13 @@ const GallerySection = () => {
           </Container>
           <Box ref={scrollerRef} sx={{ display: 'flex', gap: '2rem', px: 4, width: 'max-content', willChange: 'transform' }}>
             {isLoading
-              ? Array.from({ length: 4 }).map((_, i) => (
-                  <Skeleton key={i} variant="rectangular" sx={{ ...cardSx, bgcolor: '#1a1a1a' }} />
-                ))
+              ? <SectionSkeleton
+                  count={4}
+                  variant="rectangular"
+                  layout="horizontal"
+                  itemSx={cardSx}
+                  containerSx={{ gap: '2rem', px: 4, width: 'max-content' }}
+                />
               : works.map((work) => (
                   <Box
                     key={work.id}
@@ -175,7 +184,7 @@ const GallerySection = () => {
                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleWorkClick(work.slug); } }}
                     sx={cardSx}
                   >
-                    <ResponsiveImage src={getImageSource(work.coverImage, work.coverImageVariants, 'medium')} srcSet={getImageSrcSet(work.coverImageVariants)} alt={work.title} sizes={"(min-width: 900px) 400px, 75vw"} sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', transition: 'transform 0.7s cubic-bezier(0.165,0.84,0.44,1)' }} />
+                    <ResponsiveImage src={getImageSource(work.coverImage, work.coverImageVariants, 'medium')} fallbackSrc={work.coverImage} srcSet={getImageSrcSet(work.coverImageVariants)} alt={work.title} sizes={"(min-width: 900px) 400px, 75vw"} sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', transition: 'transform 0.7s cubic-bezier(0.165,0.84,0.44,1)' }} />
                     <Box className="gallery-info" sx={{ position: 'absolute', bottom: 0, left: 0, width: '100%', p: 3, background: 'linear-gradient(to top, rgba(0,0,0,0.95), rgba(0,0,0,0.6) 50%, transparent)', transform: 'translateY(100%)', transition: 'transform 0.4s cubic-bezier(0.165,0.84,0.44,1)' }}>
                       <Typography variant="caption" sx={{ color: 'primary.main', display: 'block', mb: 1 }}>{work.category?.name || ''}</Typography>
                       <Typography variant="h5">{work.title}</Typography>

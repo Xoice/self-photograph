@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Box, Typography, Container, Button, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, IconButton, Chip, CircularProgress, Alert } from '@mui/material';
+import { Box, Typography, Container, Button, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, IconButton, Chip, CircularProgress, Alert, Pagination, Stack } from '@mui/material';
 import { Add, Edit, Delete } from '@mui/icons-material';
 import apiClient from '@/api/client';
 import type { WorkshopSummary, WorkshopStatus, PaginatedData } from '@/types/api';
 import { getErrorMessage } from '@/utils/error';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
 
 const statusMap: Record<WorkshopStatus, string> = {
   draft: '草稿',
@@ -19,27 +20,33 @@ const WorkshopsManager = () => {
   const [workshops, setWorkshops] = useState<WorkshopSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [deleteTarget, setDeleteTarget] = useState<WorkshopSummary | null>(null);
 
-  const loadWorkshops = () => {
+  const loadWorkshops = useCallback((pageNumber: number, signal?: AbortSignal) => {
     setLoading(true);
     setError('');
-    apiClient.get<PaginatedData<WorkshopSummary>>('/admin/workshops')
-      .then((res) => setWorkshops(res.items || []))
-      .catch((err) => { setWorkshops([]); setError(getErrorMessage(err, '加载失败')); })
-      .finally(() => setLoading(false));
-  };
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 挂载时拉取研学列表
-    loadWorkshops();
+    apiClient.get<PaginatedData<WorkshopSummary>>('/admin/workshops', { params: { page: pageNumber, pageSize: 20 }, signal })
+      .then((res) => { if (!signal?.aborted) { setWorkshops(res.items || []); setTotalPages(res.pagination?.totalPages || 1); } })
+      .catch((err) => { if (!signal?.aborted) { setWorkshops([]); setError(getErrorMessage(err, '加载失败')); } })
+      .finally(() => { if (!signal?.aborted) setLoading(false); });
   }, []);
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('确定删除？')) return;
+  useEffect(() => {
+    const controller = new AbortController();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 分页变化后同步外部列表请求
+    loadWorkshops(page, controller.signal);
+    return () => controller.abort();
+  }, [page, loadWorkshops]);
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
     setError('');
     try {
-      await apiClient.delete(`/admin/workshops/${id}`);
-      loadWorkshops();
+      await apiClient.delete(`/admin/workshops/${deleteTarget.id}`);
+      setDeleteTarget(null);
+      loadWorkshops(page);
     } catch (err: unknown) {
       setError(getErrorMessage(err, '删除失败'));
     }
@@ -67,7 +74,15 @@ const WorkshopsManager = () => {
       {loading ? (
         <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}><CircularProgress sx={{ color: 'primary.main' }} /></Box>
       ) : (
-        <TableContainer component={Paper} sx={{ bgcolor: '#111', border: '1px solid #222', overflowX: 'auto' }}>
+        <>
+        <Box sx={{ display: { xs: 'grid', md: 'none' }, gap: 1.5 }}>
+          {workshops.map((ws) => <Box key={ws.id} sx={{ p: 2, bgcolor: '#111', border: '1px solid #222', borderRadius: 1 }}>
+            <Stack direction="row" justifyContent="space-between" alignItems="flex-start" gap={2}><Box sx={{ minWidth: 0 }}><Typography sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{ws.title}</Typography><Typography variant="body2" sx={{ color: 'text.secondary' }}>{statusMap[ws.status]} · {ws.enrolledCount}/{ws.capacity || '不限'}</Typography></Box><Chip label={ws.isPublished ? '已发布' : '草稿'} size="small" sx={{ color: ws.isPublished ? '#4caf50' : '#888', bgcolor: ws.isPublished ? 'rgba(76,175,80,0.2)' : 'rgba(255,255,255,0.1)' }} /></Stack>
+            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 1.5 }}><Typography variant="body2" sx={{ color: 'primary.main' }}>{ws.priceText || '价格待定'}</Typography><Box><IconButton size="small" onClick={() => navigate(`/admin/workshops/edit/${ws.id}`)} aria-label={`编辑 ${ws.title}`} sx={{ color: 'text.secondary' }}><Edit /></IconButton><IconButton size="small" onClick={() => setDeleteTarget(ws)} aria-label={`删除 ${ws.title}`} sx={{ color: '#f44336' }}><Delete /></IconButton></Box></Stack>
+          </Box>)}
+          {workshops.length === 0 && <Typography sx={{ py: 5, textAlign: 'center', color: 'text.secondary' }}>暂无研学活动</Typography>}
+        </Box>
+        <TableContainer component={Paper} sx={{ display: { xs: 'none', md: 'block' }, bgcolor: '#111', border: '1px solid #222', overflowX: 'auto' }}>
           <Table>
             <TableHead>
               <TableRow>
@@ -99,14 +114,25 @@ const WorkshopsManager = () => {
                   <TableCell>{ws.priceText}</TableCell>
                   <TableCell>
                     <IconButton size="small" onClick={() => navigate(`/admin/workshops/edit/${ws.id}`)} sx={{ color: 'text.secondary' }}><Edit /></IconButton>
-                    <IconButton size="small" onClick={() => handleDelete(ws.id)} sx={{ color: '#f44336' }}><Delete /></IconButton>
+                    <IconButton size="small" onClick={() => setDeleteTarget(ws)} sx={{ color: '#f44336' }} aria-label={`删除 ${ws.title}`}><Delete /></IconButton>
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         </TableContainer>
+        </>
       )}
+      <Stack alignItems="center" sx={{ mt: 3 }}>
+        <Pagination count={totalPages} page={page} onChange={(_, value) => setPage(value)} />
+      </Stack>
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="删除研学活动"
+        description={`确定删除“${deleteTarget?.title || ''}”？活动及其内容将被删除，此操作不可撤销。`}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleDelete}
+      />
     </Container>
   );
 };

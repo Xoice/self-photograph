@@ -7,6 +7,8 @@ import { TextField, InputAdornment } from '@mui/material';
 import { getMediaList, deleteMedia, renameMedia, generateMissingVariants, type MediaItem } from '@/api/media';
 import ImageUploader from '@/components/ui/ImageUploader';
 import ResponsiveImage from '@/components/ui/ResponsiveImage';
+import { getImageSource, getImageSrcSet } from '@/utils/imageVariants';
+import type { ImageVariants } from '@/types/api';
 
 const MediaPage = () => {
   const [items, setItems] = useState<MediaItem[]>([]);
@@ -25,30 +27,39 @@ const MediaPage = () => {
   const [renameValue, setRenameValue] = useState('');
   const [renaming, setRenaming] = useState(false);
   const [generating, setGenerating] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const loadMedia = useCallback(() => {
+  useEffect(() => {
+    return () => { if (copyTimerRef.current) clearTimeout(copyTimerRef.current); };
+  }, []);
+
+  const loadMedia = useCallback((signal?: AbortSignal) => {
     setLoading(true);
     setError('');
-    getMediaList({ page, pageSize: 20, q: searchQuery || undefined })
+    getMediaList({ page, pageSize: 20, q: searchQuery || undefined }, signal)
       .then((res) => {
+        if (signal?.aborted) return;
         setItems(res.items || []);
         setTotalPages(res.pagination?.totalPages || 1);
       })
       .catch((err) => {
+        if (signal?.aborted) return;
         setItems([]);
         setError(getErrorMessage(err, '加载失败'));
       })
-      .finally(() => setLoading(false));
+      .finally(() => { if (!signal?.aborted) setLoading(false); });
   }, [page, searchQuery]);
 
-  useEffect(() => { loadMedia(); }, [loadMedia]);
+  useEffect(() => {
+    const controller = new AbortController();
+    loadMedia(controller.signal);
+    return () => controller.abort();
+  }, [loadMedia]);
 
   useEffect(() => {
     const timer = setTimeout(() => { setSearchQuery(searchInput); setPage(1); }, 400);
     return () => clearTimeout(timer);
   }, [searchInput]);
-
-  const copyTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const handleCopyUrl = async (url: string, id: string) => {
     try {
@@ -178,8 +189,11 @@ const MediaPage = () => {
                   onClick={() => setPreviewItem(item)}
                 >
                    <ResponsiveImage
-                     src={item.thumbnailUrl || item.url}
+                     src={getImageSource(item.url, { original: item.url, thumbnail: item.thumbnailUrl, medium: item.mediumUrl, detail: item.detailUrl } satisfies ImageVariants, 'thumbnail')}
+                     fallbackSrc={item.url}
+                     srcSet={getImageSrcSet({ original: item.url, thumbnail: item.thumbnailUrl, medium: item.mediumUrl, detail: item.detailUrl })}
                      alt={item.fileName}
+                     sizes="(min-width: 900px) 220px, 25vw"
                      sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                    />
                   <Stack
@@ -280,12 +294,15 @@ const MediaPage = () => {
           <Close />
         </IconButton>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', p: 4 }}>
-          <Box
-            component="img"
-            src={previewItem?.url}
-            alt={previewItem?.fileName || ''}
+          {previewItem && <ResponsiveImage
+            src={getImageSource(previewItem.url, { original: previewItem.url, thumbnail: previewItem.thumbnailUrl, medium: previewItem.mediumUrl, detail: previewItem.detailUrl } satisfies ImageVariants, 'original')}
+            fallbackSrc={previewItem.url}
+            srcSet={getImageSrcSet({ original: previewItem.url, thumbnail: previewItem.thumbnailUrl, medium: previewItem.mediumUrl, detail: previewItem.detailUrl })}
+            alt={previewItem.fileName}
+            lazy={false}
+            sizes="100vw"
             sx={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
-          />
+          />}
         </Box>
         {previewItem && (
           <Box sx={{ position: 'absolute', bottom: 0, left: 0, right: 0, p: 2, bgcolor: 'rgba(0,0,0,0.8)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2 }}>

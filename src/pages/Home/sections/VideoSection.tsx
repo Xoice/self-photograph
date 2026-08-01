@@ -1,4 +1,4 @@
-import { Box, Typography, Container, Card, CardContent, Grid, Chip, Button, Skeleton } from '@mui/material';
+import { Box, Typography, Container, Card, CardContent, Grid, Chip, Button } from '@mui/material';
 import { PlayArrow, OpenInNew } from '@mui/icons-material';
 import { useRef, useEffect } from 'react';
 import { useGSAP } from '@gsap/react';
@@ -8,6 +8,8 @@ import ResponsiveImage from '@/components/ui/ResponsiveImage';
 import { useVideos } from '@/hooks/useVideos';
 import { useSiteConfig } from '@/hooks/useSiteConfig';
 import { getImageSource, getImageSrcSet } from '@/utils/imageVariants';
+import { prefersReducedMotion } from '@/utils/motion';
+import SectionSkeleton from '@/components/ui/SectionSkeleton';
 
 const VideoSection = () => {
   const sectionRef = useRef<HTMLDivElement>(null);
@@ -16,7 +18,7 @@ const VideoSection = () => {
   const videos = data?.items ?? [];
 
   useGSAP(() => {
-    if (!data?.items?.length) return;
+    if (!data?.items?.length || prefersReducedMotion()) return;
     gsap.fromTo('.video-card',
       { y: 50, opacity: 0 },
       {
@@ -53,11 +55,13 @@ const VideoSection = () => {
 
         <Grid container spacing={4}>
           {isLoading ? (
-            Array.from({ length: 6 }).map((_, i) => (
-              <Grid size={{ xs: 12, sm: 6, md: 4 }} key={i}>
-                <Skeleton variant="rectangular" height={350} sx={{ bgcolor: '#1a1a1a' }} />
-              </Grid>
-            ))
+            <SectionSkeleton
+              count={6}
+              variant="rectangular"
+              height={350}
+              columns={{ xs: 12, sm: 6, md: 4 }}
+              spacing={4}
+            />
           ) : (
             videos.map((video) => (
               <Grid size={{ xs: 12, sm: 6, md: 4 }} key={video.id}>
@@ -78,6 +82,7 @@ const VideoSection = () => {
                     {video.coverImage && (
                     <ResponsiveImage
                       src={getImageSource(video.coverImage, video.coverImageVariants, 'thumbnail')}
+                      fallbackSrc={video.coverImage}
                       srcSet={getImageSrcSet(video.coverImageVariants)}
                       alt={video.title}
                       sizes="(min-width: 900px) 33vw, 100vw"

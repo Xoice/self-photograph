@@ -10,6 +10,7 @@ import ShareButton from '@/components/ui/ShareButton';
 import Lightbox from '@/components/ui/Lightbox';
 import ResponsiveImage from '@/components/ui/ResponsiveImage';
 import { getImageSource, getImageSrcSet } from '@/utils/imageVariants';
+import { prefersReducedMotion } from '@/utils/motion';
 
 const WorkDetailPage = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -20,6 +21,7 @@ const WorkDetailPage = () => {
   const [lightboxIndex, setLightboxIndex] = useState(0);
 
   useGSAP(() => {
+    if (prefersReducedMotion()) return;
     if (!work) return;
     gsap.fromTo('.work-header',
       { y: 50, opacity: 0 },
@@ -43,7 +45,7 @@ const WorkDetailPage = () => {
 
   if (isLoading) {
     return (
-      <Box sx={{ bgcolor: '#050505', minHeight: '100vh', pt: 15, pb: 10 }}>
+      <Box sx={{ bgcolor: '#050505', minHeight: '100vh', pt: { xs: 10, md: 15 }, pb: { xs: 8, md: 10 } }}>
         <Container maxWidth="lg">
           <Skeleton variant="text" width={200} height={40} sx={{ mb: 4, bgcolor: '#1a1a1a' }} />
           <Skeleton variant="text" width="60%" height={60} sx={{ mb: 2, bgcolor: '#1a1a1a' }} />
@@ -55,7 +57,7 @@ const WorkDetailPage = () => {
 
   if (error || !work) {
     return (
-      <Box sx={{ bgcolor: '#050505', minHeight: '100vh', pt: 15, pb: 10 }}>
+      <Box sx={{ bgcolor: '#050505', minHeight: '100vh', pt: { xs: 10, md: 15 }, pb: { xs: 8, md: 10 } }}>
         <Container maxWidth="lg">
           <Stack direction="row" spacing={2} sx={{ mb: 4 }}>
             <Button
@@ -82,7 +84,7 @@ const WorkDetailPage = () => {
   }
 
   return (
-    <Box ref={containerRef} sx={{ bgcolor: '#050505', minHeight: '100vh', pt: 15, pb: 10 }}>
+    <Box ref={containerRef} sx={{ bgcolor: '#050505', minHeight: '100vh', pt: { xs: 10, md: 15 }, pb: { xs: 8, md: 10 } }}>
       <SEOHead
         title={work.title}
         description={work.summary}
@@ -159,7 +161,7 @@ const WorkDetailPage = () => {
         </Box>
 
         <Box className="work-section" sx={{ mb: 8 }}>
-          <ResponsiveImage src={getImageSource(work.coverImage, work.coverImageVariants, 'detail')} srcSet={getImageSrcSet(work.coverImageVariants)} alt={work.title} sizes="(min-width: 1200px) 1200px, 100vw"
+          <ResponsiveImage src={getImageSource(work.coverImage, work.coverImageVariants, 'detail')} fallbackSrc={work.coverImage} srcSet={getImageSrcSet(work.coverImageVariants)} alt={work.title} sizes="(min-width: 1200px) 1200px, 100vw"
            tabIndex={0}
            role="button"
           onClick={() => { setLightboxIndex(0); setLightboxOpen(true); }}
@@ -197,6 +199,7 @@ const WorkDetailPage = () => {
                   key={idx}
 
                    src={getImageSource(img, work.imageVariants?.[idx + 1], 'detail')}
+                   fallbackSrc={img}
                    srcSet={getImageSrcSet(work.imageVariants?.[idx + 1])}
                   alt={`${work.title} - ${idx + 2}`}
                    sizes="(min-width: 1200px) 1200px, 100vw"

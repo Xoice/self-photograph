@@ -12,6 +12,26 @@ import {
 import ImageUploader from '@/components/ui/ImageUploader';
 import type { WorkshopStatus } from '@/types/api';
 import { getErrorMessage } from '@/utils/error';
+import { z } from 'zod';
+import { zodFieldErrors, summarizeFieldErrors, type FieldErrors } from '@/utils/formValidation';
+
+const workshopSchema = z.object({
+  title: z.string().trim().min(1, '请输入活动标题'),
+  slug: z.string().trim().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, '请输入小写英文 URL 标识'),
+  content: z.string().trim().min(1, '请输入活动介绍'),
+  location: z.string().trim().min(1, '请输入活动地点'),
+  capacity: z.number().int('名额必须是整数').min(0, '名额不能小于 0'),
+  enrolledCount: z.number().int('已报名人数必须是整数').min(0, '已报名人数不能小于 0'),
+  startDate: z.string(),
+  endDate: z.string(),
+}).superRefine((value, ctx) => {
+  if (value.capacity > 0 && value.enrolledCount > value.capacity) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['enrolledCount'], message: '已报名人数不能超过活动名额' });
+  }
+  if (value.startDate && value.endDate && value.endDate < value.startDate) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['endDate'], message: '结束日期不能早于开始日期' });
+  }
+});
 
 const statusMap: Record<WorkshopStatus, string> = {
   draft: '草稿',
@@ -65,6 +85,7 @@ const WorkshopEditorPage = () => {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [formErrors, setFormErrors] = useState<FieldErrors>({});
   const debounceTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
   useEffect(() => {
@@ -98,9 +119,17 @@ const WorkshopEditorPage = () => {
   }, []);
 
   const handleSave = async () => {
+    const result = workshopSchema.safeParse(data);
+    if (!result.success) {
+      const errors = zodFieldErrors(result.error);
+      setFormErrors(errors);
+      setError(summarizeFieldErrors(errors));
+      return;
+    }
     setSaving(true);
     setError('');
     setSuccess('');
+    setFormErrors({});
     try {
       const payload: Record<string, unknown> = {
         title: data.title,
@@ -156,7 +185,7 @@ const WorkshopEditorPage = () => {
       const key = `highlight-${item.id}`;
       clearTimeout(debounceTimers.current[key]);
       debounceTimers.current[key] = setTimeout(() => {
-        updateWorkshopHighlight(id, item.id!, patch).catch(() => {});
+        updateWorkshopHighlight(id, item.id!, patch).catch((err) => setError(getErrorMessage(err, '亮点保存失败')));
       }, 600);
     }
   };
@@ -164,7 +193,7 @@ const WorkshopEditorPage = () => {
   const removeHighlight = async (idx: number) => {
     const item = data.highlights[idx];
     if (item.id && id) {
-      try { await deleteWorkshopHighlight(id, item.id); } catch { /* 删除失败不阻断编辑 */ }
+      try { await deleteWorkshopHighlight(id, item.id); } catch (err) { setError(getErrorMessage(err, '亮点删除失败')); return; }
     }
     setData((prev) => ({ ...prev, highlights: prev.highlights.filter((_, i) => i !== idx) }));
   };
@@ -189,7 +218,7 @@ const WorkshopEditorPage = () => {
       const key = `itinerary-${item.id}`;
       clearTimeout(debounceTimers.current[key]);
       debounceTimers.current[key] = setTimeout(() => {
-        updateWorkshopItinerary(id, item.id!, patch).catch(() => {});
+        updateWorkshopItinerary(id, item.id!, patch).catch((err) => setError(getErrorMessage(err, '行程保存失败')));
       }, 600);
     }
   };
@@ -197,7 +226,7 @@ const WorkshopEditorPage = () => {
   const removeItinerary = async (idx: number) => {
     const item = data.itinerary[idx];
     if (item.id && id) {
-      try { await deleteWorkshopItinerary(id, item.id); } catch { /* 删除失败不阻断编辑 */ }
+      try { await deleteWorkshopItinerary(id, item.id); } catch (err) { setError(getErrorMessage(err, '行程删除失败')); return; }
     }
     setData((prev) => ({ ...prev, itinerary: prev.itinerary.filter((_, i) => i !== idx) }));
   };
@@ -221,7 +250,7 @@ const WorkshopEditorPage = () => {
       const key = `fee-${item.id}`;
       clearTimeout(debounceTimers.current[key]);
       debounceTimers.current[key] = setTimeout(() => {
-        updateWorkshopFeeItem(id, item.id!, patch).catch(() => {});
+        updateWorkshopFeeItem(id, item.id!, patch).catch((err) => setError(getErrorMessage(err, '费用项保存失败')));
       }, 600);
     }
   };
@@ -229,7 +258,7 @@ const WorkshopEditorPage = () => {
   const removeFeeItem = async (idx: number) => {
     const item = data.feeItems[idx];
     if (item.id && id) {
-      try { await deleteWorkshopFeeItem(id, item.id); } catch { /* 删除失败不阻断编辑 */ }
+      try { await deleteWorkshopFeeItem(id, item.id); } catch (err) { setError(getErrorMessage(err, '费用项删除失败')); return; }
     }
     setData((prev) => ({ ...prev, feeItems: prev.feeItems.filter((_, i) => i !== idx) }));
   };
@@ -265,11 +294,11 @@ const WorkshopEditorPage = () => {
         <Card sx={{ bgcolor: '#111', border: '1px solid #222' }}>
           <CardContent>
             <Stack spacing={2}>
-              <TextField label="标题" value={data.title} onChange={(e) => update({ title: e.target.value })} fullWidth required />
-              <TextField label="URL标识" value={data.slug} onChange={(e) => update({ slug: e.target.value })} fullWidth required helperText="英文，如 kenya-expedition" />
+              <TextField label="标题" value={data.title} onChange={(e) => update({ title: e.target.value })} fullWidth required error={!!formErrors.title} helperText={formErrors.title || ' '} />
+              <TextField label="URL标识" value={data.slug} onChange={(e) => update({ slug: e.target.value })} fullWidth required error={!!formErrors.slug} helperText={formErrors.slug || '英文，如 kenya-expedition'} />
               <TextField label="副标题" value={data.subtitle} onChange={(e) => update({ subtitle: e.target.value })} fullWidth />
               <TextField label="摘要" value={data.summary} onChange={(e) => update({ summary: e.target.value })} fullWidth multiline rows={2} />
-              <TextField label="活动介绍" value={data.content} onChange={(e) => update({ content: e.target.value })} fullWidth multiline rows={6} />
+              <TextField label="活动介绍" value={data.content} onChange={(e) => update({ content: e.target.value })} fullWidth multiline rows={6} error={!!formErrors.content} helperText={formErrors.content || ' '} />
             </Stack>
           </CardContent>
         </Card>
@@ -290,13 +319,13 @@ const WorkshopEditorPage = () => {
           <CardContent>
             <Grid container spacing={2}>
               <Grid size={{ xs: 12, sm: 6 }}><TextField label="价格" value={data.priceText} onChange={(e) => update({ priceText: e.target.value })} fullWidth /></Grid>
-              <Grid size={{ xs: 12, sm: 6 }}><TextField label="地点" value={data.location} onChange={(e) => update({ location: e.target.value })} fullWidth /></Grid>
+              <Grid size={{ xs: 12, sm: 6 }}><TextField label="地点" value={data.location} onChange={(e) => update({ location: e.target.value })} fullWidth error={!!formErrors.location} helperText={formErrors.location || ' '} /></Grid>
               <Grid size={{ xs: 12, sm: 6 }}><TextField label="等级" value={data.level} onChange={(e) => update({ level: e.target.value })} fullWidth /></Grid>
               <Grid size={{ xs: 12, sm: 6 }}><TextField label="时长" value={data.durationText} onChange={(e) => update({ durationText: e.target.value })} fullWidth /></Grid>
-              <Grid size={{ xs: 12, sm: 6 }}><TextField label="名额" type="number" value={data.capacity} onChange={(e) => update({ capacity: parseInt(e.target.value) || 0 })} fullWidth /></Grid>
-              <Grid size={{ xs: 12, sm: 6 }}><TextField label="已报名" type="number" value={data.enrolledCount} onChange={(e) => update({ enrolledCount: parseInt(e.target.value) || 0 })} fullWidth /></Grid>
+              <Grid size={{ xs: 12, sm: 6 }}><TextField label="名额" type="number" value={data.capacity} onChange={(e) => update({ capacity: parseInt(e.target.value) || 0 })} fullWidth error={!!formErrors.capacity} helperText={formErrors.capacity || '0 表示不限名额'} /></Grid>
+              <Grid size={{ xs: 12, sm: 6 }}><TextField label="已报名" type="number" value={data.enrolledCount} onChange={(e) => update({ enrolledCount: parseInt(e.target.value) || 0 })} fullWidth error={!!formErrors.enrolledCount} helperText={formErrors.enrolledCount || ' '} /></Grid>
               <Grid size={{ xs: 12, sm: 6 }}><TextField label="开始日期" type="date" value={data.startDate} onChange={(e) => update({ startDate: e.target.value })} fullWidth InputLabelProps={{ shrink: true }} /></Grid>
-              <Grid size={{ xs: 12, sm: 6 }}><TextField label="结束日期" type="date" value={data.endDate} onChange={(e) => update({ endDate: e.target.value })} fullWidth InputLabelProps={{ shrink: true }} /></Grid>
+              <Grid size={{ xs: 12, sm: 6 }}><TextField label="结束日期" type="date" value={data.endDate} onChange={(e) => update({ endDate: e.target.value })} fullWidth error={!!formErrors.endDate} helperText={formErrors.endDate || ' '} InputLabelProps={{ shrink: true }} /></Grid>
             </Grid>
           </CardContent>
         </Card>

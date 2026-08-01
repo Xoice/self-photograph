@@ -55,3 +55,8 @@ export class UpdateLeadStatusDto {
   @IsIn(['new', 'read', 'replied', 'archived'], { message: '状态值无效' })
   status: string;
 }
+
+export class UpdateEnrollmentStatusDto {
+  @IsIn(['new', 'contacted', 'confirmed', 'cancelled'], { message: '报名状态值无效' })
+  status: string;
+}

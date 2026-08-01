@@ -21,4 +21,31 @@ body {
   .MuiChip-clickable {
     min-height: 44px;
   }
+
+  .MuiPagination-ul {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .MuiPaginationItem-root {
+    min-width: 44px !important;
+    width: 44px !important;
+    min-height: 44px !important;
+    height: 44px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }

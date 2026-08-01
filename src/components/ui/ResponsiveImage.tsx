@@ -1,5 +1,8 @@
-import { Box } from '@mui/material';
+import { BrokenImage } from '@mui/icons-material';
+import { Box, Typography } from '@mui/material';
 import type { BoxProps } from '@mui/material';
+import { useState } from 'react';
+import type { SyntheticEvent } from 'react';
 
 interface ResponsiveImageProps extends Omit<BoxProps, 'component'> {
   src: string;
@@ -15,6 +18,8 @@ interface ResponsiveImageProps extends Omit<BoxProps, 'component'> {
   lazy?: boolean;
   /** 首屏关键图片可设置为 high，其他图片保持默认 auto */
   fetchPriority?: 'high' | 'low' | 'auto';
+  /** 变体失败时使用的原图地址 */
+  fallbackSrc?: string;
 }
 
 const transparentPlaceholder = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
@@ -28,7 +33,7 @@ const normalizeImageUrl = (url: string) =>
  * 统一的图片渲染组件。
  * - 自动添加 loading="lazy" + decoding="async"
  * - 支持 sizes 属性让浏览器更好地做下载决策
- * - 预留 srcset 接口，后端出多尺寸后零改即可启用
+ * - 变体加载失败时回退到原图，再失败显示可重试的占位状态
  * - 非装饰性图片必须有 alt（通过组件签名强制）
  */
 const ResponsiveImage = ({
@@ -38,24 +43,82 @@ const ResponsiveImage = ({
   srcSet,
   lazy = true,
   fetchPriority,
+  fallbackSrc,
   sx,
+  onError,
   ...rest
 }: ResponsiveImageProps) => {
+  const [fallbackAttempted, setFallbackAttempted] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [retryKey, setRetryKey] = useState(0);
   const safeSrc = normalizeImageUrl(src);
-  const srcSetStr = srcSet
+  const safeFallback = fallbackSrc ? normalizeImageUrl(fallbackSrc) : safeSrc;
+  const imageSrc = fallbackAttempted ? safeFallback : safeSrc;
+  const srcSetStr = !fallbackAttempted && srcSet
     ? srcSet.map((s) => `${normalizeImageUrl(s.url)} ${s.width}w`).join(', ')
     : undefined;
 
+  const handleError = (event: SyntheticEvent<HTMLImageElement>) => {
+    onError?.(event);
+    if (!fallbackAttempted && safeFallback !== safeSrc) {
+      setFallbackAttempted(true);
+      return;
+    }
+    setFailed(true);
+  };
+
+  const retry = () => {
+    setFailed(false);
+    setFallbackAttempted(false);
+    setRetryKey((value) => value + 1);
+  };
+
+  if (failed) {
+    return (
+      <Box
+        key={`failed-${retryKey}`}
+        component="span"
+        role="button"
+        tabIndex={0}
+        aria-label={`${alt}加载失败，点击重试`}
+        onClick={retry}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            retry();
+          }
+        }}
+        sx={[{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 1,
+          minHeight: 96,
+          bgcolor: '#111',
+          color: 'text.secondary',
+          cursor: 'pointer',
+          textAlign: 'center',
+        }, ...(Array.isArray(sx) ? sx : [sx])]}
+        {...rest}
+      >
+        <BrokenImage fontSize="small" />
+        <Typography component="span" variant="caption">图片加载失败，点击重试</Typography>
+      </Box>
+    );
+  }
+
   return (
     <Box
+      key={`image-${retryKey}-${imageSrc}`}
       component="img"
-      src={safeSrc}
+      src={imageSrc}
       alt={alt}
       sizes={sizes}
       {...(srcSetStr ? { srcSet: srcSetStr } : {})}
       loading={lazy ? 'lazy' : 'eager'}
       decoding="async"
       fetchPriority={fetchPriority}
+      onError={handleError}
       sx={sx}
       {...rest}
     />

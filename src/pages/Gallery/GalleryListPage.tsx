@@ -9,6 +9,7 @@ import SEOHead from '@/components/ui/SEOHead';
 import ResponsiveImage from '@/components/ui/ResponsiveImage';
 import { Home } from '@mui/icons-material';
 import { getImageSource, getImageSrcSet } from '@/utils/imageVariants';
+import { prefersReducedMotion } from '@/utils/motion';
 
 const GalleryListPage = () => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -29,6 +30,7 @@ const GalleryListPage = () => {
   };
 
   useGSAP(() => {
+    if (prefersReducedMotion() || works.length === 0) return;
     gsap.fromTo('.gallery-grid-item',
       { y: 50, opacity: 0 },
       {
@@ -46,7 +48,7 @@ const GalleryListPage = () => {
   }, { scope: containerRef, dependencies: [categoryKey, works.length] });
 
   return (
-    <Box ref={containerRef} sx={{ minHeight: '100vh', bgcolor: '#050505', pt: 12, pb: 10 }}>
+    <Box ref={containerRef} sx={{ minHeight: '100vh', bgcolor: '#050505', pt: { xs: 9, md: 12 }, pb: { xs: 8, md: 10 } }}>
       <SEOHead title="画廊" description="精选作品集。在这里，光影不再是物理现象，而是叙事的语言。" url="/gallery" />
       <Container maxWidth="xl">
         <Button
@@ -91,7 +93,7 @@ const GalleryListPage = () => {
           ))}
         </Stack>
 
-        {isLoading || isFetching ? (
+        {isLoading ? (
           <Grid container spacing={3}>
             {Array.from({ length: 8 }).map((_, i) => (
               <Grid key={i} size={{ xs: 12, sm: 6, md: 4, lg: 3 }}>
@@ -105,7 +107,10 @@ const GalleryListPage = () => {
               <Grid key={work.id} size={{ xs: 12, sm: 6, md: 4, lg: 3 }}>
                 <Box
                   className="gallery-grid-item interactable"
+                  role="button"
+                  tabIndex={0}
                   onClick={() => navigate(`/gallery/${work.slug}`)}
+                  onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate(`/gallery/${work.slug}`); } }}
                   sx={{
                     position: 'relative',
                     height: { xs: 'min(62svh, 420px)', sm: 400 },
@@ -125,10 +130,13 @@ const GalleryListPage = () => {
                 >
                   <ResponsiveImage
                     src={getImageSource(work.coverImage, work.coverImageVariants, 'medium')}
+                    fallbackSrc={work.coverImage}
                     srcSet={getImageSrcSet(work.coverImageVariants)}
                     alt={work.title}
                     sizes="(min-width: 1200px) 25vw, (min-width: 900px) 33vw, 100vw"
                     sx={{
+                      opacity: isFetching ? 0.55 : 1,
+                      pointerEvents: isFetching ? 'none' : 'auto',
                       width: '100%',
                       height: '100%',
                       objectFit: 'cover',
