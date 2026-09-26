@@ -87,6 +87,32 @@ const WorkshopEditorPage = () => {
   const [success, setSuccess] = useState('');
   const [formErrors, setFormErrors] = useState<FieldErrors>({});
   const debounceTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  // 子资源 debounce 保存：同一条目的多个字段先合并 patch 再发送，
+  // 避免先改的字段被 clearTimeout 丢弃造成静默数据丢失
+  const pendingPatches = useRef<Record<string, Record<string, unknown>>>({});
+  const pendingSenders = useRef<Record<string, (merged: Record<string, unknown>) => Promise<unknown>>>({});
+  const pendingErrors = useRef<Record<string, string>>({});
+
+  const schedulePatchSave = useCallback(
+    <T extends Record<string, unknown>>(
+      key: string,
+      patch: T,
+      send: (merged: T) => Promise<unknown>,
+      errMsg: string,
+    ) => {
+      clearTimeout(debounceTimers.current[key]);
+      pendingPatches.current[key] = { ...pendingPatches.current[key], ...patch };
+      pendingSenders.current[key] = send as (merged: Record<string, unknown>) => Promise<unknown>;
+      pendingErrors.current[key] = errMsg;
+      debounceTimers.current[key] = setTimeout(() => {
+        const merged = pendingPatches.current[key];
+        delete pendingPatches.current[key];
+        if (!merged || Object.keys(merged).length === 0) return;
+        pendingSenders.current[key]?.(merged).catch((err) => setError(getErrorMessage(err, pendingErrors.current[key] ?? errMsg)));
+      }, 600);
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!isNew && id) {
@@ -109,8 +135,16 @@ const WorkshopEditorPage = () => {
 
   useEffect(() => {
     const timers = debounceTimers.current;
+    const patches = pendingPatches;
+    const senders = pendingSenders;
     return () => {
       Object.values(timers).forEach(clearTimeout);
+      // 卸载时立即发送尚未落盘的子资源修改，避免静默丢失
+      Object.entries(patches.current).forEach(([key, merged]) => {
+        if (Object.keys(merged).length === 0) return;
+        void senders.current[key]?.(merged).catch(() => undefined);
+      });
+      patches.current = {};
     };
   }, []);
 
@@ -182,11 +216,7 @@ const WorkshopEditorPage = () => {
       return { ...prev, highlights: next };
     });
     if (item.id && id) {
-      const key = `highlight-${item.id}`;
-      clearTimeout(debounceTimers.current[key]);
-      debounceTimers.current[key] = setTimeout(() => {
-        updateWorkshopHighlight(id, item.id!, patch).catch((err) => setError(getErrorMessage(err, '亮点保存失败')));
-      }, 600);
+      schedulePatchSave(`highlight-${item.id}`, patch, (merged) => updateWorkshopHighlight(id, item.id!, merged), '亮点保存失败');
     }
   };
 
@@ -215,11 +245,7 @@ const WorkshopEditorPage = () => {
       return { ...prev, itinerary: next };
     });
     if (item.id && id) {
-      const key = `itinerary-${item.id}`;
-      clearTimeout(debounceTimers.current[key]);
-      debounceTimers.current[key] = setTimeout(() => {
-        updateWorkshopItinerary(id, item.id!, patch).catch((err) => setError(getErrorMessage(err, '行程保存失败')));
-      }, 600);
+      schedulePatchSave(`itinerary-${item.id}`, patch, (merged) => updateWorkshopItinerary(id, item.id!, merged), '行程保存失败');
     }
   };
 
@@ -247,11 +273,7 @@ const WorkshopEditorPage = () => {
       return { ...prev, feeItems: next };
     });
     if (item.id && id) {
-      const key = `fee-${item.id}`;
-      clearTimeout(debounceTimers.current[key]);
-      debounceTimers.current[key] = setTimeout(() => {
-        updateWorkshopFeeItem(id, item.id!, patch).catch((err) => setError(getErrorMessage(err, '费用项保存失败')));
-      }, 600);
+      schedulePatchSave(`fee-${item.id}`, patch, (merged) => updateWorkshopFeeItem(id, item.id!, merged), '费用项保存失败');
     }
   };
 
