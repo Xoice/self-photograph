@@ -37,10 +37,11 @@ export class AdminGalleryController {
   }
 
   @Get('works')
-  async getWorks(@Query('page') page?: string, @Query('pageSize') pageSize?: string) {
+  async getWorks(@Query('page') page?: string, @Query('pageSize') pageSize?: string, @Query('keyword') keyword?: string) {
     return this.galleryService.getWorks({
       page: page ? parseInt(page) : 1,
       pageSize: pageSize ? parseInt(pageSize) : 100,
+      keyword: keyword?.trim() || undefined,
       includeUnpublished: 'true',
     });
   }

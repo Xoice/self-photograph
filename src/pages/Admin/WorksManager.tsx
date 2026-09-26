@@ -50,15 +50,20 @@ const WorksManager = () => {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [deleteTarget, setDeleteTarget] = useState<GalleryWorkItem | null>(null);
+  // 关键词搜索：keywordInput 为输入框原始值，keyword 为防抖后提交给接口的值
+  const [keywordInput, setKeywordInput] = useState('');
+  const [keyword, setKeyword] = useState('');
 
   const loadWorks = useCallback((pageNumber: number, signal?: AbortSignal) => {
     setLoading(true);
     setError('');
-    apiClient.get<PaginatedData<GalleryWorkItem>>('/admin/gallery/works', { params: { page: pageNumber, pageSize: 20 }, signal })
+    const params: Record<string, string | number> = { page: pageNumber, pageSize: 20 };
+    if (keyword) params.keyword = keyword;
+    apiClient.get<PaginatedData<GalleryWorkItem>>('/admin/gallery/works', { params, signal })
       .then((res) => { if (!signal?.aborted) { setWorks(res.items || []); setTotalPages(res.pagination?.totalPages || 1); } })
       .catch((err) => { if (!signal?.aborted) { setWorks([]); setError(getErrorMessage(err, '加载失败')); } })
       .finally(() => { if (!signal?.aborted) setLoading(false); });
-  }, []);
+  }, [keyword]);
 
   const loadCategories = useCallback((signal?: AbortSignal) => {
     apiClient.get<GalleryCategory[]>('/admin/gallery/categories', { signal })
@@ -72,6 +77,28 @@ const WorksManager = () => {
     loadCategories(controller.signal);
     return () => controller.abort();
   }, [page, loadWorks, loadCategories]);
+
+  // 关键词防抖：停顿 400ms 后提交搜索并回到第一页
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const next = keywordInput.trim();
+      if (next !== keyword) {
+        setKeyword(next);
+        setPage(1);
+      }
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [keywordInput, keyword]);
+
+  const handleSearch = () => {
+    const next = keywordInput.trim();
+    setPage(1);
+    if (next === keyword) {
+      loadWorks(1);
+    } else {
+      setKeyword(next);
+    }
+  };
 
   const handleEdit = (item: GalleryWorkItem) => {
     setEditItem(item);
@@ -196,6 +223,18 @@ const WorksManager = () => {
         >
           新增作品
         </Button>
+        <Stack direction="row" spacing={1.5} alignItems="center" sx={{ ml: 'auto', width: { xs: '100%', sm: 'auto' } }}>
+          <TextField
+            label="搜索标题/摘要"
+            value={keywordInput}
+            onChange={(event) => setKeywordInput(event.target.value)}
+            onKeyDown={(event) => { if (event.key === 'Enter') handleSearch(); }}
+            size="small"
+            fullWidth
+            sx={{ maxWidth: { sm: 300 } }}
+          />
+          <Button variant="outlined" onClick={handleSearch} sx={{ whiteSpace: 'nowrap' }}>搜索</Button>
+        </Stack>
       </Box>
 
       {loading ? (
@@ -207,7 +246,7 @@ const WorksManager = () => {
             <Stack direction="row" justifyContent="space-between" alignItems="flex-start" gap={2}><Box sx={{ minWidth: 0 }}><Typography sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{work.title}</Typography><Typography variant="body2" sx={{ color: 'text.secondary' }}>{work.category?.name || '未分类'}</Typography></Box><Chip label={work.isPublished ? '已发布' : '草稿'} size="small" sx={{ color: work.isPublished ? '#4caf50' : '#888', bgcolor: work.isPublished ? 'rgba(76,175,80,0.2)' : 'rgba(255,255,255,0.1)' }} /></Stack>
             <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 1.5 }}><Typography variant="caption" sx={{ color: '#666' }}>排序 {work.sortOrder}{work.isFeatured ? ' · 精选' : ''}</Typography><Box><IconButton size="small" onClick={() => handleEdit(work)} aria-label={`编辑 ${work.title}`} sx={{ color: 'text.secondary' }}><Edit /></IconButton><IconButton size="small" onClick={() => setDeleteTarget(work)} aria-label={`删除 ${work.title}`} sx={{ color: '#f44336' }}><Delete /></IconButton></Box></Stack>
           </Box>)}
-          {works.length === 0 && <Typography sx={{ py: 5, textAlign: 'center', color: 'text.secondary' }}>暂无作品</Typography>}
+          {works.length === 0 && <Typography sx={{ py: 5, textAlign: 'center', color: 'text.secondary' }}>{keyword ? '未找到匹配的作品' : '暂无作品'}</Typography>}
         </Box>
         <TableContainer component={Paper} sx={{ display: { xs: 'none', md: 'block' }, bgcolor: '#111', border: '1px solid #222', overflowX: 'auto' }}>
           <Table>
@@ -242,6 +281,13 @@ const WorksManager = () => {
                   </TableCell>
                 </TableRow>
               ))}
+              {works.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={6} sx={{ py: 5, textAlign: 'center', color: 'text.secondary' }}>
+                    {keyword ? '未找到匹配的作品' : '暂无作品'}
+                  </TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
         </TableContainer>
