@@ -9,8 +9,10 @@ const DEFAULT_JWT_SECRETS = ['dev-secret-key', 'dev-secret-key-change-in-product
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
-  if (process.env.NODE_ENV === 'production' && DEFAULT_JWT_SECRETS.includes(process.env.JWT_SECRET || '')) {
-    console.error('FATAL: JWT_SECRET is using a default value. Set a secure JWT_SECRET in production.');
+  const jwtSecret = process.env.JWT_SECRET;
+  // 生产环境：未配置 JWT_SECRET 与配置成公开默认值同等危险（运行时会回退到源码中的密钥），一并拦截
+  if (process.env.NODE_ENV === 'production' && (!jwtSecret || DEFAULT_JWT_SECRETS.includes(jwtSecret))) {
+    console.error('FATAL: JWT_SECRET is missing or using a default value. Set a secure JWT_SECRET in production.');
     process.exit(1);
   }
 
