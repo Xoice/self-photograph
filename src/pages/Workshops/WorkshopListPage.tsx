@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Box, Typography, Container, Grid, Skeleton, Chip, Stack, Button } from '@mui/material';
-import { CalendarToday, LocationOn, People, ArrowBack } from '@mui/icons-material';
+import { CalendarToday, LocationOn, People, ArrowBack, PhotoCamera } from '@mui/icons-material';
 import { useGSAP } from '@gsap/react';
 import { gsap } from '@/utils/gsap';
 import { useWorkshops } from '@/hooks/useWorkshops';
@@ -105,7 +105,7 @@ const WorkshopListPage = () => {
                   }}
                 >
                   <Box sx={{ position: 'relative', aspectRatio: '16/9', overflow: 'hidden' }}>
-                    {ws.coverImage && (
+                    {ws.coverImage ? (
                      <ResponsiveImage
                        src={getImageSource(ws.coverImage, ws.coverImageVariants, 'thumbnail')}
                        fallbackSrc={ws.coverImage}
@@ -119,6 +119,22 @@ const WorkshopListPage = () => {
                         transition: 'transform 0.7s cubic-bezier(0.165, 0.84, 0.44, 1)',
                       }}
                      />
+                    ) : (
+                      // 无封面时渲染品牌色渐变占位，避免出现纯黑空块
+                      <Box
+                        aria-hidden
+                        sx={{
+                          width: '100%',
+                          height: '100%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          background: 'linear-gradient(135deg, rgba(224,164,88,0.16) 0%, rgba(224,164,88,0.04) 55%, rgba(255,255,255,0.02) 100%)',
+                          color: 'rgba(224,164,88,0.55)',
+                        }}
+                      >
+                        <PhotoCamera sx={{ fontSize: 40 }} />
+                      </Box>
                     )}
                     {ws.isFeatured && (
                       <Chip

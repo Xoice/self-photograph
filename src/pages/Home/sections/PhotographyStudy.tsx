@@ -50,7 +50,8 @@ const PhotographyStudy = () => {
 
   const formatDate = (dateStr: string) => {
     const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return '--';
+    // 无有效日期时返回 null，调用方隐藏整行，避免渲染无意义的 "--"
+    if (isNaN(d.getTime())) return null;
     return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
   };
 
@@ -150,10 +151,12 @@ const PhotographyStudy = () => {
                     </Typography>
 
                     <Stack spacing={2} sx={{ mb: 3 }}>
-                      <Stack direction="row" spacing={1} alignItems="center" sx={{ color: 'text.secondary' }}>
-                        <CalendarToday sx={{ fontSize: 18 }} />
-                        <Typography variant="body2">{formatDate(workshop.startDate)}</Typography>
-                      </Stack>
+                      {formatDate(workshop.startDate) && (
+                        <Stack direction="row" spacing={1} alignItems="center" sx={{ color: 'text.secondary' }}>
+                          <CalendarToday sx={{ fontSize: 18 }} />
+                          <Typography variant="body2">{formatDate(workshop.startDate)}</Typography>
+                        </Stack>
+                      )}
                       <Stack direction="row" spacing={1} alignItems="center" sx={{ color: 'text.secondary' }}>
                         <LocationOn sx={{ fontSize: 18 }} />
                         <Typography variant="body2">{workshop.location}</Typography>

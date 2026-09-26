@@ -156,7 +156,9 @@ const WorkshopDetailPage = () => {
                     <Box>
                       <Typography variant="body2" sx={{ color: '#888' }}>出行时间</Typography>
                       <Typography variant="h6" sx={{ color: '#EAEAEA' }}>
-                        {formatDate(workshop.startDate)} - {formatDate(workshop.endDate)}
+                        {formatDate(workshop.startDate) === '--' && formatDate(workshop.endDate) === '--'
+                          ? '日期待定'
+                          : `${formatDate(workshop.startDate)} - ${formatDate(workshop.endDate)}`}
                       </Typography>
                     </Box>
                   </Stack>

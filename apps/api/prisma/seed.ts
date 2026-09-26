@@ -118,12 +118,13 @@ async function main() {
   console.log('Created videos');
 
   // Create workshops
+  // startDate/endDate 与 coverImage 用于保证演示数据完整：无封面的活动会渲染占位图，无日期会显示"日期待定"
   const workshops = [
-    { slug: 'portrait-practice', title: '人像摄影实战班', subtitle: 'Portrait Photography Practice', summary: '深入学习人像摄影的构图技巧', priceText: '¥1,280', location: '县城摄影基地', level: '中级', durationText: '3天2晚', status: 'registration_open', capacity: 12, enrolledCount: 8 },
-    { slug: 'landscape-camp', title: '风景摄影创作营', subtitle: 'Landscape Photography Camp', summary: '探索自然风光的拍摄技巧', priceText: '¥1,580', location: '山峦风景区', level: '高级', durationText: '4天3晚', status: 'registration_open', capacity: 8, enrolledCount: 5 },
-    { slug: 'county-record-class', title: '县城摄影记录班', subtitle: 'County Documentary Photography', summary: '记录县城的日常生活和人文风情', priceText: '¥980', location: '县城老街', level: '初级', durationText: '2天', status: 'full', capacity: 15, enrolledCount: 15 },
-    { slug: 'advanced-postprocessing', title: '后期处理进阶班', subtitle: 'Advanced Post-Processing', summary: '深入学习Lightroom和Photoshop的高级调色技巧', priceText: '¥680', location: '线上直播', level: '中级', durationText: '3周', status: 'registration_open', capacity: 20, enrolledCount: 12 },
-    { slug: 'kenya-wildlife-expedition', title: '肯尼亚"野生动物行为"摄影远征团', subtitle: 'Kenya Wildlife Expedition', summary: '深入马赛马拉国家保护区', coverImage: 'https://picsum.photos/seed/kenya/600/900.jpg', priceText: '¥36,800/人', location: '马赛马拉国家保护区', level: '高级', durationText: '11天', status: 'registration_open', capacity: 8, enrolledCount: 3, isFeatured: true },
+    { slug: 'portrait-practice', title: '人像摄影实战班', subtitle: 'Portrait Photography Practice', summary: '深入学习人像摄影的构图技巧', coverImage: 'https://picsum.photos/seed/portrait-class/600/900.jpg', priceText: '¥1,280', location: '县城摄影基地', level: '中级', durationText: '3天2晚', status: 'registration_open', capacity: 12, enrolledCount: 8, startDate: new Date('2026-10-17'), endDate: new Date('2026-10-19') },
+    { slug: 'landscape-camp', title: '风景摄影创作营', subtitle: 'Landscape Photography Camp', summary: '探索自然风光的拍摄技巧', coverImage: 'https://picsum.photos/seed/landscape-camp/600/900.jpg', priceText: '¥1,580', location: '山峦风景区', level: '高级', durationText: '4天3晚', status: 'registration_open', capacity: 8, enrolledCount: 5, startDate: new Date('2026-11-07'), endDate: new Date('2026-11-10') },
+    { slug: 'county-record-class', title: '县城摄影记录班', subtitle: 'County Documentary Photography', summary: '记录县城的日常生活和人文风情', coverImage: 'https://picsum.photos/seed/county-class/600/900.jpg', priceText: '¥980', location: '县城老街', level: '初级', durationText: '2天', status: 'full', capacity: 15, enrolledCount: 15, startDate: new Date('2026-10-24'), endDate: new Date('2026-10-25') },
+    { slug: 'advanced-postprocessing', title: '后期处理进阶班', subtitle: 'Advanced Post-Processing', summary: '深入学习Lightroom和Photoshop的高级调色技巧', coverImage: 'https://picsum.photos/seed/postprocessing/600/900.jpg', priceText: '¥680', location: '线上直播', level: '中级', durationText: '3周', status: 'registration_open', capacity: 20, enrolledCount: 12, startDate: new Date('2026-11-14'), endDate: new Date('2026-12-04') },
+    { slug: 'kenya-wildlife-expedition', title: '肯尼亚"野生动物行为"摄影远征团', subtitle: 'Kenya Wildlife Expedition', summary: '深入马赛马拉国家保护区', coverImage: 'https://picsum.photos/seed/kenya/600/900.jpg', priceText: '¥36,800/人', location: '马赛马拉国家保护区', level: '高级', durationText: '11天', status: 'registration_open', capacity: 8, enrolledCount: 3, isFeatured: true, startDate: new Date('2027-01-15'), endDate: new Date('2027-01-25') },
   ];
 
   for (const ws of workshops) {
