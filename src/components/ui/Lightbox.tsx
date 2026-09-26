@@ -114,6 +114,7 @@ export default function Lightbox({ open, images, imageVariants, currentIndex, on
           alt={alt ? `${alt} ${currentIndex + 1}` : ''}
           lazy={false}
           onLoad={() => setImageLoading(false)}
+          onError={() => setImageLoading(false)}
           sx={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', opacity: imageLoading ? 0 : 1, transition: 'opacity 0.2s ease' }}
         />
       </Box>
