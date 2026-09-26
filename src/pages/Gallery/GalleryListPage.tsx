@@ -17,7 +17,7 @@ const GalleryListPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const currentCategory = searchParams.get('category') || '';
   const { data: categories = [] } = useGalleryCategories();
-  const { data, isLoading, isFetching } = useGalleryWorks({ pageSize: 100, category: currentCategory || undefined });
+  const { data, isLoading, isFetching, isError, refetch } = useGalleryWorks({ pageSize: 100, category: currentCategory || undefined });
   const works = data?.items ?? [];
   const categoryKey = currentCategory || 'all';
 
@@ -196,7 +196,16 @@ const GalleryListPage = () => {
           </Grid>
         )}
 
-        {!isLoading && works.length === 0 && (
+        {isError && !isLoading && (
+          <Box sx={{ textAlign: 'center', py: 10 }}>
+            <Typography variant="h6" sx={{ color: 'text.secondary', mb: 3 }}>
+              作品加载失败，请稍后重试
+            </Typography>
+            <Button variant="outlined" onClick={() => refetch()}>重新加载</Button>
+          </Box>
+        )}
+
+        {!isError && !isLoading && works.length === 0 && (
           <Box sx={{ textAlign: 'center', py: 10 }}>
             <Typography variant="h6" sx={{ color: 'text.secondary' }}>
               暂无作品

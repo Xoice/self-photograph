@@ -22,7 +22,7 @@ const statusMap: Record<WorkshopStatus, string> = {
 const WorkshopListPage = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
-  const { data, isLoading } = useWorkshops({ pageSize: 100 });
+  const { data, isLoading, isError, refetch } = useWorkshops({ pageSize: 100 });
   const workshops = data?.items ?? [];
 
   useGSAP(() => {
@@ -219,7 +219,16 @@ const WorkshopListPage = () => {
           </Grid>
         )}
 
-        {!isLoading && workshops.length === 0 && (
+        {isError && !isLoading && (
+          <Box sx={{ textAlign: 'center', py: 10 }}>
+            <Typography variant="h6" sx={{ color: 'text.secondary', mb: 3 }}>
+              研学活动加载失败，请稍后重试
+            </Typography>
+            <Button variant="outlined" onClick={() => refetch()}>重新加载</Button>
+          </Box>
+        )}
+
+        {!isError && !isLoading && workshops.length === 0 && (
           <Box sx={{ textAlign: 'center', py: 10 }}>
             <Typography variant="h6" sx={{ color: 'text.secondary' }}>
               暂无研学活动
