@@ -202,6 +202,10 @@ export class WorkshopsService {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025') {
         throw new NotFoundException('活动不存在');
       }
+      // 报名记录对 workshop 为 RESTRICT 外键，带报名的删除会触发 P2003
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2003') {
+        throw new ConflictException('该活动已有报名记录，无法删除');
+      }
       throw e;
     }
   }
