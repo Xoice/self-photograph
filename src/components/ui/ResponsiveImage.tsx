@@ -78,6 +78,7 @@ const ResponsiveImage = ({
       <Box
         key={`failed-${retryKey}`}
         component="span"
+        {...rest}
         role="button"
         tabIndex={0}
         aria-label={`${alt}加载失败，点击重试`}
@@ -99,7 +100,6 @@ const ResponsiveImage = ({
           cursor: 'pointer',
           textAlign: 'center',
         }, ...(Array.isArray(sx) ? sx : [sx])]}
-        {...rest}
       >
         <BrokenImage fontSize="small" />
         <Typography component="span" variant="caption">图片加载失败，点击重试</Typography>
