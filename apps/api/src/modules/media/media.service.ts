@@ -59,7 +59,9 @@ export class MediaService {
       variants = await this.generateVariants(file.path);
     } catch (error) {
       this.removeFile(file.path);
-      throw error;
+      // magic bytes 通过但 sharp 解码失败（截断图/超像素图）属于用户输入问题，返回 400 而非 500
+      if (error instanceof BadRequestException) throw error;
+      throw new BadRequestException('图片文件无法解析或已损坏');
     }
 
     try {

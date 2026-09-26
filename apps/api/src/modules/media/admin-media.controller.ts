@@ -3,6 +3,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { Throttle } from '@nestjs/throttler';
 import { MediaService } from './media.service';
 import { UploadMediaDto, RenameMediaDto } from './dto/media.dto';
+import { UploadCleanupInterceptor } from './upload-cleanup.filter';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 
@@ -13,7 +14,7 @@ export class AdminMediaController {
 
   @Post('upload')
   @Throttle({ default: { limit: 10, ttl: 60000 } })
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file'), UploadCleanupInterceptor)
   async upload(@UploadedFile() file: Express.Multer.File, @CurrentUser() user: { id: string }, @Body() body: UploadMediaDto) {
     return this.mediaService.upload(file, user.id, body?.customName);
   }
