@@ -12,6 +12,7 @@ import {
 import ImageUploader from '@/components/ui/ImageUploader';
 import type { WorkshopStatus } from '@/types/api';
 import { getErrorMessage } from '@/utils/error';
+import { useUnsavedChanges } from '@/contexts/UnsavedChangesContext';
 import { z } from 'zod';
 import { zodFieldErrors, summarizeFieldErrors, type FieldErrors } from '@/utils/formValidation';
 
@@ -93,6 +94,26 @@ const WorkshopEditorPage = () => {
   const pendingSenders = useRef<Record<string, (merged: Record<string, unknown>) => Promise<unknown>>>({});
   const pendingErrors = useRef<Record<string, string>>({});
 
+  // 未保存保护：主表单改动 + 尚未发送成功的子资源 debounce 保存
+  const [mainDirty, setMainDirty] = useState(false);
+  const [pendingSaves, setPendingSaves] = useState(0);
+  const { setDirty } = useUnsavedChanges();
+  const isDirty = mainDirty || pendingSaves > 0;
+
+  useEffect(() => {
+    setDirty(isDirty);
+    return () => setDirty(false);
+  }, [isDirty, setDirty]);
+
+  useEffect(() => {
+    if (!isDirty) return undefined;
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+    };
+    window.addEventListener('beforeunload', handler);
+    return () => window.removeEventListener('beforeunload', handler);
+  }, [isDirty]);
+
   const schedulePatchSave = useCallback(
     <T extends Record<string, unknown>>(
       key: string,
@@ -104,11 +125,14 @@ const WorkshopEditorPage = () => {
       pendingPatches.current[key] = { ...pendingPatches.current[key], ...patch };
       pendingSenders.current[key] = send as (merged: Record<string, unknown>) => Promise<unknown>;
       pendingErrors.current[key] = errMsg;
+      setPendingSaves((count) => count + 1);
       debounceTimers.current[key] = setTimeout(() => {
         const merged = pendingPatches.current[key];
         delete pendingPatches.current[key];
         if (!merged || Object.keys(merged).length === 0) return;
-        pendingSenders.current[key]?.(merged).catch((err) => setError(getErrorMessage(err, pendingErrors.current[key] ?? errMsg)));
+        pendingSenders.current[key]?.(merged)
+          .then(() => setPendingSaves((count) => Math.max(0, count - 1)))
+          .catch((err) => setError(getErrorMessage(err, pendingErrors.current[key] ?? errMsg)));
       }, 600);
     },
     [],
@@ -149,6 +173,7 @@ const WorkshopEditorPage = () => {
   }, []);
 
   const update = useCallback((patch: Partial<WorkshopData>) => {
+    setMainDirty(true);
     setData((prev) => ({ ...prev, ...patch }));
   }, []);
 
@@ -191,6 +216,7 @@ const WorkshopEditorPage = () => {
         navigate(`/admin/workshops/edit/${res.id}`, { replace: true });
       } else {
         await apiClient.patch(`/admin/workshops/${id}`, payload);
+        setMainDirty(false);
         setSuccess('保存成功');
       }
     } catch (err: unknown) {
