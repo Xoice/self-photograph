@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 
 import { sanitizeHtml } from '../../common/utils/sanitize';
 import { imageVariantsFor } from '../../common/utils/image-variants';
+import { asString, clampPagination } from '../../common/utils/pagination';
 
 interface CategoryInput {
   name?: string;
@@ -115,23 +116,26 @@ export class GalleryService {
     includeUnpublished?: string;
     featured?: string;
   }) {
-    const page = Number(query.page) || 1;
-    const pageSize = Number(query.pageSize) || 12;
+    const { page, pageSize } = clampPagination(query);
     const skip = (page - 1) * pageSize;
 
     const allowedSortBy = ['sortOrder', 'createdAt', 'title'];
-    const sortBy = allowedSortBy.includes(query.sortBy || '') ? query.sortBy! : 'sortOrder';
-    const sortOrder = query.sortOrder === 'desc' ? 'desc' : 'asc';
+    const sortBy = allowedSortBy.includes(asString(query.sortBy) || '') ? asString(query.sortBy)! : 'sortOrder';
+    const sortOrder = asString(query.sortOrder) === 'desc' ? 'desc' : 'asc';
+
+    const category = asString(query.category);
+    const tag = asString(query.tag);
+    const keyword = asString(query.keyword);
 
     const where: Prisma.GalleryWorkWhereInput = {};
-    if (query.includeUnpublished !== 'true') where.isPublished = true;
-    if (query.featured === 'true') where.isFeatured = true;
-    if (query.category) where.category = { slug: query.category };
-    if (query.tag) where.tags = { some: { slug: query.tag } };
-    if (query.keyword) {
+    if (asString(query.includeUnpublished) !== 'true') where.isPublished = true;
+    if (asString(query.featured) === 'true') where.isFeatured = true;
+    if (category) where.category = { slug: category };
+    if (tag) where.tags = { some: { slug: tag } };
+    if (keyword) {
       where.OR = [
-        { title: { contains: query.keyword } },
-        { summary: { contains: query.keyword } },
+        { title: { contains: keyword } },
+        { summary: { contains: keyword } },
       ];
     }
 

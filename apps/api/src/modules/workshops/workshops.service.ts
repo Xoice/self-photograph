@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { sanitizeHtml } from '../../common/utils/sanitize';
 import { imageVariantsFor } from '../../common/utils/image-variants';
+import { asString, clampPagination } from '../../common/utils/pagination';
 
 @Injectable()
 export class WorkshopsService {
@@ -27,18 +28,19 @@ export class WorkshopsService {
     keyword?: string;
     includeUnpublished?: string;
   }) {
-    const page = Number(query.page) || 1;
-    const pageSize = Number(query.pageSize) || 10;
+    const { page, pageSize } = clampPagination(query);
     const skip = (page - 1) * pageSize;
 
     const where: Prisma.WorkshopWhereInput = {};
-    if (query.includeUnpublished !== 'true') where.isPublished = true;
-    if (query.featured === 'true') where.isFeatured = true;
-    if (query.status) where.status = query.status;
-    if (query.keyword) {
+    if (asString(query.includeUnpublished) !== 'true') where.isPublished = true;
+    if (asString(query.featured) === 'true') where.isFeatured = true;
+    const status = asString(query.status);
+    if (status) where.status = status;
+    const keyword = asString(query.keyword);
+    if (keyword) {
       where.OR = [
-        { title: { contains: query.keyword } },
-        { summary: { contains: query.keyword } },
+        { title: { contains: keyword } },
+        { summary: { contains: keyword } },
       ];
     }
 

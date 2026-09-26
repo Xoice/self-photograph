@@ -5,6 +5,7 @@ import { existsSync, unlinkSync, openSync, readSync, closeSync } from 'fs';
 import { basename, extname } from 'path';
 import * as sharp from 'sharp';
 import { PrismaService } from '../../prisma/prisma.service';
+import { asString, clampPagination } from '../../common/utils/pagination';
 
 const MAGIC_BYTES: Record<string, number[]> = {
   'image/jpeg': [0xFF, 0xD8, 0xFF],
@@ -88,16 +89,17 @@ export class MediaService {
   }
 
   async getMediaList(query: { page?: number; pageSize?: number; type?: string; q?: string }) {
-    const page = query.page || 1;
-    const pageSize = query.pageSize || 20;
+    const { page, pageSize } = clampPagination(query, 20);
     const skip = (page - 1) * pageSize;
 
     const where: Prisma.MediaAssetWhereInput = {};
-    if (query.type) {
-      where.fileType = query.type;
+    const type = asString(query.type);
+    if (type) {
+      where.fileType = type;
     }
-    if (query.q) {
-      where.fileName = { contains: query.q };
+    const q = asString(query.q);
+    if (q) {
+      where.fileName = { contains: q };
     }
 
     const [items, total] = await Promise.all([

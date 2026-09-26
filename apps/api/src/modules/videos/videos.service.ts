@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { sanitizeHtml } from '../../common/utils/sanitize';
 import { imageVariantsFor } from '../../common/utils/image-variants';
+import { asString, clampPagination } from '../../common/utils/pagination';
 
 @Injectable()
 export class VideosService {
@@ -14,13 +15,13 @@ export class VideosService {
     category?: string;
     publishedOnly?: boolean;
   }) {
-    const page = Number(query.page) || 1;
-    const pageSize = Number(query.pageSize) || 12;
+    const { page, pageSize } = clampPagination(query);
     const skip = (page - 1) * pageSize;
 
     const where: Prisma.VideoWhereInput = {};
     if (query.publishedOnly !== false) where.isPublished = true;
-    if (query.category) where.category = query.category;
+    const category = asString(query.category);
+    if (category) where.category = category;
 
     const [items, total] = await Promise.all([
       this.prisma.video.findMany({

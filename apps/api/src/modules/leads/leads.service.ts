@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { asString, clampPagination } from '../../common/utils/pagination';
 import { PrismaService } from '../../prisma/prisma.service';
 import { sanitizeHtml } from '../../common/utils/sanitize';
 
@@ -72,17 +73,18 @@ export class LeadsService {
   }
 
   async getContactLeads(query: { page?: number; pageSize?: number; status?: string; keyword?: string }) {
-    const page = Number(query.page) || 1;
-    const pageSize = Number(query.pageSize) || 20;
+    const { page, pageSize } = clampPagination(query, 20);
     const skip = (page - 1) * pageSize;
 
     const where: Prisma.ContactLeadWhereInput = {};
-    if (query.status) where.status = query.status;
-    if (query.keyword) {
+    const status = asString(query.status);
+    if (status) where.status = status;
+    const keyword = asString(query.keyword);
+    if (keyword) {
       where.OR = [
-        { name: { contains: query.keyword } },
-        { email: { contains: query.keyword } },
-        { message: { contains: query.keyword } },
+        { name: { contains: keyword } },
+        { email: { contains: keyword } },
+        { message: { contains: keyword } },
       ];
     }
 
@@ -125,8 +127,7 @@ export class LeadsService {
   }
 
   async getEnrollments(query: { page?: number; pageSize?: number }) {
-    const page = Number(query.page) || 1;
-    const pageSize = Number(query.pageSize) || 20;
+    const { page, pageSize } = clampPagination(query, 20);
     const skip = (page - 1) * pageSize;
 
     const [items, total] = await Promise.all([
