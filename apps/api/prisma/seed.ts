@@ -4,11 +4,23 @@ import * as bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
 
+const DEFAULT_ADMIN_PASSWORD = 'admin123';
+
 async function main() {
   console.log('Seeding database...');
 
+  // 生产环境禁止用公开已知的默认密码创建管理员
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD || DEFAULT_ADMIN_PASSWORD;
+  if (process.env.NODE_ENV === 'production' && adminPassword === DEFAULT_ADMIN_PASSWORD) {
+    console.error('FATAL: 生产环境必须通过 SEED_ADMIN_PASSWORD 设置管理员初始密码，禁止使用默认密码。');
+    process.exit(1);
+  }
+  if (adminPassword === DEFAULT_ADMIN_PASSWORD) {
+    console.warn('警告: 正在使用默认管理员密码 admin123，部署后请立即修改！');
+  }
+
   // Create admin user
-  const passwordHash = await bcrypt.hash('admin123', 10);
+  const passwordHash = await bcrypt.hash(adminPassword, 10);
   await prisma.user.upsert({
     where: { email: 'admin@xoice.com' },
     update: {},
