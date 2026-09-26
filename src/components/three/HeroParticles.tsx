@@ -297,10 +297,12 @@ const HeroParticles = () => {
 
   const mouseWorld = useRef(new THREE.Vector3(999, 999, 0));
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
     const { pointer } = state;
     const time = state.clock.elapsedTime;
-    const dt = state.clock.getDelta();
+    // delta 必须用 useFrame 回调参数：R3F 每帧开头已调用过 clock.getDelta()，
+    // 在这里再调用只会得到近似 0 的值，流星计时/位移会完全冻结
+    const dt = delta;
 
     // 鼠标 -> 世界坐标
     mouseWorld.current.x += (pointer.x * 25 - mouseWorld.current.x) * 0.06;
