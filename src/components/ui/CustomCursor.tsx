@@ -6,13 +6,12 @@ const CustomCursor = () => {
   const cursorRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    // quickTo 复用单个 tween，避免高频 mousemove 不断新建并发 tween 竞争同一属性
+    const moveToX = gsap.quickTo(cursorRef.current, 'x', { duration: 0.2, ease: 'power2.out' });
+    const moveToY = gsap.quickTo(cursorRef.current, 'y', { duration: 0.2, ease: 'power2.out' });
     const moveCursor = (e: MouseEvent) => {
-      gsap.to(cursorRef.current, {
-        x: e.clientX,
-        y: e.clientY,
-        duration: 0.2,
-        ease: 'power2.out',
-      });
+      moveToX(e.clientX);
+      moveToY(e.clientY);
     };
 
     const onOver = (e: MouseEvent) => {

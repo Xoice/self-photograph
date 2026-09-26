@@ -282,7 +282,7 @@ const WorkshopDetailPage = () => {
             <Grid container spacing={3}>
               {workshop.feeIncludes?.length > 0 && (
                 <Grid size={{ xs: 12, md: 6 }}>
-                  <Card sx={{ bgcolor: '#0a0a0a', border: '1px solid rgba(234, 255, 0, 0.2)' }}>
+                  <Card sx={{ bgcolor: '#0a0a0a', border: '1px solid rgba(224, 164, 88, 0.25)' }}>
                     <CardContent>
                       <Typography variant="h6" sx={{ color: 'primary.main', mb: 2 }}>费用包含</Typography>
                       <Stack spacing={1}>
@@ -316,7 +316,7 @@ const WorkshopDetailPage = () => {
         )}
 
         <Box className="expedition-section" sx={{ mb: 8 }}>
-          <Card sx={{ bgcolor: '#0a0a0a', border: '1px solid rgba(234, 255, 0, 0.2)' }}>
+          <Card sx={{ bgcolor: '#0a0a0a', border: '1px solid rgba(224, 164, 88, 0.25)' }}>
             <CardContent sx={{ p: 4 }}>
               <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" alignItems={{ xs: 'flex-start', md: 'center' }} spacing={3}>
                 <Box>
@@ -337,7 +337,7 @@ const WorkshopDetailPage = () => {
                     px: 4,
                     py: 1.5,
                     fontWeight: 600,
-                    '&:hover': { bgcolor: '#b3e600' },
+                    '&:hover': { bgcolor: 'rgba(224, 164, 88, 0.85)' },
                     '&.Mui-disabled': { bgcolor: '#333', color: '#666' },
                   }}
                 >
