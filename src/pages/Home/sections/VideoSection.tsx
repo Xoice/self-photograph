@@ -163,10 +163,11 @@ const VideoSection = () => {
           )}
         </Grid>
 
+        {config?.socialLinks?.bilibili && (
         <Box sx={{ mt: 10, textAlign: 'center' }}>
           <Button
             variant="outlined"
-            href={config?.socialLinks?.bilibili || 'https://space.bilibili.com/xxxxxx'}
+            href={config.socialLinks.bilibili}
             target="_blank"
             rel="noopener noreferrer"
             sx={{
@@ -186,6 +187,7 @@ const VideoSection = () => {
             访问我的B站空间
           </Button>
         </Box>
+        )}
       </Container>
     </Box>
   );
