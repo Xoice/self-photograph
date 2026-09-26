@@ -15,6 +15,19 @@ const STAR_COLORS = [
   new THREE.Color(0xff66aa), // 氢α发射线（M8/M16 星云，长曝光呈粉红色）
 ];
 
+/** 流星颜色取样：与银河拱桥同侧分区（左=粉红 Hα 区，右=暖金区），其余概率给蓝白/纯白 */
+const pickMeteorColor = (sideLeft: boolean): THREE.Color => {
+  const r = Math.random();
+  if (sideLeft) {
+    if (r < 0.55) return STAR_COLORS[3];
+    if (r < 0.8) return STAR_COLORS[1];
+    return STAR_COLORS[0];
+  }
+  if (r < 0.55) return STAR_COLORS[2];
+  if (r < 0.8) return STAR_COLORS[1];
+  return STAR_COLORS[0];
+};
+
 /**
  * 拱桥银河参数。
  * 银河层位于 z=-10，相机 z=30 / fov=75 → 可视半高 ≈ 30.7。
@@ -46,6 +59,8 @@ const HeroParticles = () => {
   const meteorState = useRef({ active: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, life: 0, maxLife: 0 });
   // eslint-disable-next-line react-hooks/purity -- 首次流星延迟随机一次
   const meteorTimer = useRef(3 + Math.random() * 7);
+  // 流星拖尾：颜色按生成位置从银河同侧分区取样（左侧粉红区/右侧暖金区），头部白热、沿尾渐隐
+  const METEOR_TRAIL_POINTS = 36;
 
   const isMobile = useMemo(() => typeof window !== 'undefined' && window.innerWidth < 768, []);
   const bgCount = useMemo(() => (isMobile ? 800 : 2500), [isMobile]);
@@ -276,11 +291,72 @@ const HeroParticles = () => {
     return geo;
   }, []);
 
-  // 流星几何
+  // 流星拖尾几何：aIndex 0=头部→1=尾端，aColor 沿尾渐变，aPhase 用于尾部闪烁
+  /* eslint-disable react-hooks/purity -- aPhase 一次性随机初始化 */
   const meteorGeo = useMemo(() => {
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(30 * 3), 3));
+    const n = METEOR_TRAIL_POINTS;
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    const aIndex = new Float32Array(n);
+    const aColor = new Float32Array(n * 3);
+    const aPhase = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      aIndex[i] = i / (n - 1);
+      aPhase[i] = Math.random() * Math.PI * 2;
+    }
+    geo.setAttribute('aIndex', new THREE.BufferAttribute(aIndex, 1));
+    geo.setAttribute('aColor', new THREE.BufferAttribute(aColor, 3));
+    geo.setAttribute('aPhase', new THREE.BufferAttribute(aPhase, 1));
     return geo;
+  }, [METEOR_TRAIL_POINTS]);
+  /* eslint-enable react-hooks/purity */
+
+  // 流星拖尾着色器：头部白热增亮、沿尾按银河色渐隐，尾点细微闪烁
+  const meteorMaterial = useMemo(() => {
+    return new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uOpacity: { value: 0 },
+        uPixelRatio: { value: Math.min(window.devicePixelRatio, 2) },
+      },
+      vertexShader: /* glsl */ `
+        attribute float aIndex;
+        attribute vec3 aColor;
+        attribute float aPhase;
+        uniform float uTime;
+        uniform float uOpacity;
+        uniform float uPixelRatio;
+        varying vec3 vColor;
+        varying float vAlpha;
+        void main() {
+          float headBoost = exp(-aIndex * 5.0);
+          float taper = pow(1.0 - aIndex, 0.9);
+          float size = mix(0.55, 4.5, exp(-aIndex * 5.0));
+          float twinkle = 0.82 + 0.18 * sin(uTime * 14.0 + aPhase);
+          vColor = aColor;
+          vAlpha = uOpacity * taper * (0.45 + 0.55 * headBoost) * twinkle;
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          gl_PointSize = size * uPixelRatio * (330.0 / max(1.0, -mv.z));
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying vec3 vColor;
+        varying float vAlpha;
+        void main() {
+          vec2 uv = gl_PointCoord - 0.5;
+          float d = length(uv);
+          float glow = exp(-d * d * 10.0);
+          float core = exp(-d * d * 60.0) * 1.1;
+          float a = (glow + core) * vAlpha;
+          if (a < 0.004) discard;
+          gl_FragColor = vec4(vColor * (0.9 + core), a);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
   }, []);
 
   // 组件卸载时释放 GPU 资源，避免页面切换导致显存泄漏
@@ -292,8 +368,9 @@ const HeroParticles = () => {
       dustTexture.dispose();
       dustGeo.dispose();
       meteorGeo.dispose();
+      meteorMaterial.dispose();
     };
-  }, [starMaterial, galaxyMaterial, coreTexture, dustTexture, dustGeo, meteorGeo]);
+  }, [starMaterial, galaxyMaterial, coreTexture, dustTexture, dustGeo, meteorGeo, meteorMaterial]);
 
   const mouseWorld = useRef(new THREE.Vector3(999, 999, 0));
 
@@ -337,6 +414,8 @@ const HeroParticles = () => {
       groupRef.current.rotation.x += (-pointer.y * 0.015 - groupRef.current.rotation.x) * 0.02;
     }
 
+    // 流星拖尾每帧更新 BufferAttribute 与 ShaderMaterial uniforms，属 R3F 标准做法
+    /* eslint-disable react-hooks/immutability */
     // 流星
     meteorTimer.current -= dt;
     if (!meteorState.current.active && meteorTimer.current <= 0) {
@@ -352,30 +431,57 @@ const HeroParticles = () => {
       m.life = 0;
       m.maxLife = 1.2 + Math.random() * 0.8;
       meteorTimer.current = 3 + Math.random() * 5;
+
+      // 颜色取自银河同侧分区：左侧=粉红 Hα 区，右侧=暖金区（与拱桥色彩呼应）
+      const base = pickMeteorColor(m.x < 0).clone();      const head = base.clone().lerp(STAR_COLORS[0], 0.72);
+      const n = METEOR_TRAIL_POINTS;
+      const colorAttr = meteorGeo.attributes.aColor as THREE.BufferAttribute;
+      for (let i = 0; i < n; i++) {
+        const t = Math.min(1, (i / (n - 1)) * 2.4);
+        const c = head.clone().lerp(base, t);
+        colorAttr.setXYZ(i, c.r, c.g, c.b);
+      }
+      colorAttr.needsUpdate = true;
+      // 拖尾轨迹缓冲预填生成点，避免第一帧从原点拉出直线
+      const posAttr = meteorGeo.attributes.position as THREE.BufferAttribute;
+      const arr = posAttr.array as Float32Array;
+      for (let i = 0; i < n; i++) {
+        arr[i * 3] = m.x;
+        arr[i * 3 + 1] = m.y;
+        arr[i * 3 + 2] = m.z;
+      }
+      posAttr.needsUpdate = true;
     }
 
+    // 流星拖尾每帧更新 BufferAttribute 与 ShaderMaterial uniforms，属 R3F 标准做法
+    /* eslint-disable react-hooks/immutability */
     if (meteorState.current.active && meteorRef.current) {
       const m = meteorState.current;
       m.life += dt;
       if (m.life >= m.maxLife) {
         m.active = false;
         meteorRef.current.visible = false;
+        meteorMaterial.uniforms.uOpacity.value = 0;
       } else {
         meteorRef.current.visible = true;
         m.x += m.vx * dt;
         m.y += m.vy * dt;
-        const arr = meteorRef.current.geometry.attributes.position.array as Float32Array;
-        for (let i = 0; i < 30; i++) {
-          const t = i / 30;
-          arr[i * 3] = m.x - m.vx * t * 0.08;
-          arr[i * 3 + 1] = m.y - m.vy * t * 0.08;
-          arr[i * 3 + 2] = m.z;
-        }
-        meteorRef.current.geometry.attributes.position.needsUpdate = true;
-        const mat = meteorRef.current.material as THREE.PointsMaterial;
-        mat.opacity = Math.sin((m.life / m.maxLife) * Math.PI);
+        // 轻微重力让轨迹呈微弧，拖尾沿真实路径弯曲
+        m.vy -= 1.6 * dt;
+        const n = METEOR_TRAIL_POINTS;
+        const posAttr = meteorGeo.attributes.position as THREE.BufferAttribute;
+        const arr = posAttr.array as Float32Array;
+        // 轨迹历史移位：index 越大越靠尾部，头部写入当前位置
+        arr.copyWithin(3, 0, (n - 1) * 3);
+        arr[0] = m.x;
+        arr[1] = m.y;
+        arr[2] = m.z;
+        posAttr.needsUpdate = true;
+        meteorMaterial.uniforms.uTime.value = time;
+        meteorMaterial.uniforms.uOpacity.value = Math.pow(Math.sin((m.life / m.maxLife) * Math.PI), 0.55);
       }
     }
+    /* eslint-enable react-hooks/immutability */
   });
 
   return (
@@ -420,10 +526,10 @@ const HeroParticles = () => {
         </mesh>
       </group>
 
-      {/* 流星 */}
-      <points ref={meteorRef} visible={false}>
+      {/* 流星（渐变拖尾） */}
+      <points ref={meteorRef} visible={false} frustumCulled={false}>
         <primitive object={meteorGeo} attach="geometry" />
-        <pointsMaterial size={0.8} color={0xffffff} transparent opacity={1.0} blending={THREE.AdditiveBlending} depthWrite={false} sizeAttenuation />
+        <primitive object={meteorMaterial} attach="material" />
       </points>
     </group>
   );
