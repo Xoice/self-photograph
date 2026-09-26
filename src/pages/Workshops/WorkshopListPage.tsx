@@ -90,7 +90,8 @@ const WorkshopListPage = () => {
                   onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate(`/workshops/${ws.slug}`); } }}
                   sx={{
                     bgcolor: '#111',
-                    border: ws.isFeatured ? '2px solid primary.main' : '1px solid rgba(255,255,255,0.05)',
+                    border: ws.isFeatured ? '2px solid' : '1px solid rgba(255,255,255,0.05)',
+                    borderColor: ws.isFeatured ? 'primary.main' : 'transparent',
                     borderRadius: 1,
                     overflow: 'hidden',
                     cursor: 'pointer',

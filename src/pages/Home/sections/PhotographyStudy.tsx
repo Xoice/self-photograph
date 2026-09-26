@@ -89,7 +89,8 @@ const PhotographyStudy = () => {
                   onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleCardClick(workshop.slug); } }}
                   sx={{
                     bgcolor: '#111',
-                    border: workshop.isFeatured ? '2px solid primary.main' : '1px solid rgba(255,255,255,0.05)',
+                    border: workshop.isFeatured ? '2px solid' : '1px solid rgba(255,255,255,0.05)',
+                    borderColor: workshop.isFeatured ? 'primary.main' : 'transparent',
                     transition: 'all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1)',
                     height: '100%',
                     display: 'flex',
