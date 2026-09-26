@@ -24,6 +24,13 @@ async function bootstrap() {
 
   const allowedOrigin = process.env.CORS_ORIGIN || 'http://localhost:5173';
 
+  // 反向代理部署时必须设置 TRUST_PROXY（代理跳数或 true），
+  // 否则 req.ip 恒为代理 IP，限流按 IP 统计会坍缩成全局共享桶
+  const trustProxy = process.env.TRUST_PROXY;
+  if (trustProxy) {
+    app.set('trust proxy', trustProxy === 'true' ? true : Number.parseInt(trustProxy, 10) || trustProxy);
+  }
+
   app.enableCors({
     origin: (origin, callback) => {
       if (!origin || origin === allowedOrigin) {
