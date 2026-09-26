@@ -55,8 +55,9 @@ export class LeadsService {
       if (reserved.count === 0) {
         throw new BadRequestException('该活动已满员');
       }
+      // 已被取消的报名不占用名额，允许同手机号重新报名
       const existingEnrollment = await tx.workshopEnrollment.findFirst({
-        where: { workshopId: workshop.id, phone: data.phone },
+        where: { workshopId: workshop.id, phone: data.phone, status: { not: 'cancelled' } },
       });
       if (existingEnrollment) {
         throw new ConflictException('您已报名该活动');
@@ -152,9 +153,42 @@ export class LeadsService {
 
   async updateEnrollmentStatus(id: string, status: string) {
     try {
-      return await this.prisma.workshopEnrollment.update({
-        where: { id },
-        data: { status },
+      // 取消要释放名额，从取消恢复要重新占位（满员时禁止恢复）
+      return await this.prisma.$transaction(async (tx) => {
+        const original = await tx.workshopEnrollment.findUnique({ where: { id } });
+        if (!original) {
+          throw new NotFoundException('报名记录不存在');
+        }
+        const updated = await tx.workshopEnrollment.update({
+          where: { id },
+          data: { status },
+        });
+        const wasCancelled = original.status === 'cancelled';
+        const nowCancelled = status === 'cancelled';
+        if (!wasCancelled && nowCancelled) {
+          await tx.workshop.updateMany({
+            where: { id: original.workshopId, enrolledCount: { gt: 0 } },
+            data: { enrolledCount: { decrement: 1 } },
+          });
+        } else if (wasCancelled && !nowCancelled) {
+          const capacity = await tx.workshop.findUnique({
+            where: { id: original.workshopId },
+            select: { capacity: true },
+          });
+          const reserved = await tx.workshop.updateMany({
+            where: {
+              id: original.workshopId,
+              ...(capacity?.capacity != null
+                ? { enrolledCount: { lt: capacity.capacity } }
+                : {}),
+            },
+            data: { enrolledCount: { increment: 1 } },
+          });
+          if (reserved.count === 0) {
+            throw new BadRequestException('该活动已满员，无法恢复该报名');
+          }
+        }
+        return updated;
       });
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025') {
