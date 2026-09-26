@@ -40,10 +40,19 @@ export class LeadsService {
       throw new NotFoundException('活动不存在');
     }
 
-    // 容量检查 + 创建 + 计数自增放在同一交互式事务内，避免 TOCTOU 超卖
+    // 容量占位用条件原子更新（受影响行数为 0 即满员），
+    // READ COMMITTED 下无锁读检查仍会并发超卖，这里把"检查+自增"合并为单语句
     const enrollment = await this.prisma.$transaction(async (tx) => {
-      const fresh = await tx.workshop.findUnique({ where: { id: workshop.id } });
-      if (fresh?.capacity && (fresh.enrolledCount >= fresh.capacity)) {
+      const reserved = await tx.workshop.updateMany({
+        where: {
+          id: workshop.id,
+          ...(workshop.capacity != null
+            ? { enrolledCount: { lt: workshop.capacity } }
+            : {}),
+        },
+        data: { enrolledCount: { increment: 1 } },
+      });
+      if (reserved.count === 0) {
         throw new BadRequestException('该活动已满员');
       }
       const existingEnrollment = await tx.workshopEnrollment.findFirst({
@@ -61,10 +70,6 @@ export class LeadsService {
           email: data.email,
           message: data.message ? sanitizeHtml(data.message) : undefined,
         },
-      });
-      await tx.workshop.update({
-        where: { id: workshop.id },
-        data: { enrolledCount: { increment: 1 } },
       });
       return created;
     });
