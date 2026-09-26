@@ -152,7 +152,7 @@ const AccountPage = () => {
             onChange={(e) => setEmailPassword(e.target.value)}
             fullWidth
             required
-            error={!!pwdError && !currentPassword}
+            error={!!emailError && !emailPassword}
             helperText="验证当前密码以确认操作"
             sx={{ mb: 4, ...inputSx }}
             InputProps={{
