@@ -9,7 +9,6 @@ import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import ScrollToTop from './components/ScrollToTop';
 import { setLenisInstance } from './utils/lenis';
 import CustomCursor from './components/ui/CustomCursor';
-import NoiseOverlay from './components/ui/NoiseOverlay';
 import Navbar from './components/layout/Navbar';
 import PageTransition from './components/ui/PageTransition';
 import HeroSection from './pages/Home/sections/HeroSection';
@@ -169,7 +168,6 @@ function App() {
         <Router>
           <ScrollToTop />
           <CustomCursor />
-          <NoiseOverlay />
 
           <Navbar />
 

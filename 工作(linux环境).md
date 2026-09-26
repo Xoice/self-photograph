@@ -5,6 +5,25 @@
 
 ---
 
+## 2026-09-26（三）- 移除全站噪点覆盖层 NoiseOverlay + SSH 推送通道打通
+
+**完成内容：**
+- 移除 `NoiseOverlay`（全屏 fixed 的 feTurbulence 噪点纹理层，zIndex 1 盖在照片等内容上，5% 透明度）：`App.tsx` 删引用，删除组件文件，全站无残留引用
+- 决策依据：摄影站核心是照片画质，噪点在图片亮部形成暗斑污染；全屏覆盖层无法绕开图片；调淡仍可感知，故整体移除（git 历史可回滚）
+- gitee 推送改走 SSH：生成专用密钥 `~/.ssh/id_ed25519_gitee` + `~/.ssh/config`（IdentitiesOnly），远程 URL 已切为 `git@gitee.com:xoice/self_photograph.git`，`ssh -T` 认证成功（Hi Xoice(@xoice)）
+
+**文件变更：**
+- 删除：`src/components/ui/NoiseOverlay.tsx`
+- 修改：`src/App.tsx`（移除 import 与 `<NoiseOverlay />`）
+- 修改：`工作(linux环境).md`
+
+**验证结果：**
+- [x] grep 全站无 NoiseOverlay 残留引用；`tsc -b`、`npm run build`、eslint 通过
+- [x] 浏览器 HMR 实测同位置前后对照截图：图片亮部噪点消失，布局无变化（`gui-test-screenshots/noise_before.png` / `noise_after.png`）
+- [x] 本次提交经 SSH 推送到 gitee 成功（首个 SSH 推送，通道验证完成）
+
+---
+
 ## 2026-09-26（二）- 后台作品列表搜索框（GUI 实测）
 
 **完成内容：**
