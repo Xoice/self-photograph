@@ -53,7 +53,7 @@ const mockWorkshopEnrollments: MockEnrollment[] = [
   },
 ];
 
-function parseMockData(data: unknown): Record<string, unknown> {
+function getMockData(data: unknown): Record<string, unknown> {
   if (typeof data === 'string') {
     try {
       const parsed: unknown = JSON.parse(data);
@@ -63,6 +63,38 @@ function parseMockData(data: unknown): Record<string, unknown> {
     }
   }
   return data && typeof data === 'object' ? data as Record<string, unknown> : {};
+}
+
+const mockMediaAssets = [
+  { id: 'media_001', url: 'https://picsum.photos/seed/p1/800/600.jpg', thumbnailUrl: null, mediumUrl: null, detailUrl: null, fileName: 'DSC0001.jpg', fileType: 'jpeg', mimeType: 'image/jpeg', width: 800, height: 600, sizeBytes: 245000, createdAt: new Date().toISOString() },
+  { id: 'media_002', url: 'https://picsum.photos/seed/p2/1200/800.jpg', thumbnailUrl: null, mediumUrl: null, detailUrl: null, fileName: 'hero-bg.jpg', fileType: 'jpeg', mimeType: 'image/jpeg', width: 1200, height: 800, sizeBytes: 520000, createdAt: new Date().toISOString() },
+];
+
+/** 把 config.params（axios 不会自动拼进自定义 adapter 的 URL）与 URL 查询串合并成统一的查询参数 */
+function getQueryParams(url: string, params?: Record<string, unknown>): URLSearchParams {
+  const search = new URLSearchParams();
+  const qsIndex = url.indexOf('?');
+  if (qsIndex >= 0) {
+    new URLSearchParams(url.slice(qsIndex + 1)).forEach((value, key) => search.append(key, value));
+  }
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value === undefined || value === null) return;
+    if (Array.isArray(value)) {
+      value.forEach((item) => search.append(key, String(item)));
+    } else if (typeof value === 'object') {
+      Object.entries(value as Record<string, unknown>).forEach(([sub, subValue]) => search.append(`${key}[${sub}]`, String(subValue)));
+    } else {
+      search.append(key, String(value));
+    }
+  });
+  return search;
+}
+
+function listResponse<T>(items: T[], query: URLSearchParams, defaultPageSize = 12): ApiResponse<PaginatedData<T>> {
+  const page = Math.max(1, parseInt(query.get('page') || '', 10) || 1);
+  const pageSize = Math.max(1, parseInt(query.get('pageSize') || '', 10) || defaultPageSize);
+  const start = (page - 1) * pageSize;
+  return paginated(items.slice(start, start + pageSize), page, pageSize);
 }
 
 function ok<T>(data: T): ApiResponse<T> {
@@ -78,15 +110,15 @@ function paginated<T>(items: T[], page = 1, pageSize = 12): ApiResponse<Paginate
   });
 }
 
-function getMockResponse(method: string, url: string, _data?: unknown): ApiResponse<unknown> | null {
+function getMockResponse(method: string, url: string, _data?: unknown, params?: Record<string, unknown>): ApiResponse<unknown> | null {
   const path = url.split('?')[0];
   const key = `${method} ${path}`;
+  const query = getQueryParams(url, params);
 
   // slug 查重：需要解析 query 参数，单独处理（routes 表用纯路径匹配）
   if (method === 'GET' && path === '/admin/gallery/works/check-slug') {
-    const params = new URLSearchParams(url.split('?')[1] || '');
-    const slug = params.get('slug') || '';
-    const excludeId = params.get('excludeId') || undefined;
+    const slug = query.get('slug') || '';
+    const excludeId = query.get('excludeId') || undefined;
     const isOwn = (s: string) => !!excludeId && !!mockGalleryWorks.find((w) => w.slug === s && w.id === excludeId);
     const taken = (s: string) => mockGalleryWorks.some((w) => w.slug === s) && !isOwn(s);
     if (!taken(slug)) return ok({ available: true, suggestion: slug });
@@ -99,12 +131,36 @@ function getMockResponse(method: string, url: string, _data?: unknown): ApiRespo
     return ok({ available: false, suggestion: `${slug}-${Date.now()}` });
   }
 
+  const contains = (text: string | undefined, keyword: string) => !!text && text.toLowerCase().includes(keyword.toLowerCase());
+
   const routes: Record<string, () => ApiResponse<unknown>> = {
     'GET /site/config': () => ok(mockSiteConfig),
     'GET /gallery/categories': () => ok(mockCategories),
-    'GET /gallery/works': () => paginated(mockGalleryWorks),
-    'GET /videos': () => paginated(mockVideos),
-    'GET /workshops': () => paginated(mockWorkshops),
+    'GET /gallery/works': () => {
+      const category = query.get('category') || '';
+      const keyword = query.get('keyword') || '';
+      const featured = query.get('featured') === 'true';
+      const filtered = mockGalleryWorks.filter((w) =>
+        (!category || w.category?.slug === category)
+        && (!featured || w.isFeatured)
+        && (!keyword || contains(w.title, keyword) || contains(w.summary, keyword)));
+      return listResponse(filtered, query);
+    },
+    'GET /videos': () => {
+      const category = query.get('category') || '';
+      const filtered = mockVideos.filter((v) => (!category || v.category === category));
+      return listResponse(filtered, query);
+    },
+    'GET /workshops': () => {
+      const status = query.get('status') || '';
+      const keyword = query.get('keyword') || '';
+      const featured = query.get('featured') === 'true';
+      const filtered = mockWorkshops.filter((w) =>
+        (!status || w.status === status)
+        && (!featured || w.isFeatured)
+        && (!keyword || contains(w.title, keyword) || contains(w.summary, keyword)));
+      return listResponse(filtered, query);
+    },
     'POST /leads/contact': () => ok({ id: `mock_${Date.now()}` }),
     'POST /leads/workshop-enrollments': () => ok({ id: `mock_${Date.now()}` }),
     'POST /admin/auth/login': () => ok({
@@ -116,17 +172,20 @@ function getMockResponse(method: string, url: string, _data?: unknown): ApiRespo
     'POST /admin/auth/change-email': () => ok({ success: true, email: 'new@example.com' }),
     'GET /admin/gallery/categories': () => ok(mockCategories),
     'POST /admin/gallery/categories': () => ok({ id: `mock_cat_${Date.now()}`, name: '新分类', slug: 'new-cat', parentId: null, sortOrder: 0, isVisible: true, children: [] }),
-    'GET /admin/gallery/works': () => paginated(mockGalleryWorks),
+    'GET /admin/gallery/works': () => listResponse(mockGalleryWorks, query, 100),
     'POST /admin/gallery/works': () => ok({ id: `mock_work_${Date.now()}` }),
-    'GET /admin/videos': () => paginated(mockVideos),
+    'GET /admin/videos': () => listResponse(mockVideos, query, 100),
     'POST /admin/videos': () => ok({ id: `mock_video_${Date.now()}` }),
-    'GET /admin/workshops': () => paginated(mockWorkshops),
+    'GET /admin/workshops': () => listResponse(mockWorkshops, query, 100),
     'POST /admin/workshops': () => ok({ id: `mock_workshop_${Date.now()}` }),
     'GET /admin/leads/contact': () => paginated([]),
-    'GET /admin/leads/workshop-enrollments': () => paginated(mockWorkshopEnrollments),
+    'GET /admin/leads/workshop-enrollments': () => listResponse(mockWorkshopEnrollments, query, 20),
     'POST /admin/media/upload': () => ok({
       id: `mock_media_${Date.now()}`,
       url: `https://picsum.photos/seed/upload${Date.now()}/800/600.jpg`,
+      thumbnailUrl: null,
+      mediumUrl: null,
+      detailUrl: null,
       fileName: 'uploaded.jpg',
       width: 800,
       height: 600,
@@ -134,10 +193,14 @@ function getMockResponse(method: string, url: string, _data?: unknown): ApiRespo
     }),
     'GET /admin/site/config': () => ok(mockSiteConfig),
     'PUT /admin/site/config': () => ok(mockSiteConfig),
-    'GET /admin/media': () => paginated([
-      { id: 'media_001', url: 'https://picsum.photos/seed/p1/800/600.jpg', fileName: 'DSC0001.jpg', customName: null, width: 800, height: 600, sizeBytes: 245000, createdAt: new Date().toISOString() },
-      { id: 'media_002', url: 'https://picsum.photos/seed/p2/1200/800.jpg', fileName: 'DSC0002.jpg', customName: 'hero-bg', width: 1200, height: 800, sizeBytes: 520000, createdAt: new Date().toISOString() },
-    ]),
+    'GET /admin/media': () => {
+      const type = query.get('type') || '';
+      const q = query.get('q') || '';
+      const filtered = mockMediaAssets.filter((m) =>
+        (!type || m.fileType === type)
+        && (!q || contains(m.fileName, q)));
+      return listResponse(filtered, query, 20);
+    },
   };
 
   if (key in routes) {
@@ -166,7 +229,7 @@ function getMockResponse(method: string, url: string, _data?: unknown): ApiRespo
   if (path.startsWith('/admin/workshops/') && (method === 'PATCH' || method === 'DELETE')) {
     return ok({ success: true });
   }
-  if (path.startsWith('/admin/media/') && method === 'PATCH') { return ok({ id: path.split('/').pop(), customName: 'renamed' }); }
+  if (path.startsWith('/admin/media/') && method === 'PATCH') { return ok({ id: path.split('/').pop(), fileName: 'renamed.jpg' }); }
   if (path.startsWith('/admin/media/') && method === 'DELETE') {
     return ok({ success: true });
   }
@@ -187,7 +250,7 @@ function getMockResponse(method: string, url: string, _data?: unknown): ApiRespo
 
   if (path.startsWith('/admin/leads/workshop-enrollments/') && path.endsWith('/status') && method === 'PATCH') {
     const id = path.split('/').at(-2);
-    const status = parseMockData(_data).status;
+    const status = getMockData(_data).status;
     const enrollment = mockWorkshopEnrollments.find((item) => item.id === id);
     if (!enrollment || typeof status !== 'string') return ok({ success: false });
     if (status === 'new' || status === 'contacted' || status === 'confirmed' || status === 'cancelled') {
@@ -204,7 +267,8 @@ export function createMockAdapter(): AxiosAdapter {
     return new Promise<AxiosResponse>((resolve) => {
       const method = (config.method || 'get').toUpperCase();
       const url = config.url || '';
-      const mockData = getMockResponse(method, url, config.data);
+      const params = config.params as Record<string, unknown> | undefined;
+      const mockData = getMockResponse(method, url, config.data, params);
 
       setTimeout(() => {
         resolve({
