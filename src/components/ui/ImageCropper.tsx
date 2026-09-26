@@ -199,6 +199,9 @@ const ImageCropper = ({ file, onCrop, onCancel, aspectRatio = 0 }: ImageCropperP
               borderRadius: 1,
               overflow: 'hidden',
               cursor: isDragging ? 'grabbing' : 'grab',
+              // React 合成 touch 事件为 passive，preventDefault 无效；
+              // 阻止拖裁剪框时页面跟随滚动必须用 touch-action
+              touchAction: 'none',
             }}
           >
             {imageSrc && (
