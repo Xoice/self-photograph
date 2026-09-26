@@ -1,5 +1,5 @@
 import { useEffect, Suspense, lazy } from 'react';
-import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate, Link } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate, Link, Navigate } from 'react-router-dom';
 import { ThemeProvider, CssBaseline, Box, Typography, CircularProgress } from '@mui/material';
 import { HelmetProvider } from 'react-helmet-async';
 import Lenis from 'lenis';
@@ -188,7 +188,8 @@ function App() {
           <Route path="/gallery/:slug" element={<Suspense fallback={<PageLoader />}><WorkDetailPage /></Suspense>} />
           <Route path="/workshops" element={<Suspense fallback={<PageLoader />}><WorkshopListPage /></Suspense>} />
           <Route path="/workshops/:slug" element={<Suspense fallback={<PageLoader />}><WorkshopDetailPage /></Suspense>} />
-          <Route path="/photographystudy/kenya-expedition" element={<Suspense fallback={<PageLoader />}><WorkshopDetailPage /></Suspense>} />
+          {/* 旧兼容入口：原路由缺 :slug 导致详情页永远报加载失败，重定向到通用研学详情 */}
+          <Route path="/photographystudy/kenya-expedition" element={<Navigate to="/workshops/kenya-expedition" replace />} />
           <Route path="/admin/login" element={<Suspense fallback={<PageLoader />}><LoginPage /></Suspense>} />
           <Route path="/admin" element={<Suspense fallback={<PageLoader />}><AdminLayout /></Suspense>}>
             <Route index element={<Suspense fallback={<PageLoader />}><DashboardPage /></Suspense>} />
