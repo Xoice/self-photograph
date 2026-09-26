@@ -88,8 +88,15 @@ export class VideosService {
     const sanitized = { ...data };
     if (sanitized.title) sanitized.title = sanitizeHtml(sanitized.title as string);
     if (sanitized.description) sanitized.description = sanitizeHtml(sanitized.description as string);
+    // 仅在未发布 -> 已发布的跃迁时写入 publishedAt，
+    // 否则已发布视频的任意字段编辑都会把首次发布时间刷掉
     if (sanitized.isPublished === true) {
-      sanitized.publishedAt = new Date();
+      const origin = await this.prisma.video.findUnique({ where: { id }, select: { isPublished: true } });
+      if (origin && !origin.isPublished) {
+        sanitized.publishedAt = new Date();
+      } else {
+        delete sanitized.publishedAt;
+      }
     }
     try {
       return await this.prisma.video.update({ where: { id }, data: sanitized });
