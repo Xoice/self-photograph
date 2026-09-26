@@ -2,6 +2,7 @@ import { Controller, Post, Get, Patch, Delete, Param, Query, Body, UseGuards, Us
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Throttle } from '@nestjs/throttler';
 import { MediaService } from './media.service';
+import { UploadMediaDto, RenameMediaDto } from './dto/media.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 
@@ -13,8 +14,8 @@ export class AdminMediaController {
   @Post('upload')
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @UseInterceptors(FileInterceptor('file'))
-  async upload(@UploadedFile() file: Express.Multer.File, @CurrentUser() user: { id: string }, @Body('customName') customName?: string) {
-    return this.mediaService.upload(file, user.id, customName);
+  async upload(@UploadedFile() file: Express.Multer.File, @CurrentUser() user: { id: string }, @Body() body: UploadMediaDto) {
+    return this.mediaService.upload(file, user.id, body?.customName);
   }
 
   @Get()
@@ -34,8 +35,8 @@ export class AdminMediaController {
   }
 
   @Patch(':id/rename')
-  async renameMedia(@Param('id', ParseUUIDPipe) id: string, @Body('fileName') fileName: string) {
-    return this.mediaService.renameMedia(id, fileName);
+  async renameMedia(@Param('id', ParseUUIDPipe) id: string, @Body() dto: RenameMediaDto) {
+    return this.mediaService.renameMedia(id, dto.fileName);
   }
 
   @Delete(':id')
