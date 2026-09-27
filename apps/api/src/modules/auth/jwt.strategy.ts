@@ -13,7 +13,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: config.get<string>('JWT_SECRET') || 'dev-secret-key',
+      // 无回退：与 auth.module 保持一致，缺失即失败
+      secretOrKey: config.get<string>('JWT_SECRET'),
     });
   }
 

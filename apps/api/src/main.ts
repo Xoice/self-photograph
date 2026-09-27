@@ -1,3 +1,5 @@
+// 必须最先加载 .env：JWT_SECRET 防呆检查依赖它（ConfigModule 在 NestFactory 内才加载，晚于检查）
+import 'dotenv/config';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { join } from 'path';
@@ -10,9 +12,10 @@ async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
   const jwtSecret = process.env.JWT_SECRET;
-  // 生产环境：未配置 JWT_SECRET 与配置成公开默认值同等危险（运行时会回退到源码中的密钥），一并拦截
-  if (process.env.NODE_ENV === 'production' && (!jwtSecret || DEFAULT_JWT_SECRETS.includes(jwtSecret))) {
-    console.error('FATAL: JWT_SECRET is missing or using a default value. Set a secure JWT_SECRET in production.');
+  // 仅显式声明 development 时允许公开默认密钥（本地无 .env 的场景）；
+  // 其余任何环境（含 NODE_ENV 漏配）一律拒绝，防止用可预测密钥伪造 admin JWT
+  if (process.env.NODE_ENV !== 'development' && (!jwtSecret || DEFAULT_JWT_SECRETS.includes(jwtSecret))) {
+    console.error('FATAL: JWT_SECRET is missing or using a default value. Set a secure JWT_SECRET (NODE_ENV=development only allows the default).');
     process.exit(1);
   }
 
