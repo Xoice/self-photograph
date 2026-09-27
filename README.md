@@ -135,11 +135,13 @@ Vite 代理 `/api` 和 `/uploads` 到 `localhost:3000`。
 ### 根目录 `.env`
 
 ```env
-VITE_API_BASE_URL=http://localhost:3000/api/v1
-VITE_UPLOAD_BASE_URL=https://cdn.example.com
-VITE_BILIBILI_SPACE_URL=https://space.bilibili.com/xxxxxx
+VITE_API_BASE_URL=/api/v1
+VITE_SITE_URL=https://your-domain.com
 VITE_USE_MOCK=false
 ```
+
+> `VITE_SITE_URL` 用于 og:url / og:image / 分享链接拼接（SEOHead / ShareButton）。
+> B站链接在后台「站点配置」维护，不再走环境变量。
 
 `VITE_USE_MOCK=true` 时使用 `src/mocks/` 模拟数据。
 
