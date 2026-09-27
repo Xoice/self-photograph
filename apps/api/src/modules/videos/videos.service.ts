@@ -77,6 +77,8 @@ export class VideosService {
       ...data,
       title: data.title ? sanitizeHtml(data.title as string) : data.title,
       description: data.description ? sanitizeHtml(data.description as string) : data.description,
+      platform: data.platform ? sanitizeHtml(data.platform as string) : data.platform,
+      category: data.category ? sanitizeHtml(data.category as string) : data.category,
     };
     if (sanitized.isPublished === true) {
       sanitized.publishedAt = new Date();
@@ -88,6 +90,8 @@ export class VideosService {
     const sanitized = { ...data };
     if (sanitized.title) sanitized.title = sanitizeHtml(sanitized.title as string);
     if (sanitized.description) sanitized.description = sanitizeHtml(sanitized.description as string);
+    if (sanitized.platform) sanitized.platform = sanitizeHtml(sanitized.platform as string);
+    if (sanitized.category) sanitized.category = sanitizeHtml(sanitized.category as string);
     // 仅在未发布 -> 已发布的跃迁时写入 publishedAt，
     // 否则已发布视频的任意字段编辑都会把首次发布时间刷掉
     if (sanitized.isPublished === true) {

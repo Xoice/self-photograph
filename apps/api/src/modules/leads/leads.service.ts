@@ -17,9 +17,9 @@ export class LeadsService {
     const lead = await this.prisma.contactLead.create({
       data: {
         name: sanitizeHtml(data.name),
-        email: data.email,
+        email: sanitizeHtml(data.email),
         message: sanitizeHtml(data.message),
-        sourcePage: data.sourcePage,
+        sourcePage: data.sourcePage ? sanitizeHtml(data.sourcePage) : undefined,
       },
     });
     return { id: lead.id };
@@ -66,9 +66,9 @@ export class LeadsService {
         data: {
           workshopId: workshop.id,
           name: sanitizeHtml(data.name),
-          phone: data.phone,
-          wechat: data.wechat,
-          email: data.email,
+          phone: sanitizeHtml(data.phone),
+          wechat: sanitizeHtml(data.wechat),
+          email: sanitizeHtml(data.email),
           message: data.message ? sanitizeHtml(data.message) : undefined,
         },
       });

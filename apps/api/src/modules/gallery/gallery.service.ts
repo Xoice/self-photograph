@@ -60,7 +60,7 @@ export class GalleryService {
     const { parentId, ...rest } = data;
     return this.prisma.galleryCategory.create({
       data: {
-        name: rest.name!,
+        name: sanitizeHtml(rest.name!),
         slug: rest.slug!,
         sortOrder: rest.sortOrder,
         isVisible: rest.isVisible,
@@ -88,6 +88,7 @@ export class GalleryService {
     }
     const { parentId, ...rest } = data;
     const payload: Prisma.GalleryCategoryUpdateInput = (rest as Prisma.GalleryCategoryUpdateInput);
+    if (payload.name) payload.name = sanitizeHtml(payload.name as string);
     if (parentId !== undefined) {
       if (parentId === null) payload.parent = { disconnect: true };
       else payload.parent = { connect: { id: parentId } };

@@ -174,8 +174,11 @@ export class WorkshopsService {
       summary: rest.summary ? sanitizeHtml(rest.summary as string) : rest.summary,
       content: rest.content ? sanitizeHtml(rest.content as string) : rest.content,
       location: rest.location ? sanitizeHtml(rest.location as string) : rest.location,
+      priceText: rest.priceText ? sanitizeHtml(rest.priceText as string) : rest.priceText,
+      durationText: rest.durationText ? sanitizeHtml(rest.durationText as string) : rest.durationText,
+      level: rest.level ? sanitizeHtml(rest.level as string) : rest.level,
     };
-    return this.prisma.workshop.create({ data: { ...sanitized, tags: JSON.stringify(tags ?? []) } });
+    return this.prisma.workshop.create({ data: { ...sanitized, tags: JSON.stringify((tags ?? []).map((t) => sanitizeHtml(String(t)))) } });
   }
 
   async updateWorkshop(id: string, data: Omit<Prisma.WorkshopUpdateInput, 'tags'> & { tags?: string[] }) {
@@ -186,7 +189,10 @@ export class WorkshopsService {
     if (payload.summary) payload.summary = sanitizeHtml(payload.summary as string);
     if (payload.content) payload.content = sanitizeHtml(payload.content as string);
     if (payload.location) payload.location = sanitizeHtml(payload.location as string);
-    if (tags !== undefined) payload.tags = JSON.stringify(tags ?? []);
+    if (payload.priceText) payload.priceText = sanitizeHtml(payload.priceText as string);
+    if (payload.durationText) payload.durationText = sanitizeHtml(payload.durationText as string);
+    if (payload.level) payload.level = sanitizeHtml(payload.level as string);
+    if (tags !== undefined) payload.tags = JSON.stringify(tags.map((t) => sanitizeHtml(String(t))));
     try {
       return await this.prisma.workshop.update({ where: { id }, data: payload });
     } catch (e) {

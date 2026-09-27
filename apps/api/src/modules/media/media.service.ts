@@ -5,6 +5,7 @@ import { existsSync, unlinkSync, openSync, readSync, closeSync } from 'fs';
 import { basename, extname } from 'path';
 import * as sharp from 'sharp';
 import { PrismaService } from '../../prisma/prisma.service';
+import { sanitizeHtml } from '../../common/utils/sanitize';
 import { asString, clampPagination } from '../../common/utils/pagination';
 
 const MAGIC_BYTES: Record<string, number[]> = {
@@ -67,7 +68,7 @@ export class MediaService {
     try {
       const media = await this.prisma.mediaAsset.create({
         data: {
-        fileName: customName || file.originalname,
+        fileName: sanitizeHtml(customName || file.originalname),
         fileType: file.mimetype.split('/')[1] || 'unknown',
         mimeType: file.mimetype,
         url: `/uploads/${file.filename}`,
@@ -145,7 +146,7 @@ export class MediaService {
     }
     return this.prisma.mediaAsset.update({
       where: { id },
-      data: { fileName },
+      data: { fileName: sanitizeHtml(fileName) },
     });
   }
 
