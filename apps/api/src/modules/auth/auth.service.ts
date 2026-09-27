@@ -10,18 +10,25 @@ export class AuthService {
     private jwtService: JwtService,
   ) {}
 
+  // 与 bcrypt(10) 同成本的一次比较，用于用户不存在时拉平时序，
+  // 防止通过响应时间枚举有效邮箱
+  private readonly DUMMY_HASH = '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
+
   async login(email: string, password: string) {
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user) {
+      await bcrypt.compare(password, this.DUMMY_HASH);
       throw new UnauthorizedException('邮箱或密码错误');
-    }
-    if (user.status !== 'active') {
-      throw new UnauthorizedException('账户已被停用');
     }
 
     const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
     if (!isPasswordValid) {
       throw new UnauthorizedException('邮箱或密码错误');
+    }
+
+    // 状态检查放在密码验证之后：避免"无需密码即可确认账户存在/停用"的预言机
+    if (user.status !== 'active') {
+      throw new UnauthorizedException('账户已被停用');
     }
 
     const payload = { sub: user.id, email: user.email };
