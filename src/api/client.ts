@@ -1,7 +1,6 @@
 import axios from 'axios';
 import type { AxiosRequestConfig, AxiosResponse } from 'axios';
 import type { ApiResponse } from '@/types/api';
-import { createMockAdapter } from '@/mocks';
 
 export class ApiError extends Error {
   code: number;
@@ -20,8 +19,15 @@ const instance = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '/api/v1',
   timeout: 15000,
   headers: { 'Content-Type': 'application/json' },
-  adapter: import.meta.env.VITE_USE_MOCK === 'true' ? createMockAdapter() : undefined,
 });
+
+// mock 模式走动态加载：mocks 模块不进生产 bundle（生产构建时该分支被静态消除）
+export const whenClientReady: Promise<void> =
+  import.meta.env.VITE_USE_MOCK === 'true'
+    ? import('@/mocks').then(({ createMockAdapter }) => {
+        instance.defaults.adapter = createMockAdapter();
+      })
+    : Promise.resolve();
 
 instance.interceptors.request.use((config) => {
   const token = localStorage.getItem('auth_token');
