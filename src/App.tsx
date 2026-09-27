@@ -22,6 +22,7 @@ import { AuthProvider } from './contexts/AuthContext';
 import { UnsavedChangesProvider } from './contexts/UnsavedChangesContext';
 import { handleNavigation } from './utils/navigation';
 import { usePrefersReducedMotion } from './utils/motion';
+import { safeExternalUrl } from './utils/safeExternalUrl';
 
 const GalleryListPage = lazy(() => import('./pages/Gallery/GalleryListPage'));
 const WorkDetailPage = lazy(() => import('./pages/Gallery/WorkDetailPage'));
@@ -55,7 +56,8 @@ function PageLoader() {
 function Footer() {
   const { data: config } = useSiteConfig();
   const year = new Date().getFullYear();
-  const bilibili = config?.socialLinks?.bilibili;
+  // 渲染兜底：非 http/https 协议（如被注入的 javascript:）一律不输出链接
+  const bilibili = safeExternalUrl(config?.socialLinks?.bilibili);
   const location = useLocation();
   const navigate = useNavigate();
   if (location.pathname.startsWith('/admin')) return null;

@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsEmail } from 'class-validator';
+import { IsString, IsOptional, IsEmail, Matches } from 'class-validator';
 
 export class UpdateSiteConfigDto {
   @IsString()
@@ -43,6 +43,7 @@ export class UpdateSiteConfigDto {
 
   @IsString()
   @IsOptional()
+  @Matches(/^https?:\/\//, { message: 'bilibiliUrl 必须以 http:// 或 https:// 开头' })
   bilibiliUrl?: string;
 
   @IsString()

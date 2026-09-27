@@ -21,7 +21,8 @@ const siteConfigSchema = z.object({
     location: z.string().trim().min(1, '请输入位置'),
   }),
   socialLinks: z.object({
-    bilibili: z.string().trim().url('请输入有效的 B 站链接').or(z.literal('')),
+    // .url() 不校验协议（javascript: 也是合法 URL），必须显式限定 http/https
+    bilibili: z.string().trim().url('请输入有效的 B 站链接').refine((v) => /^https?:\/\//i.test(v), 'B 站链接必须以 http(s):// 开头').or(z.literal('')),
   }),
 });
 

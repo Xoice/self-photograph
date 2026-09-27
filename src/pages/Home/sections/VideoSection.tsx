@@ -7,6 +7,7 @@ import { cardHoverSx } from '@/utils/theme';
 import ResponsiveImage from '@/components/ui/ResponsiveImage';
 import { useVideos } from '@/hooks/useVideos';
 import { useSiteConfig } from '@/hooks/useSiteConfig';
+import { safeExternalUrl } from '@/utils/safeExternalUrl';
 import { getImageSource, getImageSrcSet } from '@/utils/imageVariants';
 import { prefersReducedMotion } from '@/utils/motion';
 import SectionSkeleton from '@/components/ui/SectionSkeleton';
@@ -163,11 +164,11 @@ const VideoSection = () => {
           )}
         </Grid>
 
-        {config?.socialLinks?.bilibili && (
+        {safeExternalUrl(config?.socialLinks?.bilibili) && (
         <Box sx={{ mt: 10, textAlign: 'center' }}>
           <Button
             variant="outlined"
-            href={config.socialLinks.bilibili}
+            href={safeExternalUrl(config?.socialLinks?.bilibili) ?? ''}
             target="_blank"
             rel="noopener noreferrer"
             sx={{
