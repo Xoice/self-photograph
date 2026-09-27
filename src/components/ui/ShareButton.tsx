@@ -55,18 +55,18 @@ export default function ShareButton({ title, url }: ShareButtonProps) {
 
   const handleWeibo = () => {
     const text = encodeURIComponent(`${shareText} ${shareUrl}`);
-    window.open(`https://service.weibo.com/share/share.php?title=${text}`, '_blank');
+    window.open(`https://service.weibo.com/share/share.php?title=${text}`, '_blank', 'noopener,noreferrer');
   };
 
   const handleTwitter = () => {
     const text = encodeURIComponent(shareText);
     const urlEncoded = encodeURIComponent(shareUrl);
-    window.open(`https://twitter.com/intent/tweet?text=${text}&url=${urlEncoded}`, '_blank');
+    window.open(`https://twitter.com/intent/tweet?text=${text}&url=${urlEncoded}`, '_blank', 'noopener,noreferrer');
   };
 
   const handleWeChat = () => {
     const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(shareUrl)}`;
-    window.open(qrUrl, '_blank');
+    window.open(qrUrl, '_blank', 'noopener,noreferrer');
   };
 
   return (
