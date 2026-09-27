@@ -4,7 +4,18 @@ import { resolve } from 'path'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      // dev 下剥离 CSP meta：HMR/react-refresh 需要内联脚本与 eval；
+      // 生产构建保留完整 CSP
+      name: 'strip-csp-in-dev',
+      apply: 'serve',
+      transformIndexHtml(html) {
+        return html.replace(/<meta http-equiv="Content-Security-Policy"[\s\S]*?\/>/, '<!-- CSP disabled in dev -->');
+      },
+    },
+  ],
   resolve: {
     alias: {
       '@': resolve(__dirname, 'src'),
