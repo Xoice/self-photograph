@@ -5,6 +5,36 @@
 
 ---
 
+## 2026-09-26（六）- 安全专项审查与修复（SEC-1~18）
+
+**审查方式（三路并行，均与 S1-S14/O1-O32 排重）：**
+- 后端安全深审（认证/净化矩阵/限流矩阵/授权矩阵/上传/信息泄漏）
+- 前端安全审查（XSS 注入点/token/环境变量/外链/构建）
+- 依赖与仓库卫生（npm audit 实测/git 历史秘密扫描/部署文档核对）
+- 17 项发现以 SEC-1~17 编号追加至 `问题.md`；multer 升级（原 O28 暂缓项）纳入为 SEC-18
+- 附确认干净的面：git 历史无 .env/dev.db/私钥、云服务.md 脱敏属实、限流/授权/helmet/nosniff 均在位
+
+**修复：16 项修复 + 1 项已知接受（SEC-17），14 个本地提交（未推送 gitee）**
+
+- HIGH：SEC-1 公开接口透传 includeUnpublished/visibleOnly 匿名枚举草稿与隐藏分类（B1 回归）——开关改 options 参数，公开方法硬编码过滤，草稿实测不可见
+- MEDIUM：SEC-2 JWT_SECRET 回退清除 + main.ts 防呆覆盖 NODE_ENV 漏配 + dotenv 预加载（连带修掉 B19 残留：原检查读不到 .env，生产配了密钥也会被误杀）；SEC-3 净化器迁移 sanitize-html（实体编码绕过实测封堵）；SEC-5 B站链接 javascript: 三层校验（DTO/zod/safeExternalUrl）；SEC-6 ShareButton noopener；SEC-7 SPA CSP meta（dev 由 vite 插件剥离，preview 实测无误伤）；SEC-11 删除 debug-jwt.ts（明文打印 JWT_SECRET 的 O25 盲区）；SEC-12 docker-compose 回环绑定+密码强制注入；SEC-13~16 部署文档加固（TRUST_PROXY/HTTP 过渡期/nginx 安全头/VITE_ 勘误）
+- LOW：SEC-4 净化覆盖补齐（分类名/tags/leads 匿名字段/media 文件名等）、SEC-8 mock 出生产 bundle、SEC-9 登录时序拉平、SEC-10 axios 1.20/react-router-dom 7.18.4（audit 17 项→1 moderate）
+- SEC-18：multer 统一升级 2.4.0（根依赖 1.x 实际未被引用但被审计标记）
+- SEC-17：seed 真实联系方式判定为有意公开的商务信息，记录为已知接受项
+
+**坑（与既有经验互证）：**
+- CommonJS + 未开 esModuleInterop 时 sanitize-html 默认导入运行时 undefined（与 sharp 同款），必须命名空间导入
+- 手动 nest build 与 watcher 增量编译竞态会清空 dist；根因是缺 tsconfig.build.json（prisma/scripts 混入编译程序导致 rootDir 漂移），已补配置
+- 后台任务的 shell 可能丢失 nvm PATH，启动服务用绝对路径 node dist/main.js 更稳
+
+**验证：**
+- [x] 后端每项修复真实 curl 实测（草稿不可见/四场景 JWT/实体 payload 纯文本/协议 400/multer 上传全链路）
+- [x] 前端 lint + tsc + build 全绿；CSP 生产构建 preview 渲染正常；mock 模式回归正常
+- [x] npm audit（前端）：17 项（11 high）→ 1 moderate（余为 dev 工具链不进产物）
+- [x] 全部完成于本地，未推送 gitee
+
+---
+
 ## 2026-09-26（五）- 流星动效升级：银河配色渐变拖尾
 
 **完成内容：**
