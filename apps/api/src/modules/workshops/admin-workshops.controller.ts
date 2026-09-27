@@ -19,11 +19,13 @@ export class AdminWorkshopsController {
 
   @Get()
   async getWorkshops(@Query('page') page?: string, @Query('pageSize') pageSize?: string) {
-    return this.workshopsService.getWorkshops({
-      page: page ? parseInt(page) : 1,
-      pageSize: pageSize ? parseInt(pageSize) : 100,
-      includeUnpublished: 'true',
-    });
+    return this.workshopsService.getWorkshops(
+      {
+        page: page ? parseInt(page) : 1,
+        pageSize: pageSize ? parseInt(pageSize) : 100,
+      },
+      { includeUnpublished: true },
+    );
   }
 
   @Get(':id')

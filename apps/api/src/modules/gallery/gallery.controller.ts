@@ -6,8 +6,9 @@ export class GalleryController {
   constructor(private galleryService: GalleryService) {}
 
   @Get('categories')
-  async getCategories(@Query('visibleOnly') visibleOnly?: string) {
-    return this.galleryService.getCategories(visibleOnly !== 'false');
+  async getCategories() {
+    // 可见性开关不对公开请求开放：隐藏分类只有 admin 接口能拿到
+    return this.galleryService.getCategories(true);
   }
 
   @Get('works')

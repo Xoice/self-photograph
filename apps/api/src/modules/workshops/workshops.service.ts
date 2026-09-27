@@ -26,13 +26,13 @@ export class WorkshopsService {
     featured?: string;
     status?: string;
     keyword?: string;
-    includeUnpublished?: string;
-  }) {
+  }, options?: { includeUnpublished?: boolean }) {
     const { page, pageSize } = clampPagination(query);
     const skip = (page - 1) * pageSize;
 
     const where: Prisma.WorkshopWhereInput = {};
-    if (asString(query.includeUnpublished) !== 'true') where.isPublished = true;
+    // 发布过滤硬编码为默认：includeUnpublished 开关只允许 admin 控制器经 options 传入
+    if (!options?.includeUnpublished) where.isPublished = true;
     if (asString(query.featured) === 'true') where.isFeatured = true;
     const status = asString(query.status);
     if (status) where.status = status;

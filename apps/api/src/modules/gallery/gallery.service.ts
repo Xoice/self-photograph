@@ -113,9 +113,8 @@ export class GalleryService {
     keyword?: string;
     sortBy?: string;
     sortOrder?: 'asc' | 'desc';
-    includeUnpublished?: string;
     featured?: string;
-  }) {
+  }, options?: { includeUnpublished?: boolean }) {
     const { page, pageSize } = clampPagination(query);
     const skip = (page - 1) * pageSize;
 
@@ -128,7 +127,8 @@ export class GalleryService {
     const keyword = asString(query.keyword);
 
     const where: Prisma.GalleryWorkWhereInput = {};
-    if (asString(query.includeUnpublished) !== 'true') where.isPublished = true;
+    // 发布过滤硬编码为默认：includeUnpublished 开关只允许 admin 控制器经 options 传入
+    if (!options?.includeUnpublished) where.isPublished = true;
     if (asString(query.featured) === 'true') where.isFeatured = true;
     if (category) where.category = { slug: category };
     if (tag) where.tags = { some: { slug: tag } };
