@@ -6,11 +6,12 @@ import { pinyin } from 'pinyin-pro';
 export function titleToSlug(title: string): string {
   if (!title) return '';
 
-  // 中文转拼音（无声调、数组形式，用 - 连接多字）
+  // 中文转拼音（无声调、v: true 将 ü 映射为 v，避免被非 ASCII 清洗成短横线导致"之旅"变 zhi-l）
   const pinyinStr = pinyin(title, {
     toneType: 'none',
     type: 'array',
     nonZh: 'consecutive',
+    v: true,
   }).join('-');
 
   return pinyinStr

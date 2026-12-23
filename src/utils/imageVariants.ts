@@ -2,6 +2,14 @@ import type { ImageVariants } from '@/types/api';
 
 export type ImageVariantSize = 'thumbnail' | 'medium' | 'detail' | 'original';
 
+const TRANSPARENT_PLACEHOLDER_GIF = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
+
+/** 判断封面地址是否为无图占位（via.placeholder.com 或内嵌 1x1 透明 GIF），供外层显示品牌占位而非黑块 */
+export function isPlaceholderImage(url: string | null | undefined): boolean {
+  if (!url) return true;
+  return url === TRANSPARENT_PLACEHOLDER_GIF || /^(?:https?:)?\/\/via\.placeholder\.com(?:\/|$)/i.test(url);
+}
+
 const FALLBACK_ORDER: Record<ImageVariantSize, ImageVariantSize[]> = {
   thumbnail: ['thumbnail', 'medium', 'detail', 'original'],
   medium: ['medium', 'thumbnail', 'detail', 'original'],
