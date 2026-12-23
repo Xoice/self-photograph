@@ -9,6 +9,8 @@
 - Base URL：`/api/v1`
 - 鉴权：后台接口使用 `Authorization: Bearer <token>`
 - 健康检查接口除外：`/health`
+- 分页参数统一经 `clampPagination` 钳制：`page >= 1`、`1 <= pageSize <= 100`（非法或超限参数回退默认值，不会导致全表拉取）
+- 公开接口只返回已发布（`isPublished=true`）/ 可见（`isVisible=true`）的数据，忽略或不接收 `includeUnpublished`、`visibleOnly`、`publishedOnly` 等可见性参数
 - 响应格式统一为：
 
 ```json
@@ -82,9 +84,7 @@
 
 `GET /api/v1/gallery/categories`
 
-查询参数：
-
-- `visibleOnly`：可选，默认 `true`
+查询参数：无（公开接口固定只返回 `isVisible=true` 的可见分类及其可见子分类；隐藏分类请用后台接口）
 
 响应示例：
 
@@ -202,12 +202,10 @@
 - `page`
 - `pageSize`
 - `category`
-- `publishedOnly`
 
 说明：
 
-- 默认只返回已发布视频
-- 后台列表会传 `publishedOnly=false`
+- 公开接口只返回已发布（`isPublished=true`）视频；草稿请用后台接口 `GET /api/v1/admin/videos`
 
 响应示例：
 
@@ -410,7 +408,9 @@
 
 ## 3. 后台接口
 
-## 登录
+以下接口除 `POST /admin/auth/login` 外均需请求头 `Authorization: Bearer <accessToken>`。
+
+## 登录与账号
 
 ### 管理员登录
 
@@ -447,6 +447,38 @@
 
 `GET /api/v1/admin/auth/me`
 
+返回当前登录管理员的 `id`、`email`、`name`、`role`、`status` 等信息。
+
+### 修改密码
+
+`POST /api/v1/admin/auth/change-password`
+
+限流：3 次/分钟。请求体：
+
+```json
+{
+  "currentPassword": "admin123",
+  "newPassword": "new-strong-password"
+}
+```
+
+说明：`newPassword` 长度限制 6~72 位（bcrypt 限制）；当前密码错误返回 401 或 400（以 service 抛出异常为准）。**修改成功后旧 JWT 在过期前仍有效**（无吊销机制，见 `问题.md` O29）。
+
+### 修改邮箱
+
+`POST /api/v1/admin/auth/change-email`
+
+限流：3 次/分钟。请求体：
+
+```json
+{
+  "currentPassword": "admin123",
+  "newEmail": "new-email@example.com"
+}
+```
+
+说明：`newEmail` 必须为合法邮箱格式。
+
 ## 站点配置
 
 ### 获取站点配置
@@ -464,11 +496,12 @@
 - `heroSubtitle`
 - `bioTitle`
 - `bioContent`
+- `bioImage`（简介配图 URL，建议使用本地上传返回的 `url` 以关联生成 `bioImageVariants`）
 - `contactPhone`
 - `contactEmail`
 - `contactWechat`
 - `locationText`
-- `bilibiliUrl`
+- `bilibiliUrl`（必须以 `http://` 或 `https://` 开头，否则返回 400）
 - `footerText`
 
 ## 作品管理
@@ -479,22 +512,31 @@
 
 查询参数：
 
-- `page`
-- `pageSize`
+- `page`（默认 1）
+- `pageSize`（默认 100）
+- `keyword`（可选，按标题/摘要模糊搜索）
+
+### 检查 slug 是否可用
+
+`GET /api/v1/admin/gallery/works/check-slug`
+
+查询参数：
+
+- `slug`：待检查的 slug
+- `excludeId`：可选，编辑时排除当前作品自身的 ID
 
 ### 创建作品
 
 `POST /api/v1/admin/gallery/works`
 
-常用字段：
+字段（`CreateWorkDto`）：
 
-- `title`
-- `slug`
-- `summary`
-- `coverImage`
-- `isFeatured`
-- `isPublished`
-- `categoryId`
+- `title`（必填）、`slug`（必填，唯一）、`summary`（必填）、`coverImage`（必填）
+- `description`（可选）、`thumbnailImage`（可选）、`categoryId`（可选）
+- `shootDate`（可选日期字符串）、`location`（可选）、`cameraInfo`（可选）
+- `isFeatured`（可选布尔）、`isPublished`（可选布尔）、`sortOrder`（可选数字）
+
+注意：DTO 未声明 `tags` 字段，传入会被 `forbidNonWhitelisted` 拒绝返回 400。
 
 ### 更新作品
 
@@ -559,6 +601,8 @@
 
 `GET /api/v1/admin/videos`
 
+查询参数：`page`、`pageSize`（返回含未发布草稿，publishedAt 仅在首次发布时写入）
+
 ### 创建视频
 
 `POST /api/v1/admin/videos`
@@ -571,9 +615,12 @@
 - `videoUrl`
 - `coverImage`
 - `category`
-- `durationSeconds`
-- `platform`
-- `isPublished`
+- `platform`（必填）、`videoUrl`（必填，须以 `http://` 或 `https://` 开头）
+- `coverImage`（可选）
+- `durationSeconds`（可选数字，单位秒）
+- `category`（可选字符串）
+- `isPublished`（可选布尔）
+- `sortOrder`（可选数字）
 
 ### 更新视频
 
@@ -589,6 +636,12 @@
 
 `GET /api/v1/admin/workshops`
 
+查询参数：`page`、`pageSize`（默认 `pageSize=100`，包含未发布活动）。
+
+### 获取单个活动详情（后台）
+
+`GET /api/v1/admin/workshops/:id`
+
 ### 创建活动
 
 `POST /api/v1/admin/workshops`
@@ -603,12 +656,11 @@
 - `priceText`
 - `location`
 - `level`
-- `durationText`
-- `status`
-- `capacity`
-- `enrolledCount`
-- `isFeatured`
-- `isPublished`
+- `durationText`、`startDate`（可选日期）、`endDate`（可选日期）
+- `status`（如 `draft` / `published` / `registration_open` / `full` / `closed`）
+- `capacity`（名额）、`enrolledCount`（当前报名数）
+- `isFeatured`、`isPublished`、`sortOrder`、`tags`（字符串数组）
+- 创建必填：`title`、`slug`
 
 ### 更新活动
 
@@ -617,6 +669,24 @@
 ### 删除活动
 
 `DELETE /api/v1/admin/workshops/:id`
+
+说明：若该研学下已有报名记录（`WorkshopEnrollment` 外键 RESTRICT），返回 `409 Conflict`，需先处理报名记录。
+
+### 研学子资源管理（亮点 / 行程 / 费用）
+
+子资源接口前缀均为 `/api/v1/admin/workshops/:id`（`:id` 为研学 UUID，均校验子项归属该研学，防 IDOR）：
+
+| 方法 | 路径 | 主要字段 |
+|------|------|----------|
+| `POST` | `/:id/highlights` | `title`、`content`、`sortOrder?` |
+| `PATCH` | `/:id/highlights/:highlightId` | `title?`、`content?`、`sortOrder?` |
+| `DELETE` | `/:id/highlights/:highlightId` | 无 |
+| `POST` | `/:id/itinerary` | `dayIndex`、`title`、`content`、`sortOrder?` |
+| `PATCH` | `/:id/itinerary/:itineraryId` | `dayIndex?`、`title?`、`content?`、`sortOrder?` |
+| `DELETE` | `/:id/itinerary/:itineraryId` | 无 |
+| `POST` | `/:id/fee-items` | `type`、`content`、`sortOrder` |
+| `PATCH` | `/:id/fee-items/:feeItemId` | 对应可选部分字段（`type`、`content`、`sortOrder`） |
+| `DELETE` | `/:id/fee-items/:feeItemId` | 无 |
 
 ## 线索管理
 
@@ -635,13 +705,17 @@
 
 `PATCH /api/v1/admin/leads/contact/:id/status`
 
-请求体：
+请求体（仅允许 `new`、`read`、`replied`、`archived`）：
 
 ```json
 {
   "status": "read"
 }
 ```
+
+### 删除联系线索
+
+`DELETE /api/v1/admin/leads/contact/:id`
 
 ### 获取报名记录
 
@@ -683,8 +757,11 @@
 
 限制：
 
-- 仅支持图片
-- 最大 10MB
+- 字段名：`file`（文件），可选表单字段 `customName`（自定义展示文件名）
+- 仅支持图片（扩展名白名单 + magic bytes 实际内容校验，校验失败返回 400）
+- 最大 10MB；`POST /api/v1/admin/media/upload` 限流 10 次/分钟
+- 若后续 DTO 校验失败或处理异常，`UploadCleanupInterceptor` 会自动删除已落盘的临时文件，不留孤儿文件
+- 上传成功自动通过 sharp 生成三种 WebP 变体（`thumbnail` 400px / `medium` 1200px / `detail` 2400px），文件写入 `apps/api/uploads/`（与静态访问目录一致）
 
 响应示例：
 
@@ -729,17 +806,28 @@
 
 `POST /api/v1/admin/media/generate-variants`
 
-为本地媒体库中缺少变体的原图生成三种 WebP 展示图。该接口需要管理员 JWT，建议部署后手动执行一次。
+为本地媒体补齐缺失的 WebP 变体并修复媒体记录。该接口需要管理员 JWT，无请求体和查询参数。
 
-查询参数：
+处理逻辑（扫描 `uploadsDir` 即 `apps/api/uploads/`）：
 
-- `page`
-- `pageSize`
-- `type`
+1. 对磁盘上存在、但 `MediaAsset` 表中无记录的图片原文件（跳过 `--thumb.webp`、`--medium.webp`、`--detail.webp` 变体文件），补建 `MediaAsset` 记录（计数记入 `reconciled`）。
+2. 对变体字段缺失，或字段有值但对应磁盘 WebP 文件已不存在的原图，重新生成缺失的 `thumbnail` / `medium` / `detail` 变体并更新宽高字段。
+
+响应 `data` 示例：
+
+```json
+{
+  "generated": 9,
+  "skipped": 0,
+  "failed": 0,
+  "reconciled": 9,
+  "total": 9
+}
+```
 
 ### 重命名媒体
 
-`PATCH /api/v1/admin/media/:id`
+`PATCH /api/v1/admin/media/:id/rename`
 
 请求体：
 
@@ -751,7 +839,7 @@
 
 说明：
 
-- 用于修改媒体文件的展示名称，不影响物理文件路径
+- 用于修改媒体文件的展示名称（`fileName`），不影响物理文件路径和 `url`
 
 ### 删除媒体
 
@@ -759,22 +847,28 @@
 
 ## 4. 常见错误
 
-- `401`：未登录或 token 无效
-- `404`：资源不存在
-- `409`：`slug` 冲突，或分类删除时存在关联作品 / 子分类
-- `400`：参数错误或业务状态不允许
+统一错误响应结构：`{ "code": <http_status或业务码>, "message": "<错误说明>", "data": null }`。
+
+- `400`：DTO 字段校验失败（含未知字段触发 `forbidNonWhitelisted`）、非合法 UUID（`ParseUUIDPipe`）、非 `http(s)` 链接、图片内容损坏或伪造 MIME、分页查询对象注入参数被防御性处理
+- `401`：未登录、token 无效/过期、用户不存在或 `status !== 'active'`、当前密码错误
+- `404`：资源不存在（Prisma `P2025` 自动映射为 404）；公开接口访问未发布作品/活动也返回 404
+- `409`：`slug` 或邮箱冲突（Prisma `P2002` 映射 409）、删除存在关联作品/子分类的分类、删除已有报名的研学、报名重复（同研学同手机号且非 cancelled）或名额已满
+- `429`：触发 Throttler 限流（全局默认 100 次/分钟；登录 5 次/分、改密/改邮箱 3 次/分、媒体上传 10 次/分等按路由收紧）
 
 ## 5. 安全特性
 
 后端在全局层面内置以下安全机制，所有后台接口默认受其保护：
 
-- **JWT 策略校验用户存在且活跃**：解析 token 后会再次查询数据库，确认用户仍然存在且 `isActive=true`，否则返回 `401`
+- **JWT 策略校验用户存在且活跃**：解析 token 后会再次查询数据库，确认用户仍然存在且 `status === 'active'`，否则返回 `401`（注意：改密后旧 token 不主动吊销）
 - **IDOR 防护**：workshops 子资源 CRUD 校验 `workshopId` 归属，防止越权访问他人资源
-- **报名重复检查**：同一手机号 + 同一研学不可重复报名，重复提交返回 `409`
+- **报名原子扣减与去重**：容量检查用条件 `updateMany` 原子扣减防超卖；同一 `workshopId + phone` 不可重复报名（`cancelled` 状态不计入重复，取消会释放名额），重复提交返回 `409`
 - **P2025 错误自动转 404**：Prisma 的 `P2025`（记录不存在）错误在 gallery / videos / workshops / leads 模块自动转换为 `404 NotFoundException`
 - **Throttler 限流**：全局限流 100 req/min，超过返回 `429 Too Many Requests`
 - **Helmet 安全头**：通过 Helmet 中间件自动设置 `X-Content-Type-Options`、`X-Frame-Options`、`Strict-Transport-Security` 等安全响应头
 - **ValidationPipe forbidNonWhitelisted**：全局 `ValidationPipe` 开启 `forbidNonWhitelisted`，请求体中出现未声明的字段直接返回 `400`
+- **输入净化与协议白名单**：入库文本经 `sanitize-html` 剥离 HTML 标签；视频链接、B 站链接等要求 `http(s)` 协议，防 `javascript:` 注入
+- **JWT_SECRET 防呆**：非 `NODE_ENV=development` 下 `JWT_SECRET` 缺失或使用公开默认值时进程拒绝启动
+- **公开接口可见性硬编码**：公开接口不透传 `includeUnpublished` / `visibleOnly` 等开关，防止匿名枚举草稿与隐藏分类
 
 ## 6. 当前前端重点依赖接口
 
