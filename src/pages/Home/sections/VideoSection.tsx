@@ -84,9 +84,9 @@ const VideoSection = () => {
                     <ResponsiveImage
                       src={getImageSource(video.coverImage, video.coverImageVariants, 'thumbnail')}
                       fallbackSrc={video.coverImage}
-                      srcSet={getImageSrcSet(video.coverImageVariants)}
+                      srcSet={getImageSrcSet(video.coverImageVariants, 'thumbnail')}
                       alt={video.title}
-                      sizes="(min-width: 900px) 33vw, 100vw"
+                      sizes="(min-width: 900px) calc((min(100vw, 1536px) - 96px) / 3), (min-width: 600px) calc((100vw - 64px) / 2), calc(100vw - 48px)"
                       sx={{ height: '100%', objectFit: 'cover' }}
                     />
                     )}

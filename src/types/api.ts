@@ -35,6 +35,7 @@ export interface SiteConfig {
   bioTitle: string;
   bioContent: string;
   bioImage?: string;
+  bioImageVariants?: ImageVariants | null;
   contact: ContactInfo;
   socialLinks: SocialLinks;
   footerText: string;

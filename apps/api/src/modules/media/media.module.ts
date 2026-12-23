@@ -1,13 +1,11 @@
 import { Module } from '@nestjs/common';
 import { MulterModule } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
-import { join } from 'path';
 import { randomUUID } from 'crypto';
 import { existsSync, mkdirSync } from 'fs';
+import { uploadsDir } from '../../common/utils/uploads';
 import { MediaService } from './media.service';
 import { AdminMediaController } from './admin-media.controller';
-
-const uploadsDir = join(__dirname, '..', '..', '..', '..', 'uploads');
 if (!existsSync(uploadsDir)) {
   mkdirSync(uploadsDir, { recursive: true });
 }

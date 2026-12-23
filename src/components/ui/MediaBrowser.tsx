@@ -127,7 +127,7 @@ const MediaBrowser = ({ open, onClose, onSelect }: MediaBrowserProps) => {
                         detail: item.detailUrl,
                       } satisfies ImageVariants, 'thumbnail')}
                       fallbackSrc={item.url}
-                      srcSet={getImageSrcSet({ original: item.url, thumbnail: item.thumbnailUrl, medium: item.mediumUrl, detail: item.detailUrl })}
+                      srcSet={getImageSrcSet({ original: item.url, thumbnail: item.thumbnailUrl, medium: item.mediumUrl, detail: item.detailUrl }, 'thumbnail')}
                       alt={item.fileName}
                       sizes="(min-width: 900px) 220px, 45vw"
                       sx={{ width: '100%', height: '100%', objectFit: 'cover' }}

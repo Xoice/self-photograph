@@ -2,20 +2,48 @@ import type { ImageVariants } from '@/types/api';
 
 export type ImageVariantSize = 'thumbnail' | 'medium' | 'detail' | 'original';
 
+const FALLBACK_ORDER: Record<ImageVariantSize, ImageVariantSize[]> = {
+  thumbnail: ['thumbnail', 'medium', 'detail', 'original'],
+  medium: ['medium', 'thumbnail', 'detail', 'original'],
+  detail: ['detail', 'medium', 'thumbnail', 'original'],
+  original: ['original', 'detail', 'medium', 'thumbnail'],
+};
+
 export function getImageSource(
   original: string,
   variants: ImageVariants | null | undefined,
   preferred: ImageVariantSize,
 ) {
-  return variants?.[preferred] || variants?.original || original;
+  for (const size of FALLBACK_ORDER[preferred]) {
+    const candidate = size === 'original' ? variants?.original : variants?.[size];
+    if (candidate) return candidate;
+  }
+  return original;
 }
 
-export function getImageSrcSet(variants: ImageVariants | null | undefined) {
+/**
+ * 按目标档位裁剪 srcSet，避免小卡片拿到 1200w/2400w 候选后浏览器按 sizes 直接下载大图。
+ * thumbnail 档位仅给 400w（缺 thumbnail 时不输出 srcSet，用 src 回退）；medium 最多到 1200w；detail 全量。
+ */
+export function getImageSrcSet(
+  variants: ImageVariants | null | undefined,
+  preferred: ImageVariantSize = 'detail',
+) {
   if (!variants) return undefined;
 
-  return [
-    variants.thumbnail ? { url: variants.thumbnail, width: 400 } : null,
-    variants.medium ? { url: variants.medium, width: 1200 } : null,
-    variants.detail ? { url: variants.detail, width: 2400 } : null,
-  ].filter((item): item is { url: string; width: number } => item !== null);
+  const candidates: { url: string | null | undefined; width: number }[] = [];
+  if (preferred === 'thumbnail') {
+    if (variants.thumbnail) candidates.push({ url: variants.thumbnail, width: 400 });
+  } else if (preferred === 'medium') {
+    if (variants.thumbnail) candidates.push({ url: variants.thumbnail, width: 400 });
+    if (variants.medium) candidates.push({ url: variants.medium, width: 1200 });
+  } else {
+    if (variants.thumbnail) candidates.push({ url: variants.thumbnail, width: 400 });
+    if (variants.medium) candidates.push({ url: variants.medium, width: 1200 });
+    if (variants.detail) candidates.push({ url: variants.detail, width: 2400 });
+  }
+
+  return candidates.length
+    ? candidates.map((item) => ({ url: item.url!, width: item.width }))
+    : undefined;
 }

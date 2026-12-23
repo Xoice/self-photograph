@@ -31,8 +31,6 @@ const HeroFallback = () => (
 const HeroSection = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [canvasVisible, setCanvasVisible] = useState(true);
-  const [canvasReady, setCanvasReady] = useState(false);
-  const [loadedHeroImage, setLoadedHeroImage] = useState<string>();
   const reducedMotion = usePrefersReducedMotion();
   const canvasEligible = useState(() => {
     if (typeof window === 'undefined') return false;
@@ -46,23 +44,18 @@ const HeroSection = () => {
     return !lowPowerDevice;
   })[0];
   const { data: config } = useSiteConfig();
-  const { data: galleryData } = useGalleryWorks({ featured: true, pageSize: 1 });
-  const heroWork = galleryData?.items?.[0];
-  const heroImage = heroWork ? getImageSource(heroWork.coverImage, heroWork.coverImageVariants, 'detail') : undefined;
-  const heroImageLoaded = !heroImage || loadedHeroImage === heroImage;
+  const useGalaxy = canvasEligible && !reducedMotion;
+  // 仅降级场景拉取精选封面，且 1200w medium 足够；银河场景不发起作品请求也不渲染背景图
+  const { data: galleryData } = useGalleryWorks(
+    { featured: true, pageSize: 1 },
+    { enabled: !useGalaxy },
+  );
+  const heroWork = !useGalaxy ? galleryData?.items?.[0] : undefined;
+  const heroImage = heroWork ? getImageSource(heroWork.coverImage, heroWork.coverImageVariants, 'medium') : undefined;
 
   const titleParts = config?.heroTitle?.trim().split(/\s+/) ?? [];
   const subtitle = config?.heroSubtitle?.trim() ?? '';
   const hasHeroCopy = titleParts.length > 0 || subtitle.length > 0;
-
-  useEffect(() => {
-    if (reducedMotion || !canvasEligible) {
-      const timer = window.setTimeout(() => setCanvasReady(false), 0);
-      return () => window.clearTimeout(timer);
-    }
-    const timer = window.setTimeout(() => setCanvasReady(true), 800);
-    return () => window.clearTimeout(timer);
-  }, [canvasEligible, reducedMotion]);
 
   // 滚出视口后暂停 R3F 渲染循环，省 CPU
   useEffect(() => {
@@ -171,30 +164,35 @@ const HeroSection = () => {
       id="hero"
       sx={{ height: '100vh', '@supports (height: 100dvh)': { height: '100dvh' }, width: '100%', position: 'relative', overflow: 'hidden', scrollMarginTop: '100px' }}
     >
-      {/* 真实代表作背景图 */}
-      {heroImage && (
+      {/* 降级背景与银河共用同一层叠顺序：fallback 始终垫底，Canvas 不透明背景绘制后自然覆盖 */}
+      <Box sx={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', zIndex: 0 }}>
+        <HeroFallback />
+        {!useGalaxy && heroImage && (
           <ResponsiveImage
             src={heroImage}
             fallbackSrc={heroWork?.coverImage}
             alt=""
-            srcSet={heroWork ? getImageSrcSet(heroWork.coverImageVariants) : undefined}
+            srcSet={getImageSrcSet(heroWork?.coverImageVariants, 'medium')}
             sizes="100vw"
             lazy={false}
             fetchPriority="high"
-            onLoad={() => setLoadedHeroImage(heroImage)}
             aria-hidden="true"
-          sx={{
-            position: 'absolute',
-            inset: 0,
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-            opacity: 0.35,
-            zIndex: 0,
-            willChange: 'transform',
-          }}
-        />
-      )}
+            sx={{
+              position: 'absolute',
+              inset: 0,
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              opacity: 0.35,
+            }}
+          />
+        )}
+        {useGalaxy && (
+          <Suspense fallback={null}>
+            <HeroCanvas visible={canvasVisible} />
+          </Suspense>
+        )}
+      </Box>
       {/* 渐变遮罩 */}
       <Box
         sx={{
@@ -204,13 +202,6 @@ const HeroSection = () => {
           zIndex: 1,
         }}
       />
-      <Box sx={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', zIndex: 0 }}>
-        {canvasEligible && !reducedMotion && canvasReady && heroImageLoaded ? (
-          <Suspense fallback={<HeroFallback />}>
-            <HeroCanvas visible={canvasVisible} />
-          </Suspense>
-        ) : !heroImage ? <HeroFallback /> : null}
-      </Box>
 
       <Stack
         justifyContent="center"

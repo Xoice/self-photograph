@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { sanitizeHtml } from '../../common/utils/sanitize';
+import { imageVariantsFor } from '../../common/utils/image-variants';
 
 @Injectable()
 export class SiteService {
@@ -11,6 +12,12 @@ export class SiteService {
     if (!config) {
       throw new NotFoundException('站点配置不存在');
     }
+    const bioMedia = config.bioImage
+      ? await this.prisma.mediaAsset.findFirst({
+          where: { url: config.bioImage },
+          select: { url: true, thumbnailUrl: true, mediumUrl: true, detailUrl: true },
+        })
+      : null;
     return {
       brandName: config.brandName,
       heroTitle: config.heroTitle,
@@ -18,6 +25,11 @@ export class SiteService {
       bioTitle: config.bioTitle,
       bioContent: config.bioContent,
       bioImage: config.bioImage,
+      bioImageVariants: imageVariantsFor(config.bioImage, new Map(bioMedia ? [[bioMedia.url, {
+        thumbnail: bioMedia.thumbnailUrl,
+        medium: bioMedia.mediumUrl,
+        detail: bioMedia.detailUrl,
+      }]] : [])),
       contact: {
         phone: config.contactPhone,
         email: config.contactEmail,

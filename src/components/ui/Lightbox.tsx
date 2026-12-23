@@ -2,7 +2,7 @@ import { useEffect, useCallback, useState } from 'react';
 import { Dialog, IconButton, Box, Typography, CircularProgress } from '@mui/material';
 import { Close, ChevronLeft, ChevronRight } from '@mui/icons-material';
 import type { ImageVariants } from '@/types/api';
-import { getImageSource } from '@/utils/imageVariants';
+import { getImageSource, getImageSrcSet } from '@/utils/imageVariants';
 import ResponsiveImage from './ResponsiveImage';
 
 interface LightboxProps {
@@ -33,7 +33,7 @@ export default function Lightbox({ open, images, imageVariants, currentIndex, on
     const preload = (index: number) => {
       if (!images[index]) return;
       const image = new window.Image();
-      image.src = getImageSource(images[index], imageVariants?.[index], 'original');
+      image.src = getImageSource(images[index], imageVariants?.[index], 'detail');
     };
     preload(currentIndex);
     preload(currentIndex + 1);
@@ -109,8 +109,10 @@ export default function Lightbox({ open, images, imageVariants, currentIndex, on
       >
         {imageLoading && <CircularProgress aria-label="图片加载中" sx={{ position: 'absolute', color: 'primary.main' }} />}
         <ResponsiveImage
-          src={getImageSource(images[currentIndex], imageVariants?.[currentIndex], 'original')}
-          fallbackSrc={images[currentIndex]}
+          src={getImageSource(images[currentIndex], imageVariants?.[currentIndex], 'detail')}
+          fallbackSrc={getImageSource(images[currentIndex], imageVariants?.[currentIndex], 'medium') || images[currentIndex]}
+          srcSet={getImageSrcSet(imageVariants?.[currentIndex], 'detail')}
+          sizes="95vw"
           alt={alt ? `${alt} ${currentIndex + 1}` : ''}
           lazy={false}
           onLoad={() => setImageLoading(false)}

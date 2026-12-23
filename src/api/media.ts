@@ -62,6 +62,7 @@ export interface GenerateVariantsResult {
   generated: number;
   skipped: number;
   failed: number;
+  reconciled?: number;
   total: number;
 }
 

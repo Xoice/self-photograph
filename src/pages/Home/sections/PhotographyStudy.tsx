@@ -108,9 +108,9 @@ const PhotographyStudy = () => {
                     <ResponsiveImage
                       src={getImageSource(workshop.coverImage, workshop.coverImageVariants, 'thumbnail')}
                       fallbackSrc={workshop.coverImage}
-                      srcSet={getImageSrcSet(workshop.coverImageVariants)}
+                      srcSet={getImageSrcSet(workshop.coverImageVariants, 'thumbnail')}
                       alt={workshop.title}
-                      sizes="(min-width: 900px) 50vw, 100vw"
+                      sizes="(min-width: 900px) calc((min(100vw, 1536px) - 80px) / 2), calc(100vw - 48px)"
                       sx={{ width: '100%', aspectRatio: '16/9', objectFit: 'cover', display: 'block' }}
                     />
                   )}

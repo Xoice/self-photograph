@@ -109,9 +109,9 @@ const WorkshopListPage = () => {
                      <ResponsiveImage
                        src={getImageSource(ws.coverImage, ws.coverImageVariants, 'thumbnail')}
                        fallbackSrc={ws.coverImage}
-                       srcSet={getImageSrcSet(ws.coverImageVariants)}
+                       srcSet={getImageSrcSet(ws.coverImageVariants, 'thumbnail')}
                        alt={ws.title}
-                       sizes="(min-width: 900px) 33vw, 100vw"
+                       sizes="(min-width: 900px) calc((min(100vw, 1200px) - 72px) / 3), (min-width: 600px) calc((100vw - 72px) / 2), calc(100vw - 48px)"
                       sx={{
                         width: '100%',
                         height: '100%',

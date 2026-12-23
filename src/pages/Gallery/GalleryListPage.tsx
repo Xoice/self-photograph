@@ -129,11 +129,11 @@ const GalleryListPage = () => {
                   }}
                 >
                   <ResponsiveImage
-                    src={getImageSource(work.coverImage, work.coverImageVariants, 'medium')}
+                    src={getImageSource(work.coverImage, work.coverImageVariants, 'thumbnail')}
                     fallbackSrc={work.coverImage}
-                    srcSet={getImageSrcSet(work.coverImageVariants)}
+                    srcSet={getImageSrcSet(work.coverImageVariants, 'thumbnail')}
                     alt={work.title}
-                    sizes="(min-width: 1200px) 25vw, (min-width: 900px) 33vw, 100vw"
+                    sizes="(min-width: 1200px) calc((min(100vw, 1536px) - 96px) / 4), (min-width: 900px) calc((100vw - 72px) / 3), (min-width: 600px) calc((100vw - 48px) / 2), calc(100vw - 48px)"
                     sx={{
                       opacity: isFetching ? 0.55 : 1,
                       pointerEvents: isFetching ? 'none' : 'auto',

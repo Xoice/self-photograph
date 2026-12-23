@@ -191,7 +191,7 @@ const MediaPage = () => {
                    <ResponsiveImage
                      src={getImageSource(item.url, { original: item.url, thumbnail: item.thumbnailUrl, medium: item.mediumUrl, detail: item.detailUrl } satisfies ImageVariants, 'thumbnail')}
                      fallbackSrc={item.url}
-                     srcSet={getImageSrcSet({ original: item.url, thumbnail: item.thumbnailUrl, medium: item.mediumUrl, detail: item.detailUrl })}
+                     srcSet={getImageSrcSet({ original: item.url, thumbnail: item.thumbnailUrl, medium: item.mediumUrl, detail: item.detailUrl }, 'thumbnail')}
                      alt={item.fileName}
                      sizes="(min-width: 900px) 220px, 25vw"
                      sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
@@ -295,9 +295,9 @@ const MediaPage = () => {
         </IconButton>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', p: 4 }}>
           {previewItem && <ResponsiveImage
-            src={getImageSource(previewItem.url, { original: previewItem.url, thumbnail: previewItem.thumbnailUrl, medium: previewItem.mediumUrl, detail: previewItem.detailUrl } satisfies ImageVariants, 'original')}
+            src={getImageSource(previewItem.url, { original: previewItem.url, thumbnail: previewItem.thumbnailUrl, medium: previewItem.mediumUrl, detail: previewItem.detailUrl } satisfies ImageVariants, 'detail')}
             fallbackSrc={previewItem.url}
-            srcSet={getImageSrcSet({ original: previewItem.url, thumbnail: previewItem.thumbnailUrl, medium: previewItem.mediumUrl, detail: previewItem.detailUrl })}
+            srcSet={getImageSrcSet({ original: previewItem.url, thumbnail: previewItem.thumbnailUrl, medium: previewItem.mediumUrl, detail: previewItem.detailUrl }, 'detail')}
             alt={previewItem.fileName}
             lazy={false}
             sizes="100vw"

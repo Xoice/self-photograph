@@ -4,6 +4,7 @@ import { gsap, ScrollTrigger } from '@/utils/gsap';
 import { useRef, useEffect } from 'react';
 import { useSiteConfig } from '@/hooks/useSiteConfig';
 import ResponsiveImage from '@/components/ui/ResponsiveImage';
+import { getImageSource, getImageSrcSet } from '@/utils/imageVariants';
 import { prefersReducedMotion } from '@/utils/motion';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { handleNavigation } from '@/utils/navigation';
@@ -44,10 +45,12 @@ const BioSection = () => {
           {bioImage && (
             <Box className="bio-content" sx={{ flex: { xs: '0 0 100%', md: '0 0 40%' }, maxWidth: { xs: '100%', md: '500px' }, position: 'relative' }}>
               <ResponsiveImage
-                src={bioImage}
+                src={getImageSource(bioImage, config?.bioImageVariants, 'medium')}
                 alt={bioTitle}
                 lazy
                 fallbackSrc={bioImage}
+                srcSet={getImageSrcSet(config?.bioImageVariants, 'medium')}
+                sizes="(min-width: 900px) 500px, calc(100vw - 48px)"
                 sx={{
                   width: '100%',
                   height: 'auto',

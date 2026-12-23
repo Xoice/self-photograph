@@ -2,9 +2,9 @@
 import 'dotenv/config';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
-import { join } from 'path';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { uploadsDir } from './common/utils/uploads';
 
 const DEFAULT_JWT_SECRETS = ['dev-secret-key', 'dev-secret-key-change-in-production'];
 
@@ -67,7 +67,7 @@ async function bootstrap() {
     crossOriginEmbedderPolicy: false,
   }));
 
-  app.useStaticAssets(join(__dirname, '..', '..', 'uploads'), {
+  app.useStaticAssets(uploadsDir, {
     prefix: '/uploads',
     maxAge: '7d',
   });

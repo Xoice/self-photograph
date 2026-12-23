@@ -1,12 +1,15 @@
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { dirname, join } from 'path';
-import { existsSync, unlinkSync, openSync, readSync, closeSync } from 'fs';
-import { basename, extname } from 'path';
+import { dirname } from 'path';
+import { existsSync, readdirSync, statSync, unlinkSync, openSync, readSync, closeSync } from 'fs';
+import { basename, extname, join } from 'path';
 import * as sharp from 'sharp';
 import { PrismaService } from '../../prisma/prisma.service';
 import { sanitizeHtml } from '../../common/utils/sanitize';
 import { asString, clampPagination } from '../../common/utils/pagination';
+import { uploadsDir, uploadPathFromUrl } from '../../common/utils/uploads';
+
+const VARIANT_FILE_PATTERN = /--(thumb|medium|detail)\.webp$/i;
 
 const MAGIC_BYTES: Record<string, number[]> = {
   'image/jpeg': [0xFF, 0xD8, 0xFF],
@@ -155,8 +158,8 @@ export class MediaService {
     if (!media) {
       throw new NotFoundException('文件不存在');
     }
-    if (media.url?.startsWith('/uploads/')) {
-      const filePath = join(process.cwd(), media.url);
+    const filePath = uploadPathFromUrl(media.url);
+    if (filePath) {
       try {
         if (existsSync(filePath)) unlinkSync(filePath);
       } catch {
@@ -172,6 +175,35 @@ export class MediaService {
   }
 
   async generateMissingVariants() {
+    // 历史数据可能出现磁盘有原图但 media_assets 无记录（或记录 URL 不在库中）的情况，先按磁盘原图补齐记录
+    const knownUrls = new Set(
+      (await this.prisma.mediaAsset.findMany({ select: { url: true } })).map((m) => m.url),
+    );
+    let reconciled = 0;
+    for (const fileName of readdirSync(uploadsDir)) {
+      if (VARIANT_FILE_PATTERN.test(fileName)) continue;
+      if (!['.jpg', '.jpeg', '.png', '.gif', '.webp'].includes(extname(fileName).toLowerCase())) continue;
+      const url = `/uploads/${fileName}`;
+      if (knownUrls.has(url)) continue;
+      const filePath = join(uploadsDir, fileName);
+      const stat = statSync(filePath);
+      if (!stat.isFile()) continue;
+      const fileType = extname(fileName).slice(1).toLowerCase().replace('jpeg', 'jpg');
+      const mimeType = fileType === 'jpg' ? 'image/jpeg' : fileType === 'png' ? 'image/png' : fileType === 'gif' ? 'image/gif' : 'image/webp';
+      await this.prisma.mediaAsset.create({
+        data: {
+          fileName,
+          fileType,
+          mimeType,
+          url,
+          sizeBytes: stat.size,
+          provider: 'local',
+        },
+      });
+      knownUrls.add(url);
+      reconciled++;
+    }
+
     const mediaItems = await this.prisma.mediaAsset.findMany({
       where: { provider: 'local' },
       orderBy: { createdAt: 'asc' },
@@ -181,20 +213,30 @@ export class MediaService {
     let failed = 0;
 
     for (const media of mediaItems) {
-      if (media.thumbnailUrl && media.mediumUrl && media.detailUrl) {
-        skipped++;
-        continue;
-      }
-      const filePath = media.url.startsWith('/uploads/') ? join(process.cwd(), media.url) : '';
+      const filePath = uploadPathFromUrl(media.url);
       if (!filePath || !existsSync(filePath)) {
         skipped++;
         continue;
       }
+      const hasAllFields = Boolean(media.thumbnailUrl && media.mediumUrl && media.detailUrl);
+      const variantUrls = [media.thumbnailUrl, media.mediumUrl, media.detailUrl].filter((u): u is string => Boolean(u));
+      const hasAllFiles = variantUrls.length === 3 && variantUrls.every((u) => {
+        const p = uploadPathFromUrl(u);
+        return Boolean(p && existsSync(p));
+      });
+      if (hasAllFields && hasAllFiles) {
+        skipped++;
+        continue;
+      }
       try {
+        const dimensions = readImageDimensions(filePath);
         const variants = await this.generateVariants(filePath);
         await this.prisma.mediaAsset.update({
           where: { id: media.id },
-          data: variants,
+          data: {
+            ...variants,
+            ...(media.width == null && dimensions ? { width: dimensions.width, height: dimensions.height } : {}),
+          },
         });
         generated++;
       } catch {
@@ -202,7 +244,7 @@ export class MediaService {
       }
     }
 
-    return { generated, skipped, failed, total: mediaItems.length };
+    return { generated, skipped, failed, reconciled, total: mediaItems.length };
   }
 
   private async generateVariants(filePath: string) {
@@ -240,8 +282,8 @@ export class MediaService {
 
   private removeVariantFiles(variants: { thumbnailUrl?: string | null; mediumUrl?: string | null; detailUrl?: string | null }) {
     for (const url of [variants.thumbnailUrl, variants.mediumUrl, variants.detailUrl]) {
-      if (!url?.startsWith('/uploads/')) continue;
-      const filePath = join(process.cwd(), url);
+      const filePath = uploadPathFromUrl(url);
+      if (!filePath) continue;
       try {
         if (existsSync(filePath)) unlinkSync(filePath);
       } catch {

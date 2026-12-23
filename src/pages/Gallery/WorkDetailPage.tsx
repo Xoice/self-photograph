@@ -161,7 +161,7 @@ const WorkDetailPage = () => {
         </Box>
 
         <Box className="work-section" sx={{ mb: 8 }}>
-          <ResponsiveImage src={getImageSource(work.coverImage, work.coverImageVariants, 'detail')} fallbackSrc={work.coverImage} srcSet={getImageSrcSet(work.coverImageVariants)} alt={work.title} sizes="(min-width: 1200px) 1200px, 100vw"
+          <ResponsiveImage src={getImageSource(work.coverImage, work.coverImageVariants, 'medium')} fallbackSrc={work.coverImage} srcSet={getImageSrcSet(work.coverImageVariants, 'medium')} alt={work.title} sizes="(min-width: 1248px) 1104px, calc(100vw - 48px)"
            tabIndex={0}
            role="button"
           onClick={() => { setLightboxIndex(0); setLightboxOpen(true); }}
@@ -198,11 +198,11 @@ const WorkDetailPage = () => {
                 <ResponsiveImage
                   key={idx}
 
-                   src={getImageSource(img, work.imageVariants?.[idx + 1], 'detail')}
+                   src={getImageSource(img, work.imageVariants?.[idx + 1], 'medium')}
                    fallbackSrc={img}
-                   srcSet={getImageSrcSet(work.imageVariants?.[idx + 1])}
+                   srcSet={getImageSrcSet(work.imageVariants?.[idx + 1], 'medium')}
                   alt={`${work.title} - ${idx + 2}`}
-                   sizes="(min-width: 1200px) 1200px, 100vw"
+                   sizes="(min-width: 1248px) 1104px, calc(100vw - 48px)"
                    tabIndex={0}
                    role="button"
                   onClick={() => { setLightboxIndex(idx + 1); setLightboxOpen(true); }}
