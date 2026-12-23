@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Box, Typography, Container, Button, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, IconButton, Chip, CircularProgress, Alert, Pagination, Stack } from '@mui/material';
-import { Add, Edit, Delete } from '@mui/icons-material';
+import { Box, Typography, Container, Button, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, IconButton, Chip, CircularProgress, Alert, Pagination, Stack, TextField, MenuItem, FormControl, InputLabel, Select, InputAdornment } from '@mui/material';
+import { Add, Edit, Delete, Clear } from '@mui/icons-material';
 import apiClient from '@/api/client';
 import type { WorkshopSummary, WorkshopStatus, PaginatedData } from '@/types/api';
 import { getErrorMessage } from '@/utils/error';
@@ -15,6 +15,12 @@ const statusMap: Record<WorkshopStatus, string> = {
   closed: '已结束',
 };
 
+const actionButtonSx = (color: string) => ({
+  minWidth: { xs: 44, md: 40 },
+  minHeight: { xs: 44, md: 40 },
+  color,
+});
+
 const WorkshopsManager = () => {
   const navigate = useNavigate();
   const [workshops, setWorkshops] = useState<WorkshopSummary[]>([]);
@@ -23,15 +29,21 @@ const WorkshopsManager = () => {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [deleteTarget, setDeleteTarget] = useState<WorkshopSummary | null>(null);
+  const [keywordInput, setKeywordInput] = useState('');
+  const [keyword, setKeyword] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
 
   const loadWorkshops = useCallback((pageNumber: number, signal?: AbortSignal) => {
     setLoading(true);
     setError('');
-    apiClient.get<PaginatedData<WorkshopSummary>>('/admin/workshops', { params: { page: pageNumber, pageSize: 20 }, signal })
+    const params: Record<string, string | number> = { page: pageNumber, pageSize: 20 };
+    if (keyword) params.keyword = keyword;
+    if (statusFilter) params.status = statusFilter;
+    apiClient.get<PaginatedData<WorkshopSummary>>('/admin/workshops', { params, signal })
       .then((res) => { if (!signal?.aborted) { setWorkshops(res.items || []); setTotalPages(res.pagination?.totalPages || 1); } })
       .catch((err) => { if (!signal?.aborted) { setWorkshops([]); setError(getErrorMessage(err, '加载失败')); } })
       .finally(() => { if (!signal?.aborted) setLoading(false); });
-  }, []);
+  }, [keyword, statusFilter]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -39,6 +51,34 @@ const WorkshopsManager = () => {
     loadWorkshops(page, controller.signal);
     return () => controller.abort();
   }, [page, loadWorkshops]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const next = keywordInput.trim();
+      if (next !== keyword) {
+        setKeyword(next);
+        setPage(1);
+      }
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [keywordInput, keyword]);
+
+  const handleSearch = () => {
+    const next = keywordInput.trim();
+    setPage(1);
+    if (next === keyword) {
+      loadWorkshops(1);
+    } else {
+      setKeyword(next);
+    }
+  };
+
+  const clearFilters = () => {
+    setKeywordInput('');
+    setKeyword('');
+    setStatusFilter('');
+    setPage(1);
+  };
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
@@ -51,6 +91,19 @@ const WorkshopsManager = () => {
       setError(getErrorMessage(err, '删除失败'));
     }
   };
+
+  const isFiltered = Boolean(keyword || keywordInput.trim() || statusFilter);
+  const emptyState = isFiltered ? (
+    <>
+      <Typography sx={{ color: 'text.secondary' }}>未找到匹配的研学活动</Typography>
+      <Button size="small" variant="outlined" onClick={clearFilters}>清空筛选</Button>
+    </>
+  ) : (
+    <>
+      <Typography sx={{ color: 'text.secondary' }}>暂无研学活动</Typography>
+      <Button size="small" variant="contained" startIcon={<Add />} onClick={() => navigate('/admin/workshops/new')}>新建研学活动</Button>
+    </>
+  );
 
   return (
     <Container maxWidth="lg" sx={{ py: 4 }}>
@@ -69,6 +122,41 @@ const WorkshopsManager = () => {
         >
           新增活动
         </Button>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ sm: 'center' }} sx={{ ml: { sm: 'auto' }, width: { xs: '100%', sm: 'auto' } }}>
+          <TextField
+            label="搜索研学活动"
+            placeholder="搜索标题或摘要…"
+            value={keywordInput}
+            onChange={(event) => setKeywordInput(event.target.value)}
+            onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); handleSearch(); } }}
+            size="small"
+            fullWidth
+            sx={{ minWidth: { sm: 240 } }}
+            InputProps={{
+              endAdornment: keywordInput ? (
+                <InputAdornment position="end">
+                  <IconButton size="small" aria-label="清空搜索" onClick={() => { setKeywordInput(''); setKeyword(''); setPage(1); }}>
+                    <Clear fontSize="small" />
+                  </IconButton>
+                </InputAdornment>
+              ) : null,
+            }}
+          />
+          <FormControl size="small" sx={{ minWidth: { sm: 150 } }} fullWidth={false}>
+            <InputLabel>状态</InputLabel>
+            <Select
+              value={statusFilter}
+              label="状态"
+              onChange={(event) => { setStatusFilter(event.target.value); setPage(1); }}
+            >
+              <MenuItem value="">全部状态</MenuItem>
+              {(Object.keys(statusMap) as WorkshopStatus[]).map((value) => (
+                <MenuItem key={value} value={value}>{statusMap[value]}</MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+          <Button variant="outlined" onClick={handleSearch} sx={{ whiteSpace: 'nowrap', minHeight: 40 }}>搜索</Button>
+        </Stack>
       </Box>
 
       {loading ? (
@@ -78,9 +166,9 @@ const WorkshopsManager = () => {
         <Box sx={{ display: { xs: 'grid', md: 'none' }, gap: 1.5 }}>
           {workshops.map((ws) => <Box key={ws.id} sx={{ p: 2, bgcolor: '#111', border: '1px solid #222', borderRadius: 1 }}>
             <Stack direction="row" justifyContent="space-between" alignItems="flex-start" gap={2}><Box sx={{ minWidth: 0 }}><Typography sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{ws.title}</Typography><Typography variant="body2" sx={{ color: 'text.secondary' }}>{statusMap[ws.status]} · {ws.enrolledCount}/{ws.capacity || '不限'}</Typography></Box><Chip label={ws.isPublished ? '已发布' : '草稿'} size="small" sx={{ color: ws.isPublished ? '#4caf50' : '#888', bgcolor: ws.isPublished ? 'rgba(76,175,80,0.2)' : 'rgba(255,255,255,0.1)' }} /></Stack>
-            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 1.5 }}><Typography variant="body2" sx={{ color: 'primary.main' }}>{ws.priceText || '价格待定'}</Typography><Box><IconButton size="small" onClick={() => navigate(`/admin/workshops/edit/${ws.id}`)} aria-label={`编辑 ${ws.title}`} sx={{ color: 'text.secondary' }}><Edit /></IconButton><IconButton size="small" onClick={() => setDeleteTarget(ws)} aria-label={`删除 ${ws.title}`} sx={{ color: '#f44336' }}><Delete /></IconButton></Box></Stack>
+            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 1.5 }}><Typography variant="body2" sx={{ color: 'primary.main' }}>{ws.priceText || '价格待定'}</Typography><Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}><IconButton size="small" onClick={() => navigate(`/admin/workshops/edit/${ws.id}`)} aria-label={`编辑 ${ws.title}`} sx={actionButtonSx('text.secondary')}><Edit /></IconButton><IconButton size="small" onClick={() => setDeleteTarget(ws)} aria-label={`删除 ${ws.title}`} sx={actionButtonSx('#f44336')}><Delete /></IconButton></Box></Stack>
           </Box>)}
-          {workshops.length === 0 && <Typography sx={{ py: 5, textAlign: 'center', color: 'text.secondary' }}>暂无研学活动</Typography>}
+          {workshops.length === 0 && <Stack spacing={2} alignItems="center" sx={{ py: 5 }}>{emptyState}</Stack>}
         </Box>
         <TableContainer component={Paper} sx={{ display: { xs: 'none', md: 'block' }, bgcolor: '#111', border: '1px solid #222', overflowX: 'auto' }}>
           <Table>
@@ -113,11 +201,20 @@ const WorkshopsManager = () => {
                   <TableCell>{ws.enrolledCount}/{ws.capacity}</TableCell>
                   <TableCell>{ws.priceText}</TableCell>
                   <TableCell>
-                    <IconButton size="small" onClick={() => navigate(`/admin/workshops/edit/${ws.id}`)} sx={{ color: 'text.secondary' }}><Edit /></IconButton>
-                    <IconButton size="small" onClick={() => setDeleteTarget(ws)} sx={{ color: '#f44336' }} aria-label={`删除 ${ws.title}`}><Delete /></IconButton>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <IconButton size="small" onClick={() => navigate(`/admin/workshops/edit/${ws.id}`)} aria-label={`编辑 ${ws.title}`} sx={actionButtonSx('text.secondary')}><Edit /></IconButton>
+                      <IconButton size="small" onClick={() => setDeleteTarget(ws)} aria-label={`删除 ${ws.title}`} sx={actionButtonSx('#f44336')}><Delete /></IconButton>
+                    </Box>
                   </TableCell>
                 </TableRow>
               ))}
+              {workshops.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={6} sx={{ py: 5, textAlign: 'center', color: 'text.secondary' }}>
+                    <Stack spacing={2} alignItems="center">{emptyState}</Stack>
+                  </TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
         </TableContainer>

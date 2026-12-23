@@ -56,6 +56,7 @@ export class GalleryService {
     if (data.parentId) {
       const parent = await this.prisma.galleryCategory.findUnique({ where: { id: data.parentId } });
       if (!parent) throw new NotFoundException('父分类不存在');
+      if (parent.parentId !== null) throw new ConflictException('最多支持两级分类');
     }
     const { parentId, ...rest } = data;
     return this.prisma.galleryCategory.create({
@@ -84,6 +85,8 @@ export class GalleryService {
         if (!parent) throw new NotFoundException('父分类不存在');
         if (parent.parentId === id) throw new ConflictException('不能创建循环引用');
         if (parent.parentId !== null) throw new ConflictException('不能将分类设为子分类的子分类');
+        const childCount = await this.prisma.galleryCategory.count({ where: { parentId: id } });
+        if (childCount > 0) throw new ConflictException('该分类下已有子分类，不能再设为子分类（最多支持两级分类）');
       }
     }
     const { parentId, ...rest } = data;

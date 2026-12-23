@@ -26,16 +26,18 @@ const PhotographyStudy = () => {
   const workshops = data?.items ?? [];
 
   useGSAP(() => {
-    if (!data?.items?.length || prefersReducedMotion()) return;
-    gsap.fromTo('.photography-study-card',
-      { y: 50, opacity: 0 },
-      { y: 0, opacity: 1, duration: 0.8, stagger: 0.15, ease: 'power3.out',
-        scrollTrigger: { trigger: sectionRef.current, start: 'top 90%' } },
-    );
+    if (prefersReducedMotion()) return;
+    if (data?.items?.length) {
+      gsap.fromTo('.photography-study-card',
+        { y: 28, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.8, stagger: 0.12, ease: 'power2.out',
+          scrollTrigger: { trigger: sectionRef.current, start: 'top 88%' } },
+      );
+    }
     gsap.fromTo('.section-title',
-      { y: 30, opacity: 0 },
-      { y: 0, opacity: 1, duration: 1, ease: 'power3.out',
-        scrollTrigger: { trigger: sectionRef.current, start: 'top 90%' } },
+      { opacity: 0, letterSpacing: '0.12em' },
+      { opacity: 1, letterSpacing: '0em', duration: 1.1, ease: 'power2.out',
+        scrollTrigger: { trigger: sectionRef.current, start: 'top 88%' } },
     );
   }, { scope: sectionRef, dependencies: [data] });
 
@@ -62,8 +64,12 @@ const PhotographyStudy = () => {
     <Box component="section" ref={sectionRef} id="photographystudy" sx={{ minHeight: '100vh', '@supports (height: 100dvh)': { minHeight: '100dvh' }, py: { xs: 9, md: 15 }, bgcolor: '#0a0a0a', scrollMarginTop: '100px' }}>
       <Container maxWidth="xl">
         <Box className="section-title" sx={{ mb: { xs: 6, md: 10 } }}>
-          <Typography variant="h2" sx={{ fontSize: { xs: '2.5rem', md: '4rem' }, fontWeight: 300, mb: 3, overflowWrap: { xs: 'anywhere', md: 'normal' } }}>
-            摄影研学 PHOTOGRAPHYSTUDY
+          <Typography variant="h2" component="h2" sx={{ fontWeight: 600, mb: 3, textTransform: 'none', display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'flex-start', sm: 'baseline' }, flexWrap: 'wrap', columnGap: '0.4em', rowGap: 1, wordBreak: 'normal', overflowWrap: 'normal' }}>
+            <Box component="span" sx={{ fontSize: { xs: '2.5rem', md: '4rem' } }}>摄影研学</Box>
+            <Box component="span" className="workshop-en-title" sx={{ fontFamily: "'Space Grotesk', -apple-system, sans-serif", fontSize: { xs: '1.6rem', sm: '2rem', md: '4rem' }, display: 'inline-flex', flexWrap: 'wrap', columnGap: '0.26em', rowGap: 0, maxWidth: '100%', letterSpacing: '0.02em' }}>
+              <Box component="span" sx={{ whiteSpace: 'nowrap' }}>PHOTOGRAPHY</Box>
+              <Box component="span" sx={{ whiteSpace: 'nowrap' }}>STUDY</Box>
+            </Box>
           </Typography>
           <Typography variant="body1" sx={{ fontSize: '1.2rem', color: 'text.secondary', maxWidth: '600px' }}>
             跟随Xoice探索摄影的无限可能
@@ -85,9 +91,6 @@ const PhotographyStudy = () => {
                <Card
                  className="photography-study-card interactable"
                  onClick={() => handleCardClick(workshop.slug)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleCardClick(workshop.slug); } }}
                   sx={{
                     bgcolor: '#111',
                     border: workshop.isFeatured ? '2px solid' : '1px solid rgba(255,255,255,0.05)',

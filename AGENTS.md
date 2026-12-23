@@ -61,6 +61,8 @@ npm run prisma:seed  # 非 production 默认 admin@xoice.com / admin123；produc
 - **上传组件链路固定**：`ImageUploader` -> `ImageCropper` -> `MediaBrowser`，不要另建上传链路。
 - **类型统一在 `src/types/api.ts`**：后端返回字段变更（如 `bioImageVariants`）必须同步这里。
 - **Mock 模式**：`VITE_USE_MOCK=true` 时 `client.ts` 通过动态 `import('@/mocks')` 挂载 AxiosAdapter，不进生产 bundle。
+- **字体加载**：Google Fonts 样式表由 `App.tsx` useEffect 动态注入（不要在 `index.html` 恢复阻塞式 `<link rel="stylesheet">`，也不要写内联 `onload`——会被 CSP `script-src 'self'` 拦截）。
+- **SEO meta 唯一来源**：`og:*`/`description`/`twitter:*` 统一由 `SEOHead`（react-helmet-async）注入，`index.html` 不重复声明静态 og/description 标签（避免客户端渲染后 meta 重复）。
 - **主题色**：暖琥珀 `#E0A458`（`src/theme/index.ts`），不要回退到荧光绿 `#CCFF00` 或 `#b3e600`。
 - **旧兼容入口**：`src/pages/KenyaExpedition.tsx` 文件保留不删，但路由 `/photographystudy/kenya-expedition` 在 `App.tsx` 中已改为 `<Navigate to="/workshops/kenya-wildlife-expedition" replace>`。
 - **弹层滚动锁**：所有 MUI Dialog/Drawer 打开时背景 Lenis 由 `src/components/ModalScrollLockBridge.tsx` 自动 `stop()/start()`（且 Lenis `prevent` 放行弹窗内部滚动），新增弹窗无需再手动 stop Lenis。

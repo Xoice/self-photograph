@@ -107,7 +107,8 @@ const ImageUploader = ({ value, onChange, label = '上传图片', aspectRatio = 
       }
     }
 
-    if (enableCrop) {
+    // GIF 动图走 Canvas 裁剪/压缩会丢帧，自动跳过裁剪直接走上传（重命名确认）
+    if (enableCrop && file.type !== 'image/gif' && !/\.gif$/i.test(file.name)) {
       setCropCustomName(file.name);
       setCropFile(file);
     } else {

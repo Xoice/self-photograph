@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { Box, Typography, Container, Card, CardContent, Grid, Chip, Button } from '@mui/material';
-import { PlayArrow, OpenInNew } from '@mui/icons-material';
+import { PlayArrow, PlayCircleOutline, OndemandVideoOutlined, OpenInNew } from '@mui/icons-material';
 import { useRef, useEffect } from 'react';
 import { useGSAP } from '@gsap/react';
 import { gsap, ScrollTrigger } from '@/utils/gsap';
@@ -8,45 +9,146 @@ import ResponsiveImage from '@/components/ui/ResponsiveImage';
 import { useVideos } from '@/hooks/useVideos';
 import { useSiteConfig } from '@/hooks/useSiteConfig';
 import { safeExternalUrl } from '@/utils/safeExternalUrl';
-import { getImageSource, getImageSrcSet } from '@/utils/imageVariants';
+import { getImageSource, getImageSrcSet, isPlaceholderImage } from '@/utils/imageVariants';
 import { prefersReducedMotion } from '@/utils/motion';
 import SectionSkeleton from '@/components/ui/SectionSkeleton';
+
+const getPlatformLabel = (platform?: string) => {
+  const trimmed = (platform || '').trim();
+  if (!trimmed) return '观看视频';
+  const normalized = trimmed.toLowerCase();
+  if (normalized === 'bilibili' || normalized === 'b站') return '在B站观看';
+  return `在 ${trimmed} 观看`;
+};
+
+const VideoCover = ({ video }: { video: { title: string; coverImage: string; coverImageVariants?: { thumbnail: string | null; medium: string | null; detail: string | null; original: string } | null } }) => {
+  const [coverFailed, setCoverFailed] = useState(false);
+  const showPlaceholder = isPlaceholderImage(video.coverImage) || coverFailed;
+
+  return (
+    <Box
+      sx={{
+        position: 'relative',
+        aspectRatio: '16/9',
+        overflow: 'hidden',
+        bgcolor: '#141414',
+        background: showPlaceholder
+          ? 'radial-gradient(circle at 30% 25%, rgba(224,164,88,0.16), transparent 55%), linear-gradient(135deg, #1d1d22 0%, #101014 100%)'
+          : undefined,
+      }}
+    >
+      {showPlaceholder ? (
+        <Box
+          sx={{
+            position: 'absolute',
+            inset: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 1.5,
+            px: 3,
+          }}
+        >
+          <PlayCircleOutline sx={{ fontSize: 64, color: 'primary.main', opacity: 0.85 }} />
+          <Typography
+            variant="body2"
+            sx={{
+              color: 'rgba(234,234,234,0.65)',
+              fontWeight: 500,
+              letterSpacing: '0.04em',
+              textAlign: 'center',
+              maxWidth: '100%',
+              display: '-webkit-box',
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: 'vertical',
+              overflow: 'hidden',
+            }}
+          >
+            {video.title}
+          </Typography>
+        </Box>
+      ) : (
+        <ResponsiveImage
+          src={getImageSource(video.coverImage, video.coverImageVariants, 'thumbnail')}
+          fallbackSrc={video.coverImage}
+          srcSet={getImageSrcSet(video.coverImageVariants, 'thumbnail')}
+          alt={video.title}
+          sizes="(min-width: 900px) calc((min(100vw, 1536px) - 96px) / 3), (min-width: 600px) calc((100vw - 64px) / 2), calc(100vw - 48px)"
+          onError={() => setCoverFailed(true)}
+          sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
+        />
+      )}
+      <Box
+        sx={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          bgcolor: 'rgba(0,0,0,0.4)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          opacity: 0,
+          transition: 'opacity 0.3s ease',
+          pointerEvents: 'none',
+          '.video-card:hover &': { opacity: 1 },
+        }}
+      >
+        <PlayArrow sx={{ fontSize: 64, color: 'white' }} />
+      </Box>
+    </Box>
+  );
+};
 
 const VideoSection = () => {
   const sectionRef = useRef<HTMLDivElement>(null);
   const { data, isLoading } = useVideos({ pageSize: 6, publishedOnly: true });
   const { data: config } = useSiteConfig();
   const videos = data?.items ?? [];
+  const isEmpty = !isLoading && videos.length === 0;
 
   useGSAP(() => {
-    if (!data?.items?.length || prefersReducedMotion()) return;
-    gsap.fromTo('.video-card',
-      { y: 50, opacity: 0 },
-      {
-        y: 0, opacity: 1, duration: 0.8, stagger: 0.15, ease: 'power3.out',
-        scrollTrigger: { trigger: sectionRef.current, start: 'top 90%' },
-      },
-    );
+    if (prefersReducedMotion()) return;
+    if (videos.length > 0) {
+      gsap.fromTo('.video-card',
+        { y: 24, scale: 0.96, opacity: 0 },
+        {
+          y: 0, scale: 1, opacity: 1, duration: 0.85, stagger: 0.12, ease: 'power3.out',
+          scrollTrigger: { trigger: sectionRef.current, start: 'top 88%' },
+        },
+      );
+    }
     gsap.fromTo('.section-title',
-      { y: 30, opacity: 0 },
+      { opacity: 0, x: -16 },
       {
-        y: 0, opacity: 1, duration: 1, ease: 'power3.out',
-        scrollTrigger: { trigger: sectionRef.current, start: 'top 90%' },
+        opacity: 1, x: 0, duration: 0.85, ease: 'power2.out',
+        scrollTrigger: { trigger: sectionRef.current, start: 'top 88%' },
       },
     );
-
   }, { scope: sectionRef, dependencies: [data] });
 
-  // 异步数据加载后刷新 ScrollTrigger 位置
   useEffect(() => {
     ScrollTrigger.refresh();
   }, [data]);
 
   return (
-    <Box component="section" ref={sectionRef} id="video" sx={{ minHeight: '100vh', '@supports (height: 100dvh)': { minHeight: '100dvh' }, py: { xs: 9, md: 15 }, bgcolor: '#080808', scrollMarginTop: '100px' }}>
+    <Box
+      component="section"
+      ref={sectionRef}
+      id="video"
+      sx={{
+        minHeight: isEmpty ? 'auto' : '100vh',
+        ...(isEmpty ? {} : { '@supports (height: 100dvh)': { minHeight: '100dvh' } }),
+        py: isEmpty ? { xs: 8, md: 10 } : { xs: 9, md: 15 },
+        bgcolor: '#080808',
+        scrollMarginTop: '100px',
+      }}
+    >
       <Container maxWidth="xl">
-        <Box className="section-title" sx={{ mb: { xs: 6, md: 10 } }}>
-          <Typography variant="h2" sx={{ fontSize: { xs: '2.5rem', md: '4rem' }, fontWeight: 300, mb: 3 }}>
+        <Box className="section-title" sx={{ mb: isEmpty ? { xs: 4, md: 5 } : { xs: 6, md: 10 } }}>
+          <Typography variant="h2" sx={{ fontSize: { xs: '2.5rem', md: '4rem' }, fontWeight: 600, mb: 3 }}>
             影视作品 VIDEO
           </Typography>
           <Typography variant="body1" sx={{ fontSize: '1.2rem', color: 'text.secondary', maxWidth: '600px' }}>
@@ -54,6 +156,41 @@ const VideoSection = () => {
           </Typography>
         </Box>
 
+        {isEmpty ? (
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 3,
+              flexWrap: 'wrap',
+              justifyContent: 'center',
+              textAlign: 'center',
+              py: { xs: 4, md: 5 },
+              px: 3,
+              border: '1px dashed rgba(224,164,88,0.25)',
+              borderRadius: 2,
+              bgcolor: 'rgba(255,255,255,0.02)',
+            }}
+          >
+            <OndemandVideoOutlined sx={{ fontSize: 44, color: 'primary.main' }} />
+            <Box>
+              <Typography variant="h5" sx={{ fontWeight: 600, fontSize: '1.3rem', mb: 0.5 }}>视频内容筹备中</Typography>
+              <Typography variant="body2" sx={{ color: 'text.secondary' }}>摄影教学与幕后记录正在制作，敬请期待。</Typography>
+            </Box>
+            {safeExternalUrl(config?.socialLinks?.bilibili) && (
+              <Button
+                variant="outlined"
+                href={safeExternalUrl(config?.socialLinks?.bilibili) ?? ''}
+                target="_blank"
+                rel="noopener noreferrer"
+                sx={{ borderRadius: '50px', textTransform: 'none' }}
+              >
+                访问我的B站空间
+              </Button>
+            )}
+          </Box>
+        ) : (
+        <>
         <Grid container spacing={4}>
           {isLoading ? (
             <SectionSkeleton
@@ -69,72 +206,48 @@ const VideoSection = () => {
                <Card
                  className="video-card"
                  onClick={() => window.open(video.videoUrl, '_blank', 'noopener,noreferrer')}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); window.open(video.videoUrl, '_blank', 'noopener,noreferrer'); } }}
                   sx={{
                     bgcolor: '#111',
                     border: '1px solid rgba(255,255,255,0.05)',
                     cursor: 'pointer',
+                    height: '100%',
+                    display: 'flex',
+                    flexDirection: 'column',
                     ...cardHoverSx,
                   }}
                 >
-                  <Box sx={{ position: 'relative', aspectRatio: '16/9' }}>
-                    {video.coverImage && (
-                    <ResponsiveImage
-                      src={getImageSource(video.coverImage, video.coverImageVariants, 'thumbnail')}
-                      fallbackSrc={video.coverImage}
-                      srcSet={getImageSrcSet(video.coverImageVariants, 'thumbnail')}
-                      alt={video.title}
-                      sizes="(min-width: 900px) calc((min(100vw, 1536px) - 96px) / 3), (min-width: 600px) calc((100vw - 64px) / 2), calc(100vw - 48px)"
-                      sx={{ height: '100%', objectFit: 'cover' }}
-                    />
+                  <Box sx={{ position: 'relative' }}>
+                    <VideoCover video={video} />
+                    {video.category && (
+                      <Chip
+                        label={video.category}
+                        size="small"
+                        sx={{
+                          position: 'absolute',
+                          top: 8,
+                          left: 8,
+                          bgcolor: video.category === '教学视频' ? 'rgba(255,87,34,0.9)' : 'rgba(76,175,80,0.9)',
+                          color: 'white',
+                          fontSize: '0.75rem',
+                        }}
+                      />
                     )}
-                    <Box
-                      sx={{
-                        position: 'absolute',
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        bgcolor: 'rgba(0,0,0,0.4)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        opacity: 0,
-                        transition: 'opacity 0.3s ease',
-                        pointerEvents: 'none',
-                        '.video-card:hover &': { opacity: 1 },
-                      }}
-                    >
-                      <PlayArrow sx={{ fontSize: 64, color: 'white' }} />
-                    </Box>
-                    <Chip
-                      label={video.durationText}
-                      size="small"
-                      sx={{
-                        position: 'absolute',
-                        bottom: 8,
-                        right: 8,
-                        bgcolor: 'rgba(0,0,0,0.8)',
-                        color: 'white',
-                        fontSize: '0.75rem',
-                      }}
-                    />
-                    <Chip
-                      label={video.category}
-                      size="small"
-                      sx={{
-                        position: 'absolute',
-                        top: 8,
-                        left: 8,
-                        bgcolor: video.category === '教学视频' ? 'rgba(255,87,34,0.9)' : 'rgba(76,175,80,0.9)',
-                        color: 'white',
-                        fontSize: '0.75rem',
-                      }}
-                    />
+                    {video.durationText && (
+                      <Chip
+                        label={video.durationText}
+                        size="small"
+                        sx={{
+                          position: 'absolute',
+                          bottom: 8,
+                          right: 8,
+                          bgcolor: 'rgba(0,0,0,0.8)',
+                          color: 'white',
+                          fontSize: '0.75rem',
+                        }}
+                      />
+                    )}
                   </Box>
-                  <CardContent sx={{ p: 3 }}>
+                  <CardContent sx={{ p: 3, pt: 2, flexGrow: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
                     <Typography variant="h6" sx={{ fontSize: '1.1rem', mb: 1, fontWeight: 500 }}>
                       {video.title}
                     </Typography>
@@ -152,10 +265,11 @@ const VideoSection = () => {
                         color: 'primary.main',
                         textTransform: 'none',
                         px: 0,
+                        mt: 'auto',
                         '&:hover': { bgcolor: 'transparent' },
                       }}
                     >
-                      在B站观看
+                      {getPlatformLabel(video.platform)}
                     </Button>
                   </CardContent>
                 </Card>
@@ -165,7 +279,7 @@ const VideoSection = () => {
         </Grid>
 
         {safeExternalUrl(config?.socialLinks?.bilibili) && (
-        <Box sx={{ mt: 10, textAlign: 'center' }}>
+          <Box sx={{ mt: 10, textAlign: 'center' }}>
           <Button
             variant="outlined"
             href={safeExternalUrl(config?.socialLinks?.bilibili) ?? ''}
@@ -186,8 +300,10 @@ const VideoSection = () => {
             }}
           >
             访问我的B站空间
-          </Button>
-        </Box>
+            </Button>
+            </Box>
+        )}
+        </>
         )}
       </Container>
     </Box>

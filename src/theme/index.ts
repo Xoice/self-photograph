@@ -12,22 +12,22 @@ const xoiceTheme = createTheme({
     },
     text: {
       primary: '#EAEAEA',
-      secondary: '#666666',
+      secondary: '#9E9E9E',
     },
   },
   typography: {
-    fontFamily: "'Space Grotesk', 'Noto Sans SC', sans-serif",
+    fontFamily: "'Space Grotesk', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif",
     h1: {
       fontWeight: 900,
       textTransform: 'uppercase',
       letterSpacing: '-0.04em',
     },
     h2: {
-      fontWeight: 700,
+      fontWeight: 600,
       textTransform: 'uppercase',
     },
     button: {
-      fontFamily: "'Space Grotesk', monospace",
+      fontFamily: "'Space Grotesk', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', monospace",
     },
   },
   transitions: {
@@ -42,10 +42,15 @@ const xoiceTheme = createTheme({
     MuiCssBaseline: {
       styleOverrides: {
         body: {
-          '@media (min-width: 900px)': {
+          '@media (hover: hover) and (pointer: fine)': {
             cursor: 'none',
           },
           overflowX: 'hidden',
+        },
+        '@media (hover: hover) and (pointer: fine)': {
+          'body a, body button, body [role="button"], body .MuiButtonBase-root, body .MuiChip-root': {
+            cursor: 'none',
+          },
         },
         '*:focus-visible': {
           outline: '2px solid #E0A458',
@@ -60,12 +65,46 @@ const xoiceTheme = createTheme({
         },
       },
     },
+    MuiButtonBase: {
+      styleOverrides: {
+        root: {
+          '&.Mui-focusVisible, &:focus-visible': {
+            outline: '2px solid #E0A458',
+            outlineOffset: '2px',
+          },
+        },
+      },
+    },
+    MuiIconButton: {
+      styleOverrides: {
+        root: {
+          '&.Mui-focusVisible, &:focus-visible': {
+            outline: '2px solid #E0A458',
+            outlineOffset: '2px',
+          },
+        },
+      },
+    },
+    MuiChip: {
+      styleOverrides: {
+        root: {
+          '&.Mui-focusVisible, &:focus-visible': {
+            outline: '2px solid #E0A458',
+            outlineOffset: '2px',
+          },
+        },
+      },
+    },
     MuiButton: {
       defaultProps: {
         disableElevation: true,
       },
       styleOverrides: {
         root: {
+          '&.Mui-focusVisible, &:focus-visible': {
+            outline: '2px solid #E0A458',
+            outlineOffset: '2px',
+          },
           borderRadius: 0,
           textTransform: 'uppercase',
           padding: '0.75rem 1.75rem',

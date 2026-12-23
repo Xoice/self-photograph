@@ -54,6 +54,8 @@ export async function compressImage(
 ): Promise<File> {
   if (file.size <= maxSize) return file;
   if (!file.type.startsWith('image/')) return file;
+  // Canvas 重绘会把 GIF 压成静态 JPEG，GIF 不做 Canvas 压缩以保留动图
+  if (file.type === 'image/gif' || /\.gif$/i.test(file.name)) return file;
 
   const img = await loadImage(file);
   const outWidth = img.naturalWidth;

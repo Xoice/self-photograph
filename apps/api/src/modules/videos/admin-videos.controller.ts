@@ -9,10 +9,17 @@ export class AdminVideosController {
   constructor(private videosService: VideosService) {}
 
   @Get()
-  async getVideos(@Query('page') page?: string, @Query('pageSize') pageSize?: string) {
+  async getVideos(
+    @Query('page') page?: string,
+    @Query('pageSize') pageSize?: string,
+    @Query('keyword') keyword?: string,
+    @Query('category') category?: string,
+  ) {
     return this.videosService.getVideos({
       page: page ? parseInt(page) : 1,
       pageSize: pageSize ? parseInt(pageSize) : 100,
+      keyword: typeof keyword === 'string' && keyword.trim() ? keyword.trim() : undefined,
+      category: typeof category === 'string' && category.trim() ? category.trim() : undefined,
       publishedOnly: false,
     });
   }

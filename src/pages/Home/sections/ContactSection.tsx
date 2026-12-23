@@ -64,17 +64,17 @@ const ContactSection = () => {
   useGSAP(() => {
     if (prefersReducedMotion()) return;
     gsap.fromTo('.contact-item',
-      { y: 50, opacity: 0 },
+      { y: 20, opacity: 0 },
       {
-        y: 0, opacity: 1, duration: 0.8, stagger: 0.15, ease: 'power3.out',
-        scrollTrigger: { trigger: sectionRef.current, start: 'top 90%' },
+        y: 0, opacity: 1, duration: 0.7, stagger: 0.14, ease: 'power2.out',
+        scrollTrigger: { trigger: sectionRef.current, start: 'top 88%' },
       },
     );
     gsap.fromTo('.section-title',
-      { y: 30, opacity: 0 },
+      { opacity: 0 },
       {
-        y: 0, opacity: 1, duration: 1, ease: 'power3.out',
-        scrollTrigger: { trigger: sectionRef.current, start: 'top 90%' },
+        opacity: 1, duration: 0.7, ease: 'power2.out',
+        scrollTrigger: { trigger: sectionRef.current, start: 'top 88%' },
       },
     );
   }, { scope: sectionRef });
@@ -95,7 +95,7 @@ const ContactSection = () => {
     <Box component="section" ref={sectionRef} id="connect" sx={{ minHeight: '100vh', '@supports (height: 100dvh)': { minHeight: '100dvh' }, py: { xs: 9, md: 15 }, bgcolor: '#080808', scrollMarginTop: '100px' }}>
       <Container maxWidth="xl">
         <Box className="section-title" sx={{ mb: { xs: 6, md: 10 } }}>
-          <Typography variant="h2" sx={{ fontSize: { xs: '2.5rem', md: '4rem' }, fontWeight: 300, mb: 3 }}>
+          <Typography variant="h2" sx={{ fontSize: { xs: '2.5rem', md: '4rem' }, fontWeight: 600, mb: 3, textTransform: 'uppercase' }}>
             联系Xoice CONTACT
           </Typography>
           <Typography variant="body1" sx={{ fontSize: '1.2rem', color: 'text.secondary', maxWidth: '600px' }}>
@@ -141,7 +141,7 @@ const ContactSection = () => {
                                 sx={{
                                   minWidth: { xs: 44, md: 30 },
                                   minHeight: { xs: 44, md: 30 },
-                                  color: copiedField === item.field ? 'primary.main' : 'rgba(255,255,255,0.3)',
+                                  color: copiedField === item.field ? 'primary.main' : 'rgba(255,255,255,0.65)',
                                   '&:hover': { color: 'primary.main', bgcolor: 'rgba(224, 164, 88, 0.1)' }
                                 }}
                               >

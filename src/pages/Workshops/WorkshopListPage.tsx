@@ -8,7 +8,7 @@ import { useWorkshops } from '@/hooks/useWorkshops';
 import SEOHead from '@/components/ui/SEOHead';
 import type { WorkshopStatus } from '@/types/api';
 import ResponsiveImage from '@/components/ui/ResponsiveImage';
-import { getImageSource, getImageSrcSet } from '@/utils/imageVariants';
+import { getImageSource, getImageSrcSet, isPlaceholderImage } from '@/utils/imageVariants';
 import { prefersReducedMotion } from '@/utils/motion';
 
 const statusMap: Record<WorkshopStatus, string> = {
@@ -105,7 +105,7 @@ const WorkshopListPage = () => {
                   }}
                 >
                   <Box sx={{ position: 'relative', aspectRatio: '16/9', overflow: 'hidden' }}>
-                    {ws.coverImage ? (
+                    {!isPlaceholderImage(ws.coverImage) ? (
                      <ResponsiveImage
                        src={getImageSource(ws.coverImage, ws.coverImageVariants, 'thumbnail')}
                        fallbackSrc={ws.coverImage}

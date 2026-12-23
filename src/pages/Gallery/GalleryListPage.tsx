@@ -7,7 +7,7 @@ import { useGalleryWorks } from '@/hooks/useGalleryWorks';
 import { useGalleryCategories } from '@/hooks/useGalleryCategories';
 import SEOHead from '@/components/ui/SEOHead';
 import ResponsiveImage from '@/components/ui/ResponsiveImage';
-import { Home } from '@mui/icons-material';
+import { Home, PhotoLibraryOutlined } from '@mui/icons-material';
 import { getImageSource, getImageSrcSet } from '@/utils/imageVariants';
 import { prefersReducedMotion } from '@/utils/motion';
 import { getFriendlyErrorMessage } from '@/utils/error';
@@ -198,32 +198,67 @@ const GalleryListPage = () => {
                       bottom: 0,
                       left: 0,
                       width: '100%',
-                      p: 3,
-                      background: 'linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.6) 50%, transparent 100%)',
+                      maxHeight: '52%',
+                      overflow: 'hidden',
+                      p: { xs: 2, md: 2.5 },
+                      background: 'linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.65) 60%, transparent 100%)',
                       transform: { xs: 'translateY(0)', md: 'translateY(100%)' },
                       transition: 'transform 0.4s cubic-bezier(0.165, 0.84, 0.44, 1)',
                     }}
                   >
-                    <Stack direction="row" spacing={1} sx={{ mb: 1 }}>
+                    <Stack direction="row" spacing={0.5} sx={{ mb: 0.75, flexWrap: 'nowrap', overflow: 'hidden' }}>
                       <Chip
                         label={work.category?.name || '未分类'}
                         size="small"
-                        sx={{ bgcolor: 'rgba(224,164,88,0.15)', color: 'primary.main', fontSize: '0.7rem' }}
+                        sx={{ height: 20, bgcolor: 'rgba(224,164,88,0.15)', color: 'primary.main', fontSize: '0.7rem', flexShrink: 0 }}
                       />
+                      {work.tags?.slice(0, 2).map((tag) => (
+                        <Chip
+                          key={tag}
+                          label={tag}
+                          size="small"
+                          sx={{ height: 20, bgcolor: 'rgba(255,255,255,0.12)', color: '#ccc', fontSize: '0.68rem', maxWidth: 96, flexShrink: 1 }}
+                        />
+                      ))}
                       {work.isFeatured && (
                         <Chip
                           label="精选"
                           size="small"
-                          sx={{ bgcolor: 'rgba(224,164,88,0.15)', color: 'primary.main', fontSize: '0.7rem' }}
+                          sx={{ height: 20, bgcolor: 'rgba(224,164,88,0.15)', color: 'primary.main', fontSize: '0.7rem', flexShrink: 0 }}
                         />
                       )}
                     </Stack>
-                    <Typography variant="h6" sx={{ fontSize: '1rem', fontWeight: 600 }}>
+                    <Typography
+                      variant="h6"
+                      sx={{
+                        fontSize: '1rem',
+                        fontWeight: 600,
+                        lineHeight: 1.4,
+                        display: '-webkit-box',
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: 'vertical',
+                        overflow: 'hidden',
+                      }}
+                    >
                       {work.title}
                     </Typography>
-                    <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5, fontSize: '0.85rem' }}>
-                      {work.summary}
-                    </Typography>
+                    {work.summary && (
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          color: 'text.secondary',
+                          mt: 0.5,
+                          fontSize: '0.82rem',
+                          lineHeight: 1.5,
+                          display: '-webkit-box',
+                          WebkitLineClamp: 2,
+                          WebkitBoxOrient: 'vertical',
+                          overflow: 'hidden',
+                        }}
+                      >
+                        {work.summary}
+                      </Typography>
+                    )}
                   </Box>
                 </Box>
               </Grid>
@@ -242,16 +277,36 @@ const GalleryListPage = () => {
 
         {!isError && !isLoading && works.length === 0 && (
           <Box sx={{ textAlign: 'center', py: 10 }}>
-            <Typography variant="h6" sx={{ color: 'text.secondary', mb: 1 }}>
-              {currentCategory ? '该分类下暂无作品' : '暂无作品'}
-            </Typography>
-            <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3 }}>
-              {currentCategory ? '可以切换到其他分类或查看全部作品' : '新作品正在整理中，欢迎稍后再来'}
-            </Typography>
-            {currentCategory && (
-              <Button variant="outlined" onClick={() => handleCategoryFilter('')} sx={{ color: 'primary.main', borderColor: 'primary.main' }}>
-                查看全部作品
-              </Button>
+            <PhotoLibraryOutlined sx={{ fontSize: 48, color: 'primary.main', opacity: 0.7, mb: 2 }} />
+            {currentCategory ? (
+              <>
+                <Typography variant="h6" sx={{ color: '#EAEAEA', mb: 1 }}>
+                  「{categories.find((cat) => cat.slug === currentCategory)?.name || currentCategory}」分类下暂无作品
+                </Typography>
+                <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3 }}>
+                  可以切换到其他分类或查看全部作品
+                </Typography>
+                <Button
+                  variant="contained"
+                  onClick={() => { handleCategoryFilter(''); scrollToListTop(); }}
+                  sx={{ bgcolor: 'primary.main', color: '#000', fontWeight: 600, '&:hover': { bgcolor: 'rgba(224,164,88,0.85)' } }}
+                >
+                  查看全部作品
+                </Button>
+              </>
+            ) : (
+              <>
+                <Typography variant="h6" sx={{ color: '#EAEAEA', mb: 3 }}>
+                  作品整理中，敬请期待
+                </Typography>
+                <Button
+                  variant="contained"
+                  onClick={() => navigate('/')}
+                  sx={{ bgcolor: 'primary.main', color: '#000', fontWeight: 600, '&:hover': { bgcolor: 'rgba(224,164,88,0.85)' } }}
+                >
+                  返回首页
+                </Button>
+              </>
             )}
           </Box>
         )}

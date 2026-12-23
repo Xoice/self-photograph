@@ -18,11 +18,18 @@ export class AdminWorkshopsController {
   constructor(private workshopsService: WorkshopsService) {}
 
   @Get()
-  async getWorkshops(@Query('page') page?: string, @Query('pageSize') pageSize?: string) {
+  async getWorkshops(
+    @Query('page') page?: string,
+    @Query('pageSize') pageSize?: string,
+    @Query('keyword') keyword?: string,
+    @Query('status') status?: string,
+  ) {
     return this.workshopsService.getWorkshops(
       {
         page: page ? parseInt(page) : 1,
         pageSize: pageSize ? parseInt(pageSize) : 100,
+        keyword: typeof keyword === 'string' && keyword.trim() ? keyword.trim() : undefined,
+        status: typeof status === 'string' && status.trim() ? status.trim() : undefined,
       },
       { includeUnpublished: true },
     );

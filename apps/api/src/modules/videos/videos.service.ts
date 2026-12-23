@@ -13,6 +13,7 @@ export class VideosService {
     page?: number;
     pageSize?: number;
     category?: string;
+    keyword?: string;
     publishedOnly?: boolean;
   }) {
     const { page, pageSize } = clampPagination(query);
@@ -22,6 +23,13 @@ export class VideosService {
     if (query.publishedOnly !== false) where.isPublished = true;
     const category = asString(query.category);
     if (category) where.category = category;
+    const keyword = asString(query.keyword)?.trim();
+    if (keyword) {
+      where.OR = [
+        { title: { contains: keyword } },
+        { description: { contains: keyword } },
+      ];
+    }
 
     const [items, total] = await Promise.all([
       this.prisma.video.findMany({

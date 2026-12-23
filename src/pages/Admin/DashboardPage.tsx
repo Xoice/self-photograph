@@ -1,22 +1,22 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Box, Typography, Container, Card, CardContent, Grid, CircularProgress, Button } from '@mui/material';
+import { Box, Typography, Container, Card, CardContent, Grid, CircularProgress, Button, Alert } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import apiClient from '@/api/client';
 import type { PaginatedData } from '@/types/api';
 
 interface Stats {
-  works: number;
-  videos: number;
-  workshops: number;
-  leads: number;
-  enrollments: number;
-  media: number;
+  works: number | null;
+  videos: number | null;
+  workshops: number | null;
+  leads: number | null;
+  enrollments: number | null;
+  media: number | null;
 }
 
 interface StatCard {
   label: string;
-  value: number;
+  value: number | null;
   color: string;
   path: string;
 }
@@ -27,6 +27,7 @@ const DashboardPage = () => {
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [partialError, setPartialError] = useState(false);
 
   const loadStats = useCallback(() => {
     if (!user) return;
@@ -43,20 +44,24 @@ const DashboardPage = () => {
       const failed = results.filter((r) => r.status === 'rejected');
       if (failed.length === results.length) {
         setError(true);
+        setPartialError(false);
         return;
       }
-      const values = results.map((r) =>
-        r.status === 'fulfilled' ? r.value : { pagination: { total: 0 } }
-      );
+      const readTotal = (index: number): number | null => {
+        const r = results[index];
+        if (r.status !== 'fulfilled') return null;
+        return (r.value as PaginatedData<unknown>)?.pagination?.total ?? 0;
+      };
       setStats({
-        works: (values[0] as PaginatedData<unknown>)?.pagination?.total || 0,
-        videos: (values[1] as PaginatedData<unknown>)?.pagination?.total || 0,
-        workshops: (values[2] as PaginatedData<unknown>)?.pagination?.total || 0,
-        leads: (values[3] as PaginatedData<unknown>)?.pagination?.total || 0,
-        enrollments: (values[4] as PaginatedData<unknown>)?.pagination?.total || 0,
-        media: (values[5] as PaginatedData<unknown>)?.pagination?.total || 0,
+        works: readTotal(0),
+        videos: readTotal(1),
+        workshops: readTotal(2),
+        leads: readTotal(3),
+        enrollments: readTotal(4),
+        media: readTotal(5),
       });
       setError(false);
+      setPartialError(failed.length > 0);
     }).finally(() => {
       setLoading(false);
     });
@@ -72,8 +77,8 @@ const DashboardPage = () => {
     { label: '作品', value: stats.works, color: '#4caf50', path: '/admin/works' },
     { label: '视频', value: stats.videos, color: '#2196f3', path: '/admin/videos' },
     { label: '研学活动', value: stats.workshops, color: '#ff9800', path: '/admin/workshops' },
-    { label: '联系线索', value: stats.leads, color: '#e91e63', path: '/admin/leads' },
-    { label: '报名记录', value: stats.enrollments, color: '#9c27b0', path: '/admin/leads' },
+    { label: '联系线索', value: stats.leads, color: '#e91e63', path: '/admin/leads?tab=contact' },
+    { label: '报名记录', value: stats.enrollments, color: '#9c27b0', path: '/admin/leads?tab=enrollments' },
     { label: '媒体文件', value: stats.media, color: '#00bcd4', path: '/admin/media' },
   ] : [];
 
@@ -85,6 +90,16 @@ const DashboardPage = () => {
       <Typography variant="body1" sx={{ mb: 4, color: 'text.secondary' }}>
         数据概览
       </Typography>
+
+      {partialError && !loading && (
+        <Alert
+          severity="warning"
+          sx={{ mb: 3 }}
+          action={<Button color="inherit" size="small" onClick={loadStats}>重新加载</Button>}
+        >
+          部分统计数据加载失败，显示的 -- 不代表数据为空
+        </Alert>
+      )}
 
       {loading ? (
         <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
@@ -119,8 +134,8 @@ const DashboardPage = () => {
                   <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1 }}>
                     {card.label}
                   </Typography>
-                  <Typography variant="h3" sx={{ color: card.color, fontWeight: 700 }}>
-                    {card.value}
+                  <Typography variant="h3" sx={{ color: card.value === null ? 'text.secondary' : card.color, fontWeight: 700 }}>
+                    {card.value === null ? '--' : card.value}
                   </Typography>
                 </CardContent>
               </Card>

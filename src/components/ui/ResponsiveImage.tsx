@@ -1,8 +1,9 @@
-import { BrokenImage } from '@mui/icons-material';
+import { BrokenImage, PhotoCameraOutlined } from '@mui/icons-material';
 import { Box, Typography } from '@mui/material';
 import type { BoxProps } from '@mui/material';
 import { useState } from 'react';
 import type { SyntheticEvent } from 'react';
+import { isPlaceholderImage } from '@/utils/imageVariants';
 
 interface ResponsiveImageProps extends Omit<BoxProps, 'component'> {
   src: string;
@@ -20,19 +21,18 @@ interface ResponsiveImageProps extends Omit<BoxProps, 'component'> {
   fetchPriority?: 'high' | 'low' | 'auto';
   /** 变体失败时使用的原图地址 */
   fallbackSrc?: string;
+  /** 加载中与失败占位的兜底宽高比（如 '3/2'），避免慢网 CLS 或失败塌缩 */
+  placeholderAspectRatio?: string;
 }
 
-const transparentPlaceholder = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
-
 const normalizeImageUrl = (url: string) =>
-  /^(?:https?:)?\/\/via\.placeholder\.com(?:\/|$)/i.test(url)
-    ? transparentPlaceholder
-    : url;
+  isPlaceholderImage(url) ? '' : url;
 
 /**
  * 统一的图片渲染组件。
  * - 自动添加 loading="lazy" + decoding="async"
  * - 支持 sizes 属性让浏览器更好地做下载决策
+ * - 无图占位地址直接渲染带图标的深色占位容器，不发无效请求
  * - 变体加载失败时回退到原图，再失败显示可重试的占位状态
  * - 非装饰性图片必须有 alt（通过组件签名强制）
  */
@@ -44,22 +44,29 @@ const ResponsiveImage = ({
   lazy = true,
   fetchPriority,
   fallbackSrc,
+  placeholderAspectRatio,
   sx,
   onError,
+  onLoad,
   ...rest
 }: ResponsiveImageProps) => {
   const [fallbackAttempted, setFallbackAttempted] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
+  const srcIsPlaceholder = isPlaceholderImage(src);
   const safeSrc = normalizeImageUrl(src);
-  const safeFallback = fallbackSrc ? normalizeImageUrl(fallbackSrc) : safeSrc;
+  const safeFallback = fallbackSrc && !isPlaceholderImage(fallbackSrc) ? fallbackSrc : safeSrc;
   const imageSrc = fallbackAttempted ? safeFallback : safeSrc;
   const srcSetStr = !fallbackAttempted && srcSet
-    ? srcSet.map((s) => `${normalizeImageUrl(s.url)} ${s.width}w`).join(', ')
+    ? srcSet.filter((s) => !isPlaceholderImage(s.url)).map((s) => `${s.url} ${s.width}w`).join(', ')
     : undefined;
+
+  const sxList = Array.isArray(sx) ? sx : [sx];
 
   const handleError = (event: SyntheticEvent<HTMLImageElement>) => {
     onError?.(event);
+    setLoaded(false);
     if (!fallbackAttempted && safeFallback !== safeSrc) {
       setFallbackAttempted(true);
       return;
@@ -70,8 +77,39 @@ const ResponsiveImage = ({
   const retry = () => {
     setFailed(false);
     setFallbackAttempted(false);
+    setLoaded(false);
     setRetryKey((value) => value + 1);
   };
+
+  if (srcIsPlaceholder || !safeSrc) {
+    return (
+      <Box
+        component="div"
+        {...rest}
+        role={rest.role ?? 'img'}
+        aria-label={rest['aria-label'] ?? (alt ? `${alt}（暂无图片）` : '暂无图片')}
+        sx={[{
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 1,
+          width: '100%',
+          height: '100%',
+          minHeight: 96,
+          background: 'linear-gradient(135deg, #141414 0%, #0d0d0d 100%)',
+          color: 'rgba(255,255,255,0.32)',
+          textAlign: 'center',
+          p: 2,
+        }, ...sxList, ...(placeholderAspectRatio ? [{ aspectRatio: placeholderAspectRatio }] : [])]}
+      >
+        <PhotoCameraOutlined sx={{ fontSize: 32 }} />
+        <Typography component="span" variant="caption" sx={{ fontSize: '0.75rem', letterSpacing: '0.05em' }}>
+          暂无图片
+        </Typography>
+      </Box>
+    );
+  }
 
   if (failed) {
     return (
@@ -82,24 +120,28 @@ const ResponsiveImage = ({
         role="button"
         tabIndex={0}
         aria-label={`${alt}加载失败，点击重试`}
-        onClick={retry}
+        onClick={(event) => { event.stopPropagation(); retry(); }}
         onKeyDown={(event) => {
           if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
+            event.stopPropagation();
             retry();
           }
         }}
         sx={[{
           display: 'flex',
+          flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
           gap: 1,
-          minHeight: 96,
-          bgcolor: '#111',
+          width: '100%',
+          minHeight: 200,
+          bgcolor: '#141414',
           color: 'text.secondary',
           cursor: 'pointer',
           textAlign: 'center',
-        }, ...(Array.isArray(sx) ? sx : [sx])]}
+          p: 2,
+        }, ...sxList, ...(placeholderAspectRatio ? [{ aspectRatio: placeholderAspectRatio }] : [])]}
       >
         <BrokenImage fontSize="small" />
         <Typography component="span" variant="caption">图片加载失败，点击重试</Typography>
@@ -119,7 +161,11 @@ const ResponsiveImage = ({
       decoding="async"
       fetchPriority={fetchPriority}
       onError={handleError}
-      sx={sx}
+      onLoad={(event) => {
+        setLoaded(true);
+        onLoad?.(event);
+      }}
+      sx={[...(placeholderAspectRatio && !loaded ? [{ aspectRatio: placeholderAspectRatio }] : []), ...sxList]}
       {...rest}
     />
   );

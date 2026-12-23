@@ -48,7 +48,7 @@ function PageLoader() {
     <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '100vh', bgcolor: '#050505' }}>
       <Box sx={{ textAlign: 'center' }}>
         <CircularProgress sx={{ color: 'primary.main', mb: 2 }} />
-        <Box sx={{ color: '#555', fontSize: '0.85rem' }}>加载中...</Box>
+        <Box sx={{ color: '#999', fontSize: '0.85rem' }}>加载中...</Box>
       </Box>
     </Box>
   );
@@ -71,13 +71,13 @@ function Footer() {
           <Typography sx={{ fontSize: '1.2rem', fontWeight: 700, color: 'text.primary', mb: 0.5 }}>
             {config?.brandName || 'Xoice'} Photography
           </Typography>
-          <Typography variant="caption" sx={{ color: '#555' }}>
+          <Typography variant="caption" sx={{ color: '#999' }}>
             &copy; {year} All rights reserved.
           </Typography>
         </Box>
 
         {/* 快速导航 */}
-        <Box sx={{ display: 'flex', gap: { xs: 2, md: 4 }, flexWrap: 'wrap' }}>
+        <Box sx={{ display: 'flex', columnGap: { xs: 1.5, md: 3 }, rowGap: 1, flexWrap: 'wrap' }}>
           {[
             { label: '首页', to: '/', hash: '#hero' },
             { label: '画廊', to: '/gallery' },
@@ -93,7 +93,7 @@ function Footer() {
                 event.preventDefault();
                 handleNavigation(item.hash!.slice(1), navigate, location);
               } : undefined}
-              sx={{ color: '#666', fontSize: '0.85rem', textDecoration: 'none', transition: 'color 0.3s', py: { xs: 1.5, md: 0 }, '&:hover': { color: 'primary.main' } }}
+              sx={{ color: '#A0A0A0', fontSize: '0.85rem', textDecoration: 'none', transition: 'color 0.3s', display: 'inline-flex', alignItems: 'center', minWidth: 44, minHeight: 44, px: { xs: 0.75, md: 0 }, '&:hover': { color: 'primary.main' } }}
             >
               {item.label}
             </Typography>
@@ -108,7 +108,7 @@ function Footer() {
               href={bilibili}
               target="_blank"
               rel="noopener noreferrer"
-              sx={{ color: '#555', fontSize: '0.85rem', textDecoration: 'none', transition: 'color 0.3s', py: { xs: 1.5, md: 0 }, '&:hover': { color: 'primary.main' } }}
+              sx={{ color: '#999', fontSize: '0.85rem', textDecoration: 'none', transition: 'color 0.3s', display: 'inline-flex', alignItems: 'center', minWidth: 44, minHeight: 44, '&:hover': { color: 'primary.main' } }}
             >
               B站空间
             </Typography>
@@ -118,10 +118,10 @@ function Footer() {
 
       {/* 底部信息 */}
       <Box sx={{ borderTop: '1px solid #1a1a1a', pt: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
-        <Typography variant="caption" sx={{ color: '#333' }}>
+        <Typography variant="caption" sx={{ color: '#888' }}>
           {config?.footerText || 'Designed with React 19'}
         </Typography>
-        <Typography variant="caption" sx={{ color: '#333' }}>
+        <Typography variant="caption" sx={{ color: '#888' }}>
           Capturing the soul of the county &amp; stars.
         </Typography>
       </Box>
@@ -129,8 +129,19 @@ function Footer() {
   );
 }
 
+const GOOGLE_FONTS_HREF = 'https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;700;900&family=Space+Grotesk:wght@300;500;700&display=swap';
+
 function App() {
   const reducedMotion = usePrefersReducedMotion();
+
+  useEffect(() => {
+    if (document.querySelector(`link[rel="stylesheet"][href="${GOOGLE_FONTS_HREF}"]`)) return undefined;
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = GOOGLE_FONTS_HREF;
+    document.head.appendChild(link);
+    return undefined;
+  }, []);
 
   useEffect(() => {
     if (reducedMotion) {
@@ -139,7 +150,7 @@ function App() {
     }
 
     const lenis = new Lenis({
-      duration: 1.2,
+      duration: 0.9,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
       prevent: (node) => Boolean(
@@ -175,6 +186,40 @@ function App() {
           <ScrollToTop />
           <ModalScrollLockBridge />
           <CustomCursor />
+          <Box
+            component="a"
+            href="#main-content"
+            onClick={(event) => {
+              event.preventDefault();
+              const target = document.getElementById('main-content') || document.querySelector('main') || document.querySelector('[data-page-transition] > *:first-child');
+              if (!target) return;
+              if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+              target.focus({ preventScroll: true });
+              target.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+            }}
+            sx={{
+              position: 'fixed',
+              top: -80,
+              left: 16,
+              zIndex: 2000,
+              bgcolor: 'primary.main',
+              color: '#050505',
+              fontWeight: 600,
+              fontSize: '0.9rem',
+              px: 2.5,
+              py: 1.25,
+              borderRadius: 1,
+              textDecoration: 'none',
+              transition: 'top 0.2s ease',
+              '&:focus': {
+                top: 12,
+                outline: '2px solid #EAEAEA',
+                outlineOffset: '2px',
+              },
+            }}
+          >
+            跳转到主要内容
+          </Box>
 
           <Navbar />
 
@@ -182,7 +227,7 @@ function App() {
           <PageTransition>
           <Routes>
           <Route path="/" element={
-            <main>
+            <main id="main-content" tabIndex={-1}>
               <HeroSection />
               <BioSection />
               <GallerySection />

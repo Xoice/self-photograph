@@ -4,6 +4,7 @@ import { lazy, Suspense, useRef, useState, useEffect } from 'react';
 import { useSiteConfig } from '@/hooks/useSiteConfig';
 import { useGalleryWorks } from '@/hooks/useGalleryWorks';
 import ResponsiveImage from '@/components/ui/ResponsiveImage';
+import SEOHead from '@/components/ui/SEOHead';
 import { getImageSource, getImageSrcSet } from '@/utils/imageVariants';
 import { prefersReducedMotion, usePrefersReducedMotion } from '@/utils/motion';
 
@@ -164,6 +165,7 @@ const HeroSection = () => {
       id="hero"
       sx={{ height: '100vh', '@supports (height: 100dvh)': { height: '100dvh' }, width: '100%', position: 'relative', overflow: 'hidden', scrollMarginTop: '100px' }}
     >
+      <SEOHead />
       {/* 降级背景与银河共用同一层叠顺序：fallback 始终垫底，Canvas 不透明背景绘制后自然覆盖 */}
       <Box sx={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', zIndex: 0 }}>
         <HeroFallback />

@@ -85,7 +85,7 @@ export class LeadsService {
     const where: Prisma.ContactLeadWhereInput = {};
     const status = asString(query.status);
     if (status) where.status = status;
-    const keyword = asString(query.keyword);
+    const keyword = asString(query.keyword)?.trim();
     if (keyword) {
       where.OR = [
         { name: { contains: keyword } },
@@ -132,17 +132,34 @@ export class LeadsService {
     }
   }
 
-  async getEnrollments(query: { page?: number; pageSize?: number }) {
+  async getEnrollments(query: { page?: unknown; pageSize?: unknown; keyword?: unknown; status?: unknown }) {
     const { page, pageSize } = clampPagination(query, 20);
     const skip = (page - 1) * pageSize;
 
+    const where: Prisma.WorkshopEnrollmentWhereInput = {};
+    const status = asString(query.status);
+    if (status && ['new', 'contacted', 'confirmed', 'cancelled'].includes(status)) {
+      where.status = status;
+    }
+    const keyword = asString(query.keyword)?.trim();
+    if (keyword) {
+      where.OR = [
+        { name: { contains: keyword } },
+        { phone: { contains: keyword } },
+        { wechat: { contains: keyword } },
+        { email: { contains: keyword } },
+        { workshop: { title: { contains: keyword } } },
+      ];
+    }
+
     const [items, total] = await Promise.all([
       this.prisma.workshopEnrollment.findMany({
+        where,
         orderBy: { createdAt: 'desc' },
         skip,
         take: pageSize,
       }),
-      this.prisma.workshopEnrollment.count(),
+      this.prisma.workshopEnrollment.count({ where }),
     ]);
 
     return {

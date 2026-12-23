@@ -32,10 +32,19 @@ export class WorkshopsService {
 
     const where: Prisma.WorkshopWhereInput = {};
     // 发布过滤硬编码为默认：includeUnpublished 开关只允许 admin 控制器经 options 传入
-    if (!options?.includeUnpublished) where.isPublished = true;
+    if (!options?.includeUnpublished) {
+      where.isPublished = true;
+      where.status = { not: 'draft' };
+    }
     if (asString(query.featured) === 'true') where.isFeatured = true;
     const status = asString(query.status);
-    if (status) where.status = status;
+    const PUBLIC_STATUS_WHITELIST = ['published', 'registration_open', 'full', 'closed'];
+    if (status) {
+      if (options?.includeUnpublished || PUBLIC_STATUS_WHITELIST.includes(status)) {
+        where.status = status;
+      }
+      // 公开路径忽略 draft/未知 status 参数，保留上方 where.status = { not: 'draft' } 防枚举草稿
+    }
     const keyword = asString(query.keyword);
     if (keyword) {
       where.OR = [
@@ -106,7 +115,7 @@ export class WorkshopsService {
       },
     });
     if (!workshop) throw new NotFoundException('活动不存在');
-    if (!includeUnpublished && !workshop.isPublished) throw new NotFoundException('活动不存在');
+    if (!includeUnpublished && (!workshop.isPublished || workshop.status === 'draft')) throw new NotFoundException('活动不存在');
 
     const media = workshop.coverImage ? await this.prisma.mediaAsset.findFirst({
       where: { url: workshop.coverImage },

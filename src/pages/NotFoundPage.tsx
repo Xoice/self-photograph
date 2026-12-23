@@ -6,7 +6,7 @@ export default function NotFoundPage() {
   const navigate = useNavigate();
 
   return (
-    <Box sx={{ minHeight: '100vh', bgcolor: '#050505', display: 'flex', alignItems: 'center' }}>
+    <Box id="main-content" tabIndex={-1} component="main" sx={{ minHeight: '100vh', bgcolor: '#050505', display: 'flex', alignItems: 'center' }}>
       <Container maxWidth="sm" sx={{ textAlign: 'center' }}>
         <Typography variant="h1" sx={{ fontSize: '8rem', fontWeight: 900, color: 'primary.main', lineHeight: 1 }}>
           404
@@ -14,7 +14,7 @@ export default function NotFoundPage() {
         <Typography variant="h5" sx={{ color: 'text.secondary', mb: 1 }}>
           页面不存在
         </Typography>
-        <Typography variant="body2" sx={{ color: '#555', mb: 4 }}>
+        <Typography variant="body2" sx={{ color: '#999', mb: 4 }}>
           你访问的页面可能已被移除或地址有误
         </Typography>
         <Button

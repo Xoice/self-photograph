@@ -40,7 +40,7 @@ interface FormData {
 
 const emptyForm: FormData = {
   title: '', slug: '', summary: '', description: '', coverImage: '', categoryId: '',
-  isFeatured: false, isPublished: true, sortOrder: 0, shootDate: '', location: '', cameraInfo: '',
+  isFeatured: false, isPublished: false, sortOrder: 0, shootDate: '', location: '', cameraInfo: '',
 };
 
 const FIELD_LABELS: Record<string, string> = {
@@ -73,6 +73,8 @@ const WorksManager = () => {
   const [formSubmitError, setFormSubmitError] = useState('');
   const [snackbar, setSnackbar] = useState<{ open: boolean; message: string; severity: 'success' | 'error' }>({ open: false, message: '', severity: 'success' });
   const [deleting, setDeleting] = useState(false);
+  const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
+  const initialFormSnapshot = useRef<string>(JSON.stringify(emptyForm));
   const fieldRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -151,41 +153,77 @@ const WorksManager = () => {
   };
 
   const handleEdit = (item: GalleryWorkItem) => {
-    setEditItem(item);
-    setFormData({
+    const nextForm: FormData = {
       title: item.title, slug: item.slug, summary: item.summary, description: item.description || '',
       coverImage: item.coverImage, categoryId: item.categoryId || '',
       isFeatured: item.isFeatured, isPublished: item.isPublished, sortOrder: item.sortOrder,
       shootDate: toDateInputValue(item.shootDate), location: item.location || '', cameraInfo: item.cameraInfo || '',
-    });
-    // 编辑模式：已有 slug 视为手动设置，不被标题自动覆盖
+    };
+    setEditItem(item);
+    setFormData(nextForm);
+    initialFormSnapshot.current = JSON.stringify(nextForm);
     setSlugTouched(true);
     setSlugHint(null);
     setFormErrors({});
     setFormSubmitError('');
+    setDiscardConfirmOpen(false);
     setDialogOpen(true);
   };
 
   const handleNew = () => {
     setEditItem(null);
     setFormData(emptyForm);
-    // 新建模式：slug 空白，允许标题失焦时自动填充
+    initialFormSnapshot.current = JSON.stringify(emptyForm);
     setSlugTouched(false);
     setSlugHint(null);
     setFormErrors({});
     setFormSubmitError('');
+    setDiscardConfirmOpen(false);
     setDialogOpen(true);
   };
 
-  // 标题失焦：未手动编辑过 slug 时，自动从标题生成
+  const isFormDirty = JSON.stringify(formData) !== initialFormSnapshot.current;
+
+  const handleCloseDialog = () => {
+    setDiscardConfirmOpen(false);
+    setDialogOpen(false);
+  };
+
+  const requestCloseDialog = () => {
+    if (saving) return;
+    if (isFormDirty) {
+      setDiscardConfirmOpen(true);
+    } else {
+      handleCloseDialog();
+    }
+  };
+
+  // 标题失焦：slug 未生成且未被手动编辑过时自动填充；生成一次后不再静默覆盖
   const handleTitleBlur = async () => {
-    if (slugTouched) return;
+    if (slugTouched || formData.slug.trim()) return;
     const title = formData.title.trim();
     if (!title) return;
     const autoSlug = titleToSlug(title);
-    if (!autoSlug || autoSlug === formData.slug) return;
+    if (!autoSlug) return;
     setFormData((prev) => ({ ...prev, slug: autoSlug }));
+    setSlugTouched(true);
     await verifySlug(autoSlug);
+  };
+
+  const handleRegenerateSlug = async () => {
+    const title = formData.title.trim();
+    if (!title) return;
+    const nextSlug = titleToSlug(title);
+    if (!nextSlug) return;
+    setFormData((prev) => ({ ...prev, slug: nextSlug }));
+    setSlugTouched(true);
+    setFormErrors((prev) => {
+      if (!prev.slug) return prev;
+      const next = { ...prev };
+      delete next.slug;
+      return next;
+    });
+    await verifySlug(nextSlug);
   };
 
   // slug 失焦：实时查重，冲突自动采用建议后缀
@@ -207,7 +245,7 @@ const WorksManager = () => {
       } else if (result.suggestion) {
         // 冲突：自动采用建议，并标记为未手动编辑（允许后续标题再覆盖）
         setFormData((prev) => ({ ...prev, slug: result.suggestion }));
-        setSlugTouched(false);
+        setSlugTouched(true);
         setSlugHint({ type: 'conflict', text: `原 slug 已存在，已自动改为 ${result.suggestion}` });
       } else {
         setSlugHint({ type: 'error', text: 'slug 已存在且无可用建议' });
@@ -247,6 +285,7 @@ const WorksManager = () => {
       } else {
         await apiClient.post('/admin/gallery/works', payload);
       }
+      initialFormSnapshot.current = JSON.stringify(formData);
       setDialogOpen(false);
       loadWorks(page);
       setSnackbar({ open: true, message: editItem ? '作品已更新' : '作品已创建', severity: 'success' });
@@ -341,12 +380,19 @@ const WorksManager = () => {
         <Box sx={{ display: { xs: 'grid', md: 'none' }, gap: 1.5 }}>
           {works.map((work) => <Box key={work.id} sx={{ p: 2, bgcolor: '#111', border: '1px solid #222', borderRadius: 1 }}>
             <Stack direction="row" justifyContent="space-between" alignItems="flex-start" gap={2}><Box sx={{ minWidth: 0 }}><Typography sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{work.title}</Typography><Typography variant="body2" sx={{ color: 'text.secondary' }}>{work.category?.name || '未分类'}</Typography></Box><Chip label={work.isPublished ? '已发布' : '草稿'} size="small" sx={{ color: work.isPublished ? '#4caf50' : '#888', bgcolor: work.isPublished ? 'rgba(76,175,80,0.2)' : 'rgba(255,255,255,0.1)' }} /></Stack>
-            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 1.5 }}><Typography variant="caption" sx={{ color: '#666' }}>排序 {work.sortOrder}{work.isFeatured ? ' · 精选' : ''}</Typography><Box><IconButton size="small" onClick={() => handleEdit(work)} aria-label={`编辑 ${work.title}`} sx={{ color: 'text.secondary' }}><Edit /></IconButton><IconButton size="small" onClick={() => setDeleteTarget(work)} aria-label={`删除 ${work.title}`} sx={{ color: '#f44336' }}><Delete /></IconButton></Box></Stack>
+            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 1.5 }}><Typography variant="caption" sx={{ color: 'text.secondary' }}>排序 {work.sortOrder}{work.isFeatured ? ' · 精选' : ''}</Typography><Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}><IconButton size="small" onClick={() => handleEdit(work)} aria-label={`编辑 ${work.title}`} sx={{ minWidth: { xs: 44, md: 40 }, minHeight: { xs: 44, md: 40 }, color: 'text.secondary' }}><Edit /></IconButton><IconButton size="small" onClick={() => setDeleteTarget(work)} aria-label={`删除 ${work.title}`} sx={{ minWidth: { xs: 44, md: 40 }, minHeight: { xs: 44, md: 40 }, color: '#f44336' }}><Delete /></IconButton></Box></Stack>
           </Box>)}
           {works.length === 0 && (
             <Stack spacing={2} alignItems="center" sx={{ py: 5 }}>
-              <Typography sx={{ color: 'text.secondary' }}>{keyword ? '未找到匹配的作品' : '暂无作品'}</Typography>
-              {keyword && <Button size="small" variant="outlined" onClick={() => { setKeywordInput(''); setKeyword(''); setPage(1); }}>清空搜索</Button>}
+              <Typography sx={{ color: 'text.secondary' }}>{keyword || keywordInput.trim() ? '未找到匹配的作品' : '暂无作品'}</Typography>
+              {keyword || keywordInput.trim() ? (
+                <Button size="small" variant="outlined" onClick={() => { setKeywordInput(''); setKeyword(''); setPage(1); }}>清空搜索</Button>
+              ) : (
+                <>
+                  <Typography variant="body2" sx={{ color: 'text.secondary', textAlign: 'center' }}>从第一幅作品开始，记录你的光影故事</Typography>
+                  <Button variant="contained" startIcon={<Add />} onClick={handleNew}>新建第一篇作品</Button>
+                </>
+              )}
             </Stack>
           )}
         </Box>
@@ -378,8 +424,10 @@ const WorksManager = () => {
                   </TableCell>
                   <TableCell>{work.sortOrder}</TableCell>
                   <TableCell>
-                    <IconButton size="small" onClick={() => handleEdit(work)} sx={{ color: 'text.secondary' }}><Edit /></IconButton>
-          <IconButton size="small" onClick={() => setDeleteTarget(work)} sx={{ color: '#f44336' }} aria-label={`删除 ${work.title}`}><Delete /></IconButton>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <IconButton size="small" onClick={() => handleEdit(work)} aria-label={`编辑 ${work.title}`} sx={{ minWidth: { xs: 44, md: 40 }, minHeight: { xs: 44, md: 40 }, color: 'text.secondary' }}><Edit /></IconButton>
+                      <IconButton size="small" onClick={() => setDeleteTarget(work)} aria-label={`删除 ${work.title}`} sx={{ minWidth: { xs: 44, md: 40 }, minHeight: { xs: 44, md: 40 }, color: '#f44336' }}><Delete /></IconButton>
+                    </Box>
                   </TableCell>
                 </TableRow>
               ))}
@@ -387,8 +435,15 @@ const WorksManager = () => {
                 <TableRow>
                   <TableCell colSpan={6} sx={{ py: 5, textAlign: 'center', color: 'text.secondary' }}>
                     <Stack spacing={2} alignItems="center">
-                      <Typography color="text.secondary">{keyword ? '未找到匹配的作品' : '暂无作品'}</Typography>
-                      {keyword && <Button size="small" variant="outlined" onClick={() => { setKeywordInput(''); setKeyword(''); setPage(1); }}>清空搜索</Button>}
+                      <Typography color="text.secondary">{keyword || keywordInput.trim() ? '未找到匹配的作品' : '暂无作品'}</Typography>
+                      {keyword || keywordInput.trim() ? (
+                        <Button size="small" variant="outlined" onClick={() => { setKeywordInput(''); setKeyword(''); setPage(1); }}>清空搜索</Button>
+                      ) : (
+                        <>
+                          <Typography variant="body2" color="text.secondary">从第一幅作品开始，记录你的光影故事</Typography>
+                          <Button variant="contained" startIcon={<Add />} onClick={handleNew}>新建第一篇作品</Button>
+                        </>
+                      )}
                     </Stack>
                   </TableCell>
                 </TableRow>
@@ -399,7 +454,7 @@ const WorksManager = () => {
         </>
       )}
 
-      <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="sm" fullWidth >
+      <Dialog open={dialogOpen} onClose={requestCloseDialog} maxWidth="sm" fullWidth >
         <DialogTitle>{editItem ? '编辑作品' : '新增作品'}</DialogTitle>
         <DialogContent data-lenis-prevent sx={{ maxHeight: '80vh', overflowY: 'auto' }}>
           {formSubmitError && (
@@ -407,16 +462,17 @@ const WorksManager = () => {
               {formSubmitError}
             </Alert>
           )}
+          <Typography variant="subtitle2" sx={{ color: 'primary.main', fontWeight: 600, mt: 1, mb: 1.5 }}>基础信息</Typography>
           <Box ref={(el: HTMLDivElement | null) => { fieldRefs.current.title = el; }}>
             <TextField
               label="标题"
               error={!!formErrors.title}
-              helperText={formErrors.title || (!slugTouched && formData.title ? '失焦后将自动生成 URL 标识' : ' ')}
+              helperText={formErrors.title || (!slugTouched && formData.slug === '' && formData.title ? '首次失焦将自动生成 URL 标识，之后可手动调整' : ' ')}
               value={formData.title}
               onChange={(e) => updateFormField('title', e.target.value)}
               onBlur={handleTitleBlur}
               fullWidth
-              sx={{ mb: 2, mt: 1 }}
+              sx={{ mb: 2 }}
             />
           </Box>
           <Box ref={(el: HTMLDivElement | null) => { fieldRefs.current.slug = el; }}>
@@ -431,14 +487,14 @@ const WorksManager = () => {
               }}
               onBlur={handleSlugBlur}
               fullWidth
-              sx={{ mb: 2 }}
+              sx={{ mb: 0.5 }}
               helperText={
                 formErrors.slug ||
                 (slugChecking ? '校验中…' :
                 slugHint?.type === 'available' ? `✓ ${slugHint.text}` :
                 slugHint?.type === 'conflict' ? `↻ ${slugHint.text}` :
                 slugHint?.type === 'error' ? slugHint.text :
-                'URL 标识，英文，如 silent-ridge；留空或失焦自动从标题生成')
+                'URL 标识，英文，如 silent-ridge；首次根据标题生成后不再自动覆盖')
               }
               InputProps={{
                 endAdornment: slugChecking ? (
@@ -448,21 +504,17 @@ const WorksManager = () => {
                 ) : null,
               }}
             />
-          </Box>
-          <Box ref={(el: HTMLDivElement | null) => { fieldRefs.current.summary = el; }}>
-            <TextField label="摘要" value={formData.summary} onChange={(e) => updateFormField('summary', e.target.value)} fullWidth sx={{ mb: 2 }} error={!!formErrors.summary} helperText={formErrors.summary || ' '} />
-          </Box>
-          <Box ref={(el: HTMLDivElement | null) => { fieldRefs.current.description = el; }}>
-            <TextField label="描述" value={formData.description} onChange={(e) => updateFormField('description', e.target.value)} fullWidth multiline rows={3} sx={{ mb: 2 }} error={!!formErrors.description} helperText={formErrors.description || ' '} />
-          </Box>
-          <Box sx={{ mb: 2 }} ref={(el: HTMLDivElement | null) => { fieldRefs.current.coverImage = el; }}>
-            <ImageUploader
-              value={formData.coverImage}
-              onChange={(url) => updateFormField('coverImage', url)}
-              label="封面图"
-              aspectRatio={4 / 3}
-            />
-            {formErrors.coverImage && <Typography variant="caption" sx={{ color: 'error.main', display: 'block', mt: 0.5 }}>{formErrors.coverImage}</Typography>}
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1.5, mt: -0.5 }}>
+              <Button
+                size="small"
+                variant="text"
+                disabled={!formData.title.trim() || slugChecking}
+                onClick={handleRegenerateSlug}
+                sx={{ minHeight: 32, px: 1, fontSize: '0.75rem', color: 'primary.main' }}
+              >
+                按标题重新生成
+              </Button>
+            </Box>
           </Box>
           <FormControl fullWidth sx={{ mb: 2 }}>
             <InputLabel>分类</InputLabel>
@@ -486,6 +538,14 @@ const WorksManager = () => {
               )}
             </Select>
           </FormControl>
+          <Box ref={(el: HTMLDivElement | null) => { fieldRefs.current.summary = el; }}>
+            <TextField label="摘要（必填）" value={formData.summary} onChange={(e) => updateFormField('summary', e.target.value)} fullWidth sx={{ mb: 2 }} error={!!formErrors.summary} helperText={formErrors.summary || '用于列表与搜索展示的简短介绍'} />
+          </Box>
+          <Box ref={(el: HTMLDivElement | null) => { fieldRefs.current.description = el; }}>
+            <TextField label="描述" value={formData.description} onChange={(e) => updateFormField('description', e.target.value)} fullWidth multiline rows={3} sx={{ mb: 3 }} error={!!formErrors.description} helperText={formErrors.description || ' '} />
+          </Box>
+
+          <Typography variant="subtitle2" sx={{ color: 'primary.main', fontWeight: 600, mb: 1.5, pt: 1, borderTop: '1px solid rgba(255,255,255,0.08)' }}>拍摄信息</Typography>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
             <Box sx={{ flex: 1 }} ref={(el: HTMLDivElement | null) => { fieldRefs.current.shootDate = el; }}>
               <TextField
@@ -520,38 +580,64 @@ const WorksManager = () => {
               value={formData.cameraInfo}
               onChange={(e) => updateFormField('cameraInfo', e.target.value)}
               fullWidth
-              sx={{ mb: 2 }}
+              sx={{ mb: 3 }}
               error={!!formErrors.cameraInfo}
               helperText={formErrors.cameraInfo || ' '}
             />
           </Box>
-          <Box ref={(el: HTMLDivElement | null) => { fieldRefs.current.sortOrder = el; }}>
-            <TextField label="排序" type="number" value={formData.sortOrder} onChange={(e) => updateFormField('sortOrder', parseInt(e.target.value) || 0)} fullWidth sx={{ mb: 2 }} error={!!formErrors.sortOrder} helperText={formErrors.sortOrder || ' '} />
-          </Box>
-          <Box sx={{ display: 'flex', gap: 4, alignItems: 'flex-start' }}>
-            <FormControlLabel
-              control={<Switch checked={formData.isFeatured} onChange={(e) => updateFormField('isFeatured', e.target.checked)} sx={{ '& .MuiSwitch-switchBase.Mui-checked': { color: 'primary.main' }, '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: 'primary.main' } }} />}
-              label="精选"
+
+          <Typography variant="subtitle2" sx={{ color: 'primary.main', fontWeight: 600, mb: 1.5, pt: 1, borderTop: '1px solid rgba(255,255,255,0.08)' }}>封面图</Typography>
+          <Box sx={{ mb: 3 }} ref={(el: HTMLDivElement | null) => { fieldRefs.current.coverImage = el; }}>
+            <ImageUploader
+              value={formData.coverImage}
+              onChange={(url) => updateFormField('coverImage', url)}
+              label="封面图"
+              aspectRatio={4 / 3}
             />
-            <Box>
+            {formErrors.coverImage && <Typography variant="caption" sx={{ color: 'error.main', display: 'block', mt: 0.5 }}>{formErrors.coverImage}</Typography>}
+          </Box>
+
+          <Typography variant="subtitle2" sx={{ color: 'primary.main', fontWeight: 600, mb: 1.5, pt: 1, borderTop: '1px solid rgba(255,255,255,0.08)' }}>发布设置</Typography>
+          <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3} sx={{ mb: 1 }} alignItems="flex-start">
+            <Box sx={{ flex: 1 }}>
+              <FormControlLabel
+                control={<Switch checked={formData.isFeatured} onChange={(e) => updateFormField('isFeatured', e.target.checked)} sx={{ '& .MuiSwitch-switchBase.Mui-checked': { color: 'primary.main' }, '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: 'primary.main' } }} />}
+                label="精选"
+              />
+              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', ml: 2 }}>
+                精选作品会优先出现在首页画廊精选推荐中
+              </Typography>
+            </Box>
+            <Box sx={{ flex: 1 }}>
               <FormControlLabel
                 control={<Switch checked={formData.isPublished} onChange={(e) => updateFormField('isPublished', e.target.checked)} sx={{ '& .MuiSwitch-switchBase.Mui-checked': { color: 'primary.main' }, '& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track': { bgcolor: 'primary.main' } }} />}
                 label="发布"
               />
-              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>
-                关闭发布则前台不可见
+              <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', ml: 2 }}>
+                开启后作品立即在公开画廊展示；关闭则为草稿，仅后台可见
               </Typography>
             </Box>
+          </Stack>
+          <Box ref={(el: HTMLDivElement | null) => { fieldRefs.current.sortOrder = el; }} sx={{ mt: 1 }}>
+            <TextField label="排序" type="number" value={formData.sortOrder} onChange={(e) => updateFormField('sortOrder', parseInt(e.target.value) || 0)} fullWidth sx={{ mb: 1 }} error={!!formErrors.sortOrder} helperText={formErrors.sortOrder || '数值越小越靠前'} />
           </Box>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setDialogOpen(false)} disabled={saving}>取消</Button>
+          <Button onClick={requestCloseDialog} disabled={saving}>取消</Button>
           <Button onClick={handleSave} disabled={saving} sx={{ color: 'primary.main' }}>{saving ? '保存中...' : '保存'}</Button>
         </DialogActions>
       </Dialog>
       <Stack alignItems="center" sx={{ mt: 3 }}>
         <Pagination count={totalPages} page={page} onChange={(_, value) => setPage(value)} />
       </Stack>
+      <ConfirmDialog
+        open={discardConfirmOpen}
+        title="放弃未保存的修改？"
+        description="当前作品表单还有未保存的内容，确定要关闭吗？"
+        confirmLabel="放弃修改"
+        onClose={() => setDiscardConfirmOpen(false)}
+        onConfirm={handleCloseDialog}
+      />
       <ConfirmDialog
         open={Boolean(deleteTarget)}
         title="删除作品"

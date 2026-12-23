@@ -267,6 +267,9 @@ const CategoriesPage = () => {
                     <MenuItem key={cat.id} value={cat.id}>{cat.name}</MenuItem>
                   ))}
               </Select>
+              <Typography variant="caption" sx={{ color: 'text.secondary', mt: 0.75, display: 'block' }}>
+                分类最多支持两级，已有子分类的顶级分类不能再归入其他分类
+              </Typography>
             </FormControl>
             <TextField
               label="排序"
@@ -295,7 +298,7 @@ const CategoriesPage = () => {
         <DialogContent>
           {deleteError && <Alert severity="error" sx={{ mb: 2, mt: 1 }}>{deleteError}</Alert>}
           <Typography color="text.secondary" sx={{ lineHeight: 1.7 }}>
-            确定删除分类“{deleteTarget?.name || ''}”？如果分类仍有关联作品或子分类，删除会被拒绝。
+            确定删除分类“{deleteTarget?.name || ''}”？删除后不可恢复。仅当分类下没有子分类和关联作品时可删除；若有关联作品或子分类，请先移动或清理后再删除。
           </Typography>
         </DialogContent>
         <DialogActions>

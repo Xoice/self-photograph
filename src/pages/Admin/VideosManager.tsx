@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Box, Typography, Container, Button, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, IconButton, Chip, Dialog, DialogTitle, DialogContent, DialogActions, TextField, CircularProgress, Alert, Switch, FormControlLabel, Pagination, Stack } from '@mui/material';
-import { Add, Edit, Delete } from '@mui/icons-material';
+import { Box, Typography, Container, Button, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, IconButton, Chip, Dialog, DialogTitle, DialogContent, DialogActions, TextField, CircularProgress, Alert, Switch, FormControlLabel, Pagination, Stack, InputAdornment } from '@mui/material';
+import { Add, Edit, Delete, Clear } from '@mui/icons-material';
 import apiClient from '@/api/client';
 import type { VideoItem, PaginatedData } from '@/types/api';
 import { getErrorMessage } from '@/utils/error';
@@ -31,6 +31,12 @@ interface FormData {
 
 const emptyForm: FormData = { title: '', slug: '', description: '', videoUrl: '', coverImage: '', category: '', durationSeconds: 0, isPublished: true, sortOrder: 0 };
 
+const actionButtonSx = (color: string) => ({
+  minWidth: { xs: 44, md: 40 },
+  minHeight: { xs: 44, md: 40 },
+  color,
+});
+
 const VideosManager = () => {
   const [videos, setVideos] = useState<VideoItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -43,21 +49,52 @@ const VideosManager = () => {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [deleteTarget, setDeleteTarget] = useState<VideoItem | null>(null);
+  const [keywordInput, setKeywordInput] = useState('');
+  const [keyword, setKeyword] = useState('');
 
   const loadVideos = useCallback((pageNumber: number, signal?: AbortSignal) => {
     setLoading(true);
     setError('');
-    apiClient.get<PaginatedData<VideoItem>>('/admin/videos', { params: { page: pageNumber, pageSize: 20 }, signal })
+    const params: Record<string, string | number> = { page: pageNumber, pageSize: 20 };
+    if (keyword) params.keyword = keyword;
+    apiClient.get<PaginatedData<VideoItem>>('/admin/videos', { params, signal })
       .then((res) => { if (!signal?.aborted) { setVideos(res.items || []); setTotalPages(res.pagination?.totalPages || 1); } })
       .catch((err) => { if (!signal?.aborted) { setVideos([]); setError(getErrorMessage(err, '加载失败')); } })
       .finally(() => { if (!signal?.aborted) setLoading(false); });
-  }, []);
+  }, [keyword]);
 
   useEffect(() => {
     const controller = new AbortController();
     loadVideos(page, controller.signal);
     return () => controller.abort();
   }, [page, loadVideos]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const next = keywordInput.trim();
+      if (next !== keyword) {
+        setKeyword(next);
+        setPage(1);
+      }
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [keywordInput, keyword]);
+
+  const handleSearch = () => {
+    const next = keywordInput.trim();
+    setPage(1);
+    if (next === keyword) {
+      loadVideos(1);
+    } else {
+      setKeyword(next);
+    }
+  };
+
+  const clearSearch = () => {
+    setKeywordInput('');
+    setKeyword('');
+    setPage(1);
+  };
 
   const handleEdit = (item: VideoItem) => {
     setEditItem(item);
@@ -116,6 +153,19 @@ const VideosManager = () => {
     }
   };
 
+  const isFiltered = Boolean(keyword || keywordInput.trim());
+  const emptyState = isFiltered ? (
+    <>
+      <Typography sx={{ color: 'text.secondary' }}>未找到匹配的视频</Typography>
+      <Button size="small" variant="outlined" onClick={clearSearch}>清空搜索</Button>
+    </>
+  ) : (
+    <>
+      <Typography sx={{ color: 'text.secondary' }}>暂无视频</Typography>
+      <Button size="small" variant="contained" startIcon={<Add />} onClick={handleNew}>新增视频</Button>
+    </>
+  );
+
   return (
     <Container maxWidth="lg" sx={{ py: 4 }}>
       {error && (
@@ -133,6 +183,28 @@ const VideosManager = () => {
         >
           新增视频
         </Button>
+        <Stack direction="row" spacing={1.5} alignItems="center" sx={{ ml: 'auto', width: { xs: '100%', sm: 'auto' } }}>
+          <TextField
+            label="搜索视频"
+            placeholder="搜索视频标题或描述…"
+            value={keywordInput}
+            onChange={(event) => setKeywordInput(event.target.value)}
+            onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); handleSearch(); } }}
+            size="small"
+            fullWidth
+            sx={{ maxWidth: { sm: 300 } }}
+            InputProps={{
+              endAdornment: keywordInput ? (
+                <InputAdornment position="end">
+                  <IconButton size="small" aria-label="清空搜索" onClick={clearSearch}>
+                    <Clear fontSize="small" />
+                  </IconButton>
+                </InputAdornment>
+              ) : null,
+            }}
+          />
+          <Button variant="outlined" onClick={handleSearch} sx={{ whiteSpace: 'nowrap' }}>搜索</Button>
+        </Stack>
       </Box>
 
       {loading ? (
@@ -142,9 +214,9 @@ const VideosManager = () => {
         <Box sx={{ display: { xs: 'grid', md: 'none' }, gap: 1.5 }}>
           {videos.map((video) => <Box key={video.id} sx={{ p: 2, bgcolor: '#111', border: '1px solid #222', borderRadius: 1 }}>
             <Stack direction="row" justifyContent="space-between" alignItems="flex-start" gap={2}><Box sx={{ minWidth: 0 }}><Typography sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{video.title}</Typography><Typography variant="body2" sx={{ color: 'text.secondary' }}>{video.category || '未分类'} · {video.durationText || '未设置时长'}</Typography></Box><Chip label={video.isPublished ? '已发布' : '草稿'} size="small" sx={{ color: video.isPublished ? '#4caf50' : '#888', bgcolor: video.isPublished ? 'rgba(76,175,80,0.2)' : 'rgba(255,255,255,0.1)' }} /></Stack>
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 1 }}><IconButton size="small" onClick={() => handleEdit(video)} aria-label={`编辑 ${video.title}`} sx={{ color: 'text.secondary' }}><Edit /></IconButton><IconButton size="small" onClick={() => setDeleteTarget(video)} aria-label={`删除 ${video.title}`} sx={{ color: '#f44336' }}><Delete /></IconButton></Box>
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 1.5, mt: 1 }}><IconButton size="small" onClick={() => handleEdit(video)} aria-label={`编辑 ${video.title}`} sx={actionButtonSx('text.secondary')}><Edit /></IconButton><IconButton size="small" onClick={() => setDeleteTarget(video)} aria-label={`删除 ${video.title}`} sx={actionButtonSx('#f44336')}><Delete /></IconButton></Box>
           </Box>)}
-          {videos.length === 0 && <Typography sx={{ py: 5, textAlign: 'center', color: 'text.secondary' }}>暂无视频</Typography>}
+          {videos.length === 0 && <Stack spacing={2} alignItems="center" sx={{ py: 5 }}>{emptyState}</Stack>}
         </Box>
         <TableContainer component={Paper} sx={{ display: { xs: 'none', md: 'block' }, bgcolor: '#111', border: '1px solid #222', overflowX: 'auto' }}>
           <Table>
@@ -170,11 +242,20 @@ const VideosManager = () => {
                     }} />
                   </TableCell>
                   <TableCell>
-                    <IconButton size="small" onClick={() => handleEdit(video)} sx={{ color: 'text.secondary' }}><Edit /></IconButton>
-                    <IconButton size="small" onClick={() => setDeleteTarget(video)} sx={{ color: '#f44336' }} aria-label={`删除 ${video.title}`}><Delete /></IconButton>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <IconButton size="small" onClick={() => handleEdit(video)} aria-label={`编辑 ${video.title}`} sx={actionButtonSx('text.secondary')}><Edit /></IconButton>
+                      <IconButton size="small" onClick={() => setDeleteTarget(video)} sx={actionButtonSx('#f44336')} aria-label={`删除 ${video.title}`}><Delete /></IconButton>
+                    </Box>
                   </TableCell>
                 </TableRow>
               ))}
+              {videos.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={5} sx={{ py: 5, textAlign: 'center', color: 'text.secondary' }}>
+                    <Stack spacing={2} alignItems="center">{emptyState}</Stack>
+                  </TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
         </TableContainer>

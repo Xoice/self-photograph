@@ -1,6 +1,6 @@
 import { useParams, useNavigate } from 'react-router-dom';
-import { Box, Typography, Container, Card, CardContent, Grid, Button, Chip, Skeleton, Alert, Stack, Link } from '@mui/material';
-import { CalendarToday, LocationOn, People, CheckCircle, ArrowBack, Phone, Email, Chat, ExpandMore, ExpandLess } from '@mui/icons-material';
+import { Box, Typography, Container, Card, CardContent, Grid, Button, Chip, Skeleton, Alert, Stack, Link, IconButton, Snackbar } from '@mui/material';
+import { CalendarToday, LocationOn, People, CheckCircle, ArrowBack, Phone, Email, Chat, ExpandMore, ExpandLess, ContentCopy, Check } from '@mui/icons-material';
 import { LinearProgress, Collapse } from '@mui/material';
 import { useRef, useState, useCallback, useEffect, useMemo } from 'react';
 import { useGSAP } from '@gsap/react';
@@ -14,10 +14,27 @@ import { prefersReducedMotion } from '@/utils/motion';
 import { getFriendlyErrorMessage } from '@/utils/error';
 
 const formatDate = (dateStr?: string | null) => {
-  if (!dateStr) return '--';
+  if (!dateStr) return '';
   const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return '--';
+  if (isNaN(d.getTime())) return '';
   return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+};
+
+const formatDateRange = (startDate?: string | null, endDate?: string | null) => {
+  const start = formatDate(startDate);
+  const end = formatDate(endDate);
+  if (start && end) return `${start} - ${end}`;
+  if (start) return `${start} 起`;
+  if (end) return `截至 ${end}`;
+  return '日期待定';
+};
+
+const workshopStatusText: Record<string, string> = {
+  registration_open: '报名中',
+  full: '已满员',
+  closed: '已截止',
+  draft: '未开放',
+  published: '即将开放',
 };
 
 const WorkshopDetailPage = () => {
@@ -26,7 +43,39 @@ const WorkshopDetailPage = () => {
   const navigate = useNavigate();
   const { data: workshop, isLoading, isError, error, refetch } = useWorkshop(slug || '');
   const [enrollOpen, setEnrollOpen] = useState(false);
+  const [wechatCopied, setWechatCopied] = useState(false);
+  const [snackbarMsg, setSnackbarMsg] = useState('');
+  const wechatTimerRef = useRef<ReturnType<typeof setTimeout>>(null);
   const [expandedDays, setExpandedDays] = useState<Set<number>>(() => new Set([0]));
+
+  useEffect(() => () => {
+    if (wechatTimerRef.current) clearTimeout(wechatTimerRef.current);
+  }, []);
+
+  const handleCopyWechat = async () => {
+    const wechat = workshop?.contact?.wechat;
+    if (!wechat) return;
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(wechat);
+      ok = true;
+    } catch {
+      const input = document.createElement('input');
+      input.value = wechat;
+      document.body.appendChild(input);
+      input.select();
+      ok = document.execCommand('copy');
+      document.body.removeChild(input);
+    }
+    if (ok) {
+      setWechatCopied(true);
+      setSnackbarMsg('已复制微信号');
+      if (wechatTimerRef.current) clearTimeout(wechatTimerRef.current);
+      wechatTimerRef.current = setTimeout(() => setWechatCopied(false), 2000);
+    } else {
+      setSnackbarMsg('复制失败，请手动复制微信号');
+    }
+  };
   const itinerary = useMemo(
     () => [...(workshop?.itinerary ?? [])].sort((a, b) => a.dayIndex - b.dayIndex),
     [workshop?.itinerary],
@@ -202,9 +251,7 @@ const WorkshopDetailPage = () => {
                     <Box>
                       <Typography variant="body2" sx={{ color: '#888' }}>出行时间</Typography>
                       <Typography variant="h6" sx={{ color: '#EAEAEA' }}>
-                        {formatDate(workshop.startDate) === '--' && formatDate(workshop.endDate) === '--'
-                          ? '日期待定'
-                          : `${formatDate(workshop.startDate)} - ${formatDate(workshop.endDate)}`}
+                        {formatDateRange(workshop.startDate, workshop.endDate)}
                       </Typography>
                     </Box>
                   </Stack>
@@ -403,7 +450,7 @@ const WorkshopDetailPage = () => {
                     {workshop.priceText}
                   </Typography>
                   <Typography variant="body2" sx={{ color: '#888' }}>
-                    {workshop.level} · {workshop.durationText} · {workshop.status === 'registration_open' ? '报名中' : workshop.status === 'full' ? '已满员' : workshop.status === 'closed' ? '已结束' : workshop.status === 'draft' ? '草稿' : '已发布'}
+                    {workshop.level} · {workshop.durationText} · {workshopStatusText[workshop.status] || '即将开放'}
                   </Typography>
                 </Box>
                 <Button
@@ -455,14 +502,82 @@ const WorkshopDetailPage = () => {
                   {workshop.contact.email}
                 </Link>
               </Stack>
-              <Stack direction="row" spacing={1} alignItems="center">
-                <Chat sx={{ color: 'primary.main', fontSize: 20 }} />
-                <Typography variant="body1" sx={{ color: '#aaa' }}>{workshop.contact.wechat}</Typography>
-              </Stack>
+              {workshop.contact.wechat && (
+                <Stack direction="row" spacing={0.5} alignItems="center">
+                  <Chat sx={{ color: 'primary.main', fontSize: 20, mr: 0.5 }} />
+                  <Typography variant="body1" sx={{ color: '#aaa' }}>{workshop.contact.wechat}</Typography>
+                  <IconButton
+                    size="small"
+                    onClick={handleCopyWechat}
+                    aria-label="复制微信号"
+                    sx={{ color: wechatCopied ? 'primary.main' : 'text.secondary' }}
+                  >
+                    {wechatCopied ? <Check fontSize="small" /> : <ContentCopy fontSize="small" />}
+                  </IconButton>
+                  <Box component="span" aria-live="polite" sx={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>
+                    {wechatCopied ? '已复制微信号' : ''}
+                  </Box>
+                </Stack>
+              )}
             </Stack>
           </Box>
         )}
       </Container>
+
+      {workshop.status === 'registration_open' && (
+        <Box
+          sx={{
+            display: { xs: 'flex', md: 'none' },
+            position: 'fixed',
+            bottom: 0,
+            left: 0,
+            right: 0,
+            zIndex: 1100,
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 2,
+            px: 2,
+            pt: 1.5,
+            pb: 'calc(12px + env(safe-area-inset-bottom))',
+            bgcolor: 'rgba(10,10,10,0.92)',
+            backdropFilter: 'blur(12px)',
+            borderTop: '1px solid rgba(224,164,88,0.25)',
+          }}
+        >
+          <Box sx={{ minWidth: 0 }}>
+            <Typography variant="caption" sx={{ color: '#888', display: 'block' }}>研学费用</Typography>
+            <Typography variant="h6" sx={{ color: 'primary.main', fontWeight: 700, lineHeight: 1.3 }}>
+              {workshop.priceText}
+            </Typography>
+          </Box>
+          <Button
+            variant="contained"
+            onClick={() => setEnrollOpen(true)}
+            sx={{
+              bgcolor: 'primary.main',
+              color: '#000',
+              fontWeight: 600,
+              px: 4,
+              py: 1,
+              flexShrink: 0,
+              '&:hover': { bgcolor: 'rgba(224, 164, 88, 0.85)' },
+            }}
+          >
+            立即报名
+          </Button>
+        </Box>
+      )}
+
+      <Box aria-hidden sx={{ display: workshop.status === 'registration_open' ? { xs: 'block', md: 'none' } : 'none', height: 76 }} />
+
+      <Snackbar
+        open={Boolean(snackbarMsg)}
+        autoHideDuration={2000}
+        onClose={() => setSnackbarMsg('')}
+        message={snackbarMsg}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        sx={{ bottom: { xs: workshop.status === 'registration_open' ? 96 : 24, md: 24 } }}
+      />
 
       {workshop && (
         <EnrollmentDialog

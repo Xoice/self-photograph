@@ -24,14 +24,21 @@ const BioSection = () => {
 
   useGSAP(() => {
     if (prefersReducedMotion()) return;
-    gsap.fromTo('.bio-content',
-      { y: 50, opacity: 0 },
+    gsap.fromTo('.bio-image-wrap',
+      { clipPath: 'inset(0 0 100% 0)', scale: 1.04 },
       {
-        y: 0, opacity: 1, duration: 1, stagger: 0.2, ease: 'power3.out',
-        scrollTrigger: { trigger: sectionRef.current, start: 'top 90%' },
+        clipPath: 'inset(0 0 0% 0)', scale: 1, duration: 1.15, ease: 'power3.out',
+        scrollTrigger: { trigger: sectionRef.current, start: 'top 85%' },
       },
     );
-  }, { scope: sectionRef, dependencies: [config] });
+    gsap.fromTo('.bio-content',
+      { opacity: 0, y: 18 },
+      {
+        opacity: 1, y: 0, duration: 0.85, stagger: 0.12, ease: 'power2.out',
+        scrollTrigger: { trigger: sectionRef.current, start: 'top 85%' },
+      },
+    );
+  }, { scope: sectionRef, dependencies: [config, bioImage] });
 
   // 异步数据加载后刷新 ScrollTrigger 位置
   useEffect(() => {
@@ -43,7 +50,7 @@ const BioSection = () => {
       <Container maxWidth="xl">
         <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: { xs: 6, md: 10 }, alignItems: 'center' }}>
           {bioImage && (
-            <Box className="bio-content" sx={{ flex: { xs: '0 0 100%', md: '0 0 40%' }, maxWidth: { xs: '100%', md: '500px' }, position: 'relative' }}>
+            <Box className="bio-image-wrap" sx={{ flex: { xs: '0 0 100%', md: '0 0 40%' }, maxWidth: { xs: '100%', md: '500px' }, position: 'relative', overflow: 'hidden', borderRadius: 1 }}>
               <ResponsiveImage
                 src={getImageSource(bioImage, config?.bioImageVariants, 'medium')}
                 alt={bioTitle}
@@ -65,7 +72,7 @@ const BioSection = () => {
             </Box>
           )}
           <Stack spacing={4} sx={{ flex: 1 }}>
-          <Typography className="bio-content" variant="h2" sx={{ fontSize: { xs: '3rem', md: '4rem' } }}>
+          <Typography className="bio-content" variant="h2" sx={{ fontSize: { xs: '2.6rem', md: '4rem' }, fontWeight: 600 }}>
             {bioTitle}
           </Typography>
           {bioParagraphs.map((para, idx) => (

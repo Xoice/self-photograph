@@ -1,16 +1,40 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Box, Typography, TextField, Button, Alert, Container, Paper } from '@mui/material';
 import { useAuth } from '@/contexts/AuthContext';
-import { getErrorMessage } from '@/utils/error';
+import { getFriendlyErrorMessage } from '@/utils/error';
+
+function resolveFrom(state: unknown, search: string): string {
+  const stateFrom = (state as { from?: unknown } | null)?.from;
+  if (typeof stateFrom === 'string' && stateFrom.startsWith('/admin') && !stateFrom.startsWith('/admin/login')) {
+    return stateFrom;
+  }
+  const params = new URLSearchParams(search);
+  const queryFrom = params.get('from');
+  if (queryFrom && queryFrom.startsWith('/admin') && !queryFrom.startsWith('/admin/login')) {
+    return queryFrom;
+  }
+  return '/admin';
+}
 
 const LoginPage = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const { login } = useAuth();
+  const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const state = (location.state || {}) as { from?: unknown; expired?: unknown };
+  const from = resolveFrom(location.state, location.search);
+  const initialExpired = state.expired === true || new URLSearchParams(location.search).get('expired') === '1';
+  const [expiredDismissed, setExpiredDismissed] = useState(false);
+  const showExpired = initialExpired && !expiredDismissed && !error;
+
+  if (isAuthenticated) {
+    return <Navigate to={from} replace />;
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -18,9 +42,10 @@ const LoginPage = () => {
     setLoading(true);
     try {
       await login({ email, password });
-      navigate('/admin');
+      setExpiredDismissed(true);
+      navigate(from, { replace: true });
     } catch (err: unknown) {
-      setError(getErrorMessage(err, '登录失败，请检查邮箱和密码'));
+      setError(getFriendlyErrorMessage(err, '登录失败，请检查邮箱和密码'));
     } finally {
       setLoading(false);
     }
@@ -89,6 +114,11 @@ const LoginPage = () => {
                 '& .MuiInputLabel-root.Mui-focused': { color: 'primary.main' },
               }}
             />
+            {showExpired && (
+              <Alert severity="warning" sx={{ mb: 3 }}>
+                登录状态已失效，请重新登录（您之前在页面未保存的修改可能已丢失）
+              </Alert>
+            )}
             <Button
               type="submit"
               variant="contained"

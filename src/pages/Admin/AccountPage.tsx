@@ -1,9 +1,16 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Container, Typography, Box, TextField, Button, Alert, Paper, InputAdornment, IconButton, Divider } from '@mui/material';
 import { Visibility, VisibilityOff, Lock, Email } from '@mui/icons-material';
 import { changePassword, changeEmail } from '@/api/auth';
-import { getErrorMessage } from '@/utils/error';
+import { getFriendlyErrorMessage } from '@/utils/error';
 import { useAuth } from '@/contexts/AuthContext';
+
+function isWrongPasswordError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const e = err as { status?: unknown; message?: unknown };
+  return Boolean(e.message && typeof e.message === 'string' && e.message.includes('当前密码') && (e.status === undefined || e.status === 400 || e.status === 401));
+}
 
 const inputSx = {
   '& .MuiOutlinedInput-root': {
@@ -17,19 +24,27 @@ const inputSx = {
 };
 
 const AccountPage = () => {
-  const { user, updateUser } = useAuth();
+  const { user, updateUser, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleRelogin = () => {
+    logout();
+    navigate('/admin/login');
+  };
 
   // --- 修改邮箱 ---
   const [emailPassword, setEmailPassword] = useState('');
   const [newEmail, setNewEmail] = useState('');
   const [showEmailPwd, setShowEmailPwd] = useState(false);
   const [emailError, setEmailError] = useState('');
+  const [emailPwdWrong, setEmailPwdWrong] = useState(false);
   const [emailSuccess, setEmailSuccess] = useState(false);
   const [emailLoading, setEmailLoading] = useState(false);
 
   const handleEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setEmailError('');
+    setEmailPwdWrong(false);
     setEmailSuccess(false);
     if (!newEmail || !emailPassword) {
       setEmailError('请填写新邮箱和当前密码');
@@ -51,7 +66,8 @@ const AccountPage = () => {
       setEmailPassword('');
       setNewEmail('');
     } catch (err: unknown) {
-      setEmailError(getErrorMessage(err, '修改失败'));
+      if (isWrongPasswordError(err)) setEmailPwdWrong(true);
+      setEmailError(getFriendlyErrorMessage(err, '修改失败'));
     } finally {
       setEmailLoading(false);
     }
@@ -100,7 +116,7 @@ const AccountPage = () => {
       setNewPassword('');
       setConfirmPassword('');
     } catch (err: unknown) {
-      setPwdError(getErrorMessage(err, '修改失败'));
+      setPwdError(getFriendlyErrorMessage(err, '修改失败'));
     } finally {
       setPwdLoading(false);
     }
@@ -126,8 +142,13 @@ const AccountPage = () => {
           </Alert>
         )}
         {emailSuccess && (
-          <Alert severity="success" sx={{ mb: 3, bgcolor: 'rgba(76,175,80,0.1)', color: '#4caf50' }} onClose={() => setEmailSuccess(false)}>
-            邮箱修改成功，下次登录请使用新邮箱。
+          <Alert
+            severity="success"
+            sx={{ mb: 3 }}
+            onClose={() => setEmailSuccess(false)}
+            action={<Button color="inherit" size="small" onClick={handleRelogin} sx={{ whiteSpace: 'nowrap' }}>立即重新登录</Button>}
+          >
+            邮箱修改成功，下次登录请使用新邮箱。修改后当前已登录会话在 token 过期前仍可能有效，建议重新登录。
           </Alert>
         )}
 
@@ -149,11 +170,11 @@ const AccountPage = () => {
             label="当前密码"
             type={showEmailPwd ? 'text' : 'password'}
             value={emailPassword}
-            onChange={(e) => setEmailPassword(e.target.value)}
+            onChange={(e) => { setEmailPassword(e.target.value); setEmailPwdWrong(false); }}
             fullWidth
             required
-            error={!!emailError && !emailPassword}
-            helperText="验证当前密码以确认操作"
+            error={emailPwdWrong || (!!emailError && !emailPassword)}
+            helperText={emailPwdWrong ? '当前密码错误' : '验证当前密码以确认操作'}
             sx={{ mb: 4, ...inputSx }}
             InputProps={{
               startAdornment: <InputAdornment position="start"><Lock sx={{ color: 'text.secondary', fontSize: 20 }} /></InputAdornment>,
@@ -192,8 +213,13 @@ const AccountPage = () => {
           </Alert>
         )}
         {pwdSuccess && (
-          <Alert severity="success" sx={{ mb: 3, bgcolor: 'rgba(76,175,80,0.1)', color: '#4caf50' }} onClose={() => setPwdSuccess(false)}>
-            密码修改成功，下次登录请使用新密码。
+          <Alert
+            severity="success"
+            sx={{ mb: 3 }}
+            onClose={() => setPwdSuccess(false)}
+            action={<Button color="inherit" size="small" onClick={handleRelogin} sx={{ whiteSpace: 'nowrap' }}>立即重新登录</Button>}
+          >
+            密码修改成功，下次登录请使用新密码。修改后当前已登录会话在 token 过期前仍可能有效，建议重新登录。
           </Alert>
         )}
 
@@ -257,7 +283,7 @@ const AccountPage = () => {
               ),
             }}
           />
-          <Box sx={{ display: 'flex', gap: 2 }}>
+          <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
             <Button
               type="submit"
               variant="contained"

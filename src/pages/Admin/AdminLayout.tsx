@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation, Outlet } from 'react-router-dom';
-import { Box, Typography, List, ListItem, ListItemButton, ListItemIcon, ListItemText, IconButton, Divider, CircularProgress } from '@mui/material';
+import { Box, Typography, List, ListItem, ListItemButton, ListItemIcon, ListItemText, IconButton, Divider, CircularProgress, Drawer, Button } from '@mui/material';
 import { Dashboard, Image, OndemandVideo, School, Logout, Menu as MenuIcon, Close, PhotoLibrary, Category, Mail, Settings, AccountCircle } from '@mui/icons-material';
 import { useAuth } from '@/contexts/AuthContext';
 import type { UserProfile } from '@/api/auth';
@@ -20,18 +20,41 @@ const menuItems = [
 ];
 
 const AdminLayout = () => {
-  const { user, loading, isAuthenticated, logout } = useAuth();
+  const { user, loading, isAuthenticated, authError, logout, retryAuth } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { isDirty, setDirty } = useUnsavedChanges();
   const [pendingPath, setPendingPath] = useState<string | null>(null);
+  const authEventRef = useRef<'expired' | 'manual' | null>(null);
+  const hadAuthenticatedRef = useRef(false);
 
   useEffect(() => {
-    if (!loading && !isAuthenticated) {
-      navigate('/admin/login');
+    const onUnauthorized = () => {
+      authEventRef.current = 'expired';
+    };
+    window.addEventListener('auth:unauthorized', onUnauthorized);
+    return () => window.removeEventListener('auth:unauthorized', onUnauthorized);
+  }, []);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      hadAuthenticatedRef.current = true;
+      authEventRef.current = null;
+      return;
     }
-  }, [loading, isAuthenticated, navigate]);
+    if (authError) return;
+    if (!loading && !isAuthenticated) {
+      const wasExpired = authEventRef.current === 'expired' || (hadAuthenticatedRef.current && authEventRef.current !== 'manual');
+      const from = location.pathname + location.search;
+      authEventRef.current = null;
+      hadAuthenticatedRef.current = false;
+      navigate('/admin/login', {
+        replace: true,
+        state: wasExpired ? { expired: true, from } : { from },
+      });
+    }
+  }, [loading, isAuthenticated, authError, navigate, location.pathname, location.search]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- 路由变更后关闭侧栏，属外部状态同步
@@ -39,6 +62,14 @@ const AdminLayout = () => {
   }, [location]);
 
   if (loading || !isAuthenticated) {
+    if (!loading && authError) {
+      return (
+        <Box sx={{ minHeight: '100vh', bgcolor: '#050505', display: 'flex', flexDirection: 'column', gap: 2, justifyContent: 'center', alignItems: 'center', px: 3, textAlign: 'center' }}>
+          <Typography sx={{ color: 'text.secondary' }}>{authError}</Typography>
+          <Button variant="outlined" onClick={retryAuth} sx={{ minHeight: 44 }}>重试</Button>
+        </Box>
+      );
+    }
     return (
       <Box sx={{ minHeight: '100vh', bgcolor: '#050505', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
         <CircularProgress sx={{ color: 'primary.main' }} />
@@ -46,11 +77,14 @@ const AdminLayout = () => {
     );
   }
 
+  const handleCloseSidebar = () => setSidebarOpen(false);
+
   const handleLogout = () => {
     if (isDirty) {
       setPendingPath('/admin/login');
       return;
     }
+    authEventRef.current = 'manual';
     logout();
     navigate('/admin/login');
   };
@@ -69,6 +103,7 @@ const AdminLayout = () => {
     const path = pendingPath;
     setPendingPath(null);
     if (path === '/admin/login') {
+      authEventRef.current = 'manual';
       logout();
     }
     navigate(path);
@@ -78,7 +113,6 @@ const AdminLayout = () => {
 
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: '#050505', display: 'flex' }}>
-      {/* Mobile header */}
       <Box
         sx={{
           display: { xs: 'flex', md: 'none' },
@@ -96,19 +130,18 @@ const AdminLayout = () => {
           zIndex: 1100,
         }}
       >
-        <IconButton aria-label="打开后台菜单" onClick={() => setSidebarOpen(true)} sx={{ color: 'inherit' }}>
+        <IconButton aria-label="打开后台菜单" onClick={() => setSidebarOpen(true)} sx={{ color: 'inherit', width: 44, height: 44 }}>
           <MenuIcon />
         </IconButton>
         <Typography variant="h6" sx={{ fontWeight: 700, color: 'primary.main' }}>
           XOICE Admin
         </Typography>
-        <Box sx={{ width: 40 }} />
+        <Box sx={{ width: 44 }} />
       </Box>
 
-      {/* Sidebar */}
       <Box
         sx={{
-          width: { xs: 'min(86vw, 320px)', sm: sidebarWidth },
+          width: sidebarWidth,
           flexShrink: 0,
           bgcolor: '#0a0a0a',
           borderRight: '1px solid #222',
@@ -124,43 +157,34 @@ const AdminLayout = () => {
         <SidebarContent user={user} location={location} onLogout={handleLogout} onNavigate={handleNavigate} />
       </Box>
 
-      {/* Mobile drawer */}
-      {sidebarOpen && (
-        <Box
-          sx={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            bgcolor: 'rgba(0,0,0,0.5)',
-            zIndex: 1100,
-            display: { xs: 'block', md: 'none' },
-          }}
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
-      <Box
-        sx={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          bottom: 0,
-          width: sidebarWidth,
-          bgcolor: '#0a0a0a',
-          borderRight: '1px solid #222',
-          zIndex: 1200,
-          display: { xs: sidebarOpen ? 'flex' : 'none', md: 'none' },
-          flexDirection: 'column',
+      <Drawer
+        anchor="left"
+        open={sidebarOpen}
+        onClose={handleCloseSidebar}
+        sx={{ display: { xs: 'block', md: 'none' }, '& .MuiBackdrop-root': { bgcolor: 'rgba(0,0,0,0.5)' } }}
+        slotProps={{
+          paper: {
+            sx: {
+              width: 'min(86vw, 320px)',
+              bgcolor: '#0a0a0a',
+              color: 'text.primary',
+              borderRight: '1px solid #222',
+              pb: 'env(safe-area-inset-bottom)',
+              display: 'flex',
+              flexDirection: 'column',
+            },
+          },
         }}
       >
         <Box sx={{ display: 'flex', justifyContent: 'flex-end', p: 1, pt: 'calc(0.5rem + env(safe-area-inset-top))' }}>
-          <IconButton aria-label="关闭后台菜单" onClick={() => setSidebarOpen(false)} sx={{ color: 'inherit' }}>
+          <IconButton aria-label="关闭后台菜单" onClick={handleCloseSidebar} sx={{ color: 'inherit', width: 44, height: 44 }}>
             <Close />
           </IconButton>
         </Box>
+        <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
           <SidebarContent user={user} location={location} onLogout={handleLogout} onNavigate={handleNavigate} />
-      </Box>
+        </Box>
+      </Drawer>
 
       <ConfirmDialog
         open={Boolean(pendingPath)}
@@ -171,7 +195,6 @@ const AdminLayout = () => {
         onConfirm={handleDiscardAndNavigate}
       />
 
-      {/* Main content */}
       <Box
         component="main"
         sx={{
@@ -201,7 +224,7 @@ function SidebarContent({ user, location, onLogout, onNavigate }: { user: UserPr
 
       <Divider sx={{ borderColor: '#222' }} />
 
-      <List sx={{ flex: 1, px: 1, py: 2 }}>
+      <List sx={{ flex: 1, px: 1, py: 2, overflowY: 'auto' }}>
         {menuItems.map((item) => {
           const isActive = item.path === '/admin/workshops'
             ? location.pathname.startsWith('/admin/workshops')
@@ -244,7 +267,7 @@ function SidebarContent({ user, location, onLogout, onNavigate }: { user: UserPr
         </Typography>
         <ListItemButton
           onClick={onLogout}
-          sx={{ borderRadius: 1, px: 2 }}
+          sx={{ borderRadius: 1, px: 2, minHeight: 44 }}
         >
           <ListItemIcon sx={{ color: 'text.secondary', minWidth: 40 }}>
             <Logout />

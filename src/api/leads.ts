@@ -33,6 +33,8 @@ export function updateContactLeadStatus(id: string, status: string) {
 export function getAdminEnrollments(query?: {
   page?: number;
   pageSize?: number;
+  status?: string;
+  keyword?: string;
 }) {
   return apiClient.get('/admin/leads/workshop-enrollments', { params: query });
 }

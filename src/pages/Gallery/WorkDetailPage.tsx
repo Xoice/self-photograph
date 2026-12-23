@@ -1,6 +1,6 @@
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Box, Typography, Container, Chip, Button, Skeleton, Alert, Stack } from '@mui/material';
-import { ArrowBack, CalendarToday, LocationOn, CameraAlt, Home } from '@mui/icons-material';
+import { ArrowBack, CalendarToday, LocationOn, CameraAlt, Home, ZoomIn } from '@mui/icons-material';
 import { useRef, useState } from 'react';
 import { useGSAP } from '@gsap/react';
 import { gsap } from '@/utils/gsap';
@@ -25,26 +25,32 @@ const WorkDetailPage = () => {
   const [lightboxIndex, setLightboxIndex] = useState(0);
 
   useGSAP(() => {
-    if (prefersReducedMotion()) return;
-    if (!work) return;
+    if (prefersReducedMotion() || !work || !containerRef.current) return;
     gsap.fromTo('.work-header',
       { y: 50, opacity: 0 },
-      { y: 0, opacity: 1, duration: 1, ease: 'power3.out' },
+      { y: 0, opacity: 1, duration: 1, ease: 'power3.out', clearProps: 'opacity,transform' },
     );
-    gsap.fromTo('.work-section',
-      { y: 50, opacity: 0 },
+    const sections = gsap.utils.toArray<HTMLElement>('.work-section', containerRef.current);
+    const triggers = sections.map((el) => gsap.fromTo(el,
+      { y: 36, opacity: 0 },
       {
         y: 0,
         opacity: 1,
         duration: 0.8,
-        stagger: 0.2,
         ease: 'power3.out',
+        clearProps: 'opacity,transform',
         scrollTrigger: {
-          trigger: containerRef.current,
-          start: 'top 80%',
+          trigger: el,
+          start: 'top 85%',
         },
       },
-    );
+    ));
+    return () => {
+      triggers.forEach((tween) => {
+        tween.scrollTrigger?.kill();
+        tween.kill();
+      });
+    };
   }, { scope: containerRef, dependencies: [work] });
 
   if (isLoading) {
@@ -198,21 +204,65 @@ const WorkDetailPage = () => {
           </Stack>
         </Box>
 
-        <Box className="work-section" sx={{ mb: 8 }}>
-          <ResponsiveImage src={getImageSource(work.coverImage, work.coverImageVariants, 'medium')} fallbackSrc={work.coverImage} srcSet={getImageSrcSet(work.coverImageVariants, 'medium')} alt={work.title} sizes="(min-width: 1248px) 1104px, calc(100vw - 48px)"
-           tabIndex={0}
-           role="button"
+        <Box
+          className="work-section"
           onClick={() => { setLightboxIndex(0); setLightboxOpen(true); }}
           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setLightboxIndex(0); setLightboxOpen(true); } }}
-           sx={{
+          role="button"
+          tabIndex={0}
+          aria-label={`放大查看 ${work.title}`}
+          sx={{
+            position: 'relative',
             width: '100%',
-            height: 'auto',
-            display: 'block',
-             cursor: 'pointer',
-             transition: 'opacity 0.3s',
-             '&:hover': { opacity: 0.85 },
+            minHeight: { xs: 240, md: 420 },
+            mb: 8,
+            borderRadius: 1,
+            overflow: 'hidden',
+            bgcolor: '#0d0d0d',
+            cursor: 'zoom-in',
+            '&:hover .cover-zoom-hint': { bgcolor: 'rgba(0,0,0,0.75)', color: 'primary.main' },
+          }}
+        >
+          <ResponsiveImage
+            src={getImageSource(work.coverImage, work.coverImageVariants, 'medium')}
+            fallbackSrc={work.coverImage}
+            srcSet={getImageSrcSet(work.coverImageVariants, 'medium')}
+            alt={work.title}
+            sizes="(min-width: 1248px) 1104px, calc(100vw - 48px)"
+            placeholderAspectRatio="16/9"
+            sx={{
+              width: '100%',
+              height: 'auto',
+              minHeight: { xs: 240, md: 420 },
+              display: 'block',
+              cursor: 'zoom-in',
+              transition: 'opacity 0.3s',
+              '&:hover': { opacity: 0.88 },
             }}
           />
+          <Box
+            className="cover-zoom-hint"
+            sx={{
+              position: 'absolute',
+              right: { xs: 12, md: 20 },
+              bottom: { xs: 12, md: 20 },
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 0.75,
+              px: 1.75,
+              py: 0.75,
+              borderRadius: 999,
+              bgcolor: 'rgba(0,0,0,0.6)',
+              backdropFilter: 'blur(6px)',
+              color: '#fff',
+              fontSize: '0.85rem',
+              pointerEvents: 'none',
+              transition: 'background-color 0.25s ease, color 0.25s ease',
+            }}
+          >
+            <ZoomIn sx={{ fontSize: 18 }} />
+            放大查看
+          </Box>
         </Box>
 
         {work.description && (
@@ -220,7 +270,16 @@ const WorkDetailPage = () => {
             <Typography variant="h2" sx={{ fontSize: '1.5rem', fontWeight: 600, mb: 3, color: 'text.primary' }}>
               作品介绍
             </Typography>
-            <Typography variant="body1" sx={{ color: '#aaa', lineHeight: 1.8, whiteSpace: 'pre-line' }}>
+            <Typography
+              variant="body1"
+              sx={{
+                color: '#aaa',
+                fontSize: '1.05rem',
+                lineHeight: 1.85,
+                maxWidth: { xs: '100%', md: 760 },
+                whiteSpace: 'pre-line',
+              }}
+            >
               {work.description}
             </Typography>
           </Box>
