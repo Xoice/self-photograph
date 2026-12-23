@@ -1,11 +1,14 @@
-import { Box, Typography, Stack } from '@mui/material';
+import { Box, Typography, Stack, Button, ButtonBase } from '@mui/material';
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import gsap from 'gsap';
 import { lazy, Suspense, useRef, useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useSiteConfig } from '@/hooks/useSiteConfig';
 import { useGalleryWorks } from '@/hooks/useGalleryWorks';
 import ResponsiveImage from '@/components/ui/ResponsiveImage';
 import SEOHead from '@/components/ui/SEOHead';
 import { getImageSource, getImageSrcSet } from '@/utils/imageVariants';
+import { handleNavigation } from '@/utils/navigation';
 import { prefersReducedMotion, usePrefersReducedMotion } from '@/utils/motion';
 
 const HeroCanvas = lazy(() => import('../../../components/three/HeroCanvas'));
@@ -31,6 +34,8 @@ const HeroFallback = () => (
 
 const HeroSection = () => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+  const location = useLocation();
   const [canvasVisible, setCanvasVisible] = useState(true);
   const reducedMotion = usePrefersReducedMotion();
   const canvasEligible = useState(() => {
@@ -208,7 +213,17 @@ const HeroSection = () => {
       <Stack
         justifyContent="center"
         alignItems="center"
-        sx={{ height: '100%', position: 'relative', zIndex: 10, pointerEvents: 'none', perspective: '800px' }}
+        sx={{
+          height: '100%',
+          position: 'relative',
+          zIndex: 10,
+          pointerEvents: 'none',
+          perspective: '800px',
+          px: 2,
+          '@media (max-height: 760px)': {
+            pb: 4,
+          },
+        }}
       >
         {titleParts.length > 0 && (
           <Typography
@@ -234,9 +249,10 @@ const HeroSection = () => {
             className="hero-subtitle"
             sx={{
               mt: 4,
+              '@media (max-height: 760px)': { mt: 2 },
               textAlign: 'center',
-              letterSpacing: '0.2em',
-              color: 'rgba(234,234,234,0.7)',
+              letterSpacing: { xs: '0.14em', sm: '0.2em' },
+              color: 'rgba(234,234,234,0.75)',
               textTransform: 'uppercase',
               textShadow: '0 2px 10px rgba(0,0,0,0.8)',
               willChange: 'transform',
@@ -245,7 +261,176 @@ const HeroSection = () => {
             {subtitle}
           </Typography>
         )}
+        <Stack
+          className="hero-cta"
+          direction="row"
+          flexWrap="wrap"
+          justifyContent="center"
+          spacing={2}
+          useFlexGap
+          sx={{
+            mt: 4,
+            '@media (max-height: 760px)': { mt: 3 },
+            pointerEvents: 'auto',
+            opacity: 0,
+            animation: 'heroCtaFade 0.9s cubic-bezier(0.22, 1, 0.36, 1) 1s forwards',
+            '@keyframes heroCtaFade': {
+              from: { opacity: 0, transform: 'translateY(16px)' },
+              to: { opacity: 1, transform: 'translateY(0)' },
+            },
+            '@media (prefers-reduced-motion: reduce)': {
+              animation: 'none',
+              opacity: 1,
+            },
+            ...(reducedMotion ? { animation: 'none', opacity: 1 } : {}),
+          }}
+        >
+          <Button
+            variant="contained"
+            color="primary"
+            onClick={() => handleNavigation('gallery', navigate, location)}
+            endIcon={<ArrowForwardIcon sx={{ fontSize: 16 }} />}
+            sx={{
+              bgcolor: 'primary.main',
+              color: '#0a0a0a',
+              border: '1px solid transparent',
+              borderRadius: 0,
+              px: { xs: 3, md: 4 },
+              py: 1.25,
+              minWidth: 136,
+              fontWeight: 600,
+              fontSize: { xs: '0.82rem', md: '0.88rem' },
+              textTransform: 'none',
+              letterSpacing: '0.08em',
+              transition: 'all 0.25s cubic-bezier(0.165, 0.84, 0.44, 1)',
+              '&:hover': {
+                bgcolor: 'primary.main',
+                borderColor: 'transparent',
+                filter: 'brightness(1.08)',
+                transform: 'translateY(-2px)',
+                boxShadow: '0 8px 28px rgba(224,164,88,0.28)',
+              },
+              '&:active': {
+                transform: 'translateY(0)',
+              },
+            }}
+          >
+            浏览作品
+          </Button>
+          <Button
+            variant="outlined"
+            onClick={() => handleNavigation('photographystudy', navigate, location)}
+            sx={{
+              border: '1px solid rgba(224,164,88,0.45)',
+              color: '#EAEAEA',
+              bgcolor: 'rgba(5,5,5,0.28)',
+              backdropFilter: 'blur(8px)',
+              borderRadius: 0,
+              px: { xs: 3, md: 4 },
+              py: 1.25,
+              minWidth: 136,
+              fontWeight: 500,
+              fontSize: { xs: '0.82rem', md: '0.88rem' },
+              textTransform: 'none',
+              letterSpacing: '0.08em',
+              transition: 'all 0.25s cubic-bezier(0.165, 0.84, 0.44, 1)',
+              '&:hover': {
+                borderColor: 'primary.main',
+                color: 'primary.main',
+                bgcolor: 'rgba(224,164,88,0.08)',
+                transform: 'translateY(-2px)',
+              },
+              '&:active': {
+                transform: 'translateY(0)',
+              },
+            }}
+          >
+            摄影研学
+          </Button>
+        </Stack>
       </Stack>
+
+      <Box
+        sx={{
+          position: 'absolute',
+          bottom: 'calc(24px + env(safe-area-inset-bottom, 0px))',
+          '@media (max-height: 760px)': { bottom: 16 },
+          left: '50%',
+          transform: 'translateX(-50%)',
+          zIndex: 10,
+          pointerEvents: 'auto',
+          opacity: reducedMotion ? 1 : 0,
+          animation: reducedMotion ? 'none' : 'heroCueFade 0.8s ease 1.4s forwards',
+          '@keyframes heroCueFade': {
+            from: { opacity: 0 },
+            to: { opacity: 1 },
+          },
+          '@media (prefers-reduced-motion: reduce)': {
+            animation: 'none',
+            opacity: 1,
+          },
+        }}
+      >
+        <ButtonBase
+          type="button"
+          aria-label="向下滚动了解摄影师简介"
+          onClick={() => handleNavigation('bio', navigate, location)}
+          sx={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            minWidth: 88,
+            minHeight: 44,
+            p: 1,
+            gap: 0.25,
+            borderRadius: 0,
+            color: 'rgba(234,234,234,0.62)',
+            bgcolor: 'transparent',
+            cursor: 'pointer',
+            transition: 'color 0.25s ease',
+            '&:hover': { color: 'primary.main' },
+          }}
+        >
+          <Box
+            component="span"
+            sx={{
+              fontSize: '0.68rem',
+              letterSpacing: '0.25em',
+              textTransform: 'uppercase',
+              lineHeight: 1.4,
+              textShadow: '0 1px 8px rgba(0,0,0,0.7)',
+              pl: '0.25em',
+            }}
+          >
+            向下探索
+          </Box>
+          <Box
+            component="svg"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            sx={{
+              width: 20,
+              height: 20,
+              fill: 'none',
+              stroke: 'currentColor',
+              strokeWidth: 1.4,
+              strokeLinecap: 'round',
+              strokeLinejoin: 'round',
+              animation: 'heroCueBreathe 1.8s ease-in-out infinite',
+              '@keyframes heroCueBreathe': {
+                '0%, 100%': { transform: 'translateY(0)', opacity: 0.55 },
+                '50%': { transform: 'translateY(5px)', opacity: 1 },
+              },
+              '@media (prefers-reduced-motion: reduce)': {
+                animation: 'none',
+              },
+            }}
+          >
+            <path d="M6 9l6 6 6-6" />
+          </Box>
+        </ButtonBase>
+      </Box>
     </Box>
   );
 };

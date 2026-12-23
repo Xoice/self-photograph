@@ -1,8 +1,8 @@
-import { useRef, useState, useEffect } from 'react';import { Box, Typography, Container, Button, Card, CardContent, Grid, Stack, IconButton, Tooltip, Fade, TextField, Alert } from '@mui/material';
+import { useRef, useState, useEffect } from 'react';
+import { Box, Typography, Container, Button, Card, CardContent, Grid, Stack, IconButton, Tooltip, Fade, TextField, Alert } from '@mui/material';
 import { Phone, Email, LocationOn, Send, ContentCopy, Check, Chat } from '@mui/icons-material';
 import { useGSAP } from '@gsap/react';
 import { gsap, ScrollTrigger } from '@/utils/gsap';
-import { cardHoverSx } from '@/utils/theme';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -68,6 +68,7 @@ const ContactSection = () => {
       {
         y: 0, opacity: 1, duration: 0.7, stagger: 0.14, ease: 'power2.out',
         scrollTrigger: { trigger: sectionRef.current, start: 'top 88%' },
+        onComplete: () => { gsap.set('.contact-item', { clearProps: 'transform' }); },
       },
     );
     gsap.fromTo('.section-title',
@@ -77,11 +78,25 @@ const ContactSection = () => {
         scrollTrigger: { trigger: sectionRef.current, start: 'top 88%' },
       },
     );
-  }, { scope: sectionRef });
+  }, { scope: sectionRef, revertOnUpdate: true });
 
-  // 异步数据加载后刷新 ScrollTrigger 位置
+  // 异步数据或上游区块高度变化后刷新 ScrollTrigger 位置
   useEffect(() => {
-    ScrollTrigger.refresh();
+    const parent = sectionRef.current?.parentElement;
+    if (!parent || typeof ResizeObserver === 'undefined') {
+      ScrollTrigger.refresh();
+      return undefined;
+    }
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      if (frame) cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => ScrollTrigger.refresh());
+    });
+    observer.observe(parent);
+    return () => {
+      observer.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+    };
   }, [config]);
 
   const contactItems = contact ? [
@@ -91,42 +106,46 @@ const ContactSection = () => {
     { icon: <LocationOn sx={{ fontSize: 24, color: 'primary.main' }} />, label: '位置', value: contact.location, copyValue: null, field: null },
   ] : [];
 
+  const panelSx = {
+    bgcolor: '#111',
+    border: '1px solid rgba(255,255,255,0.06)',
+    height: '100%',
+    transition: 'border-color 0.3s cubic-bezier(0.165, 0.84, 0.44, 1), transform 0.3s cubic-bezier(0.165, 0.84, 0.44, 1), box-shadow 0.3s cubic-bezier(0.165, 0.84, 0.44, 1)',
+    '&:hover': {
+      borderColor: 'rgba(224, 164, 88, 0.35)',
+      transform: 'translateY(-2px)',
+      boxShadow: '0 16px 36px rgba(0,0,0,0.35)',
+    },
+  };
+
   return (
-    <Box component="section" ref={sectionRef} id="connect" sx={{ minHeight: '100vh', '@supports (height: 100dvh)': { minHeight: '100dvh' }, py: { xs: 9, md: 15 }, bgcolor: '#080808', scrollMarginTop: '100px' }}>
+    <Box component="section" ref={sectionRef} id="connect" sx={{ minHeight: '100vh', '@supports (height: 100dvh)': { minHeight: '100dvh' }, py: { xs: 8, sm: 9, md: 15 }, bgcolor: '#080808', scrollMarginTop: '100px' }}>
       <Container maxWidth="xl">
-        <Box className="section-title" sx={{ mb: { xs: 6, md: 10 } }}>
-          <Typography variant="h2" sx={{ fontSize: { xs: '2.5rem', md: '4rem' }, fontWeight: 600, mb: 3, textTransform: 'uppercase' }}>
+        <Box className="section-title" sx={{ mb: { xs: 4.5, md: 10 } }}>
+          <Typography variant="h2" sx={{ fontSize: { xs: 'clamp(1.85rem, 8vw, 2.5rem)', md: '4rem' }, fontWeight: 600, lineHeight: 1.15, mb: { xs: 2, md: 3 }, textTransform: 'uppercase', letterSpacing: '0.02em' }}>
             联系Xoice CONTACT
           </Typography>
-          <Typography variant="body1" sx={{ fontSize: '1.2rem', color: 'text.secondary', maxWidth: '600px' }}>
+          <Typography variant="body1" sx={{ fontSize: { xs: '1rem', md: '1.15rem' }, color: 'text.secondary', maxWidth: '600px', lineHeight: 1.7 }}>
             有合作意向或想要了解更多？欢迎随时联系我
           </Typography>
         </Box>
 
-        <Grid container spacing={4} sx={{ mb: 10 }}>
+        <Grid container spacing={{ xs: 3, md: 4 }} sx={{ mb: { xs: 6, md: 10 } }}>
           <Grid size={{ xs: 12, md: 6 }}>
-            <Card
-              className="contact-item"
-              sx={{
-                bgcolor: '#111',
-                border: '1px solid rgba(255,255,255,0.05)',
-                height: '100%',
-                ...cardHoverSx,
-              }}
-            >
+            <Card className="contact-item" sx={panelSx}>
               <CardContent sx={{ p: { xs: 2.5, sm: 4, md: 5 } }}>
-                <Stack spacing={4}>
+                <Stack spacing={{ xs: 2.75, sm: 3.5 }}>
                   {contactItems.map((item) => (
-                    <Stack key={item.label} direction="row" spacing={{ xs: 1.5, sm: 3 }} alignItems="flex-start">
-                      <Box sx={{ p: { xs: 1.25, sm: 2 }, bgcolor: 'rgba(255,255,255,0.05)', borderRadius: '50%', flexShrink: 0 }}>
+                    <Stack key={item.label} direction="row" spacing={{ xs: 1.75, sm: 3 }} alignItems="center">
+                      <Box sx={{ p: { xs: 1.25, sm: 1.75 }, bgcolor: 'rgba(224,164,88,0.07)', borderRadius: '50%', flexShrink: 0, display: 'flex' }}>
                         {item.icon}
                       </Box>
-                      <Box sx={{ flex: 1 }}>
-                        <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1 }}>
+                      <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Typography variant="body2" sx={{ color: 'text.secondary', mb: 0.5, fontSize: '0.82rem' }}>
                           {item.label}
                         </Typography>
                         <Stack direction="row" alignItems="center" spacing={1} sx={{ minWidth: 0 }}>
-                          <Typography variant="h6" sx={{ fontSize: { xs: '1rem', sm: '1.3rem' }, fontWeight: 500, overflowWrap: 'anywhere', minWidth: 0 }}>
+                          <Typography variant="h6" sx={{ fontSize: { xs: '1rem', sm: '1.2rem' }, fontWeight: 500, overflowWrap: 'anywhere', minWidth: 0 }}>
                             {item.value}
                           </Typography>
                           {item.copyValue && item.field && (
@@ -138,10 +157,14 @@ const ContactSection = () => {
                               <IconButton
                                 onClick={() => handleCopy(item.copyValue!, item.field!)}
                                 size="small"
+                                aria-label={`复制${item.label}`}
                                 sx={{
-                                  minWidth: { xs: 44, md: 30 },
-                                  minHeight: { xs: 44, md: 30 },
-                                  color: copiedField === item.field ? 'primary.main' : 'rgba(255,255,255,0.65)',
+                                  width: 44,
+                                  height: 44,
+                                  minWidth: 44,
+                                  minHeight: 44,
+                                  flexShrink: 0,
+                                  color: copiedField === item.field ? 'primary.main' : 'rgba(255,255,255,0.7)',
                                   '&:hover': { color: 'primary.main', bgcolor: 'rgba(224, 164, 88, 0.1)' }
                                 }}
                               >
@@ -159,32 +182,30 @@ const ContactSection = () => {
           </Grid>
 
           <Grid size={{ xs: 12, md: 6 }}>
-            <Card
-              className="contact-item"
-              sx={{
-                bgcolor: '#111',
-                border: '1px solid rgba(255,255,255,0.05)',
-                height: '100%',
-                ...cardHoverSx,
-              }}
-            >
+            <Card className="contact-item" sx={panelSx}>
               <CardContent sx={{ p: { xs: 2.5, sm: 4, md: 5 } }}>
-                <Typography variant="h5" sx={{ mb: 4, fontWeight: 500 }}>
+                <Typography variant="h5" sx={{ mb: 3, fontWeight: 600, fontSize: { xs: '1.25rem', md: '1.4rem' } }}>
                   发送消息
                 </Typography>
 
                 {isSuccess && !error && !isPending && (
-                  <Alert severity="success" sx={{ mb: 3, bgcolor: 'rgba(76,175,80,0.1)', color: '#4caf50' }}>
-                    消息已发送成功！
+                  <Alert
+                    severity="success"
+                    sx={{ mb: 3, borderRadius: '8px', border: '1px solid rgba(76,175,80,0.24)', bgcolor: 'rgba(76,175,80,0.1)', color: '#81c784', alignItems: 'center' }}
+                  >
+                    消息已发送成功！我会尽快回复你。
                   </Alert>
                 )}
                 {error && !isSuccess && (
-                  <Alert severity="error" sx={{ mb: 3, bgcolor: 'rgba(244,67,54,0.1)', color: '#f44336' }}>
+                  <Alert
+                    severity="error"
+                    sx={{ mb: 3, borderRadius: '8px', border: '1px solid rgba(244,67,54,0.24)', bgcolor: 'rgba(244,67,54,0.1)', color: '#e57373', alignItems: 'center' }}
+                  >
                     {getFriendlyErrorMessage(error, '发送失败，请稍后重试或通过电话联系我们')}
                   </Alert>
                 )}
 
-                <Stack component="form" onSubmit={onFormSubmit} spacing={3}>
+                <Stack component="form" onSubmit={onFormSubmit} spacing={{ xs: 2.25, sm: 2.75 }}>
                   <TextField
                     {...register('name')}
                     label="您的姓名"
@@ -269,6 +290,18 @@ const ContactSection = () => {
                   >
                     {isPending ? '发送中...' : '发送消息'}
                   </Button>
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      color: 'text.secondary',
+                      fontSize: { xs: '0.78rem', sm: '0.8rem' },
+                      lineHeight: 1.7,
+                      textAlign: 'center',
+                      mt: -0.5,
+                    }}
+                  >
+                    你填写的信息只会用于我就这次咨询与你联系，不会公开展示，也不会用于商业推送。通常会在 24~48 小时内回复你。
+                  </Typography>
                 </Stack>
               </CardContent>
             </Card>

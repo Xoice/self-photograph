@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
-import { Box, Typography, Container, Grid, Skeleton, Chip, Stack, Button, Pagination } from '@mui/material';
+import { Box, Typography, Container, Grid, Skeleton, Chip, Stack, Button, Pagination, LinearProgress } from '@mui/material';
 import { useGSAP } from '@gsap/react';
 import { gsap } from '@/utils/gsap';
 import { useGalleryWorks } from '@/hooks/useGalleryWorks';
@@ -95,7 +95,7 @@ const GalleryListPage = () => {
           </Typography>
         </Box>
 
-        <Stack direction="row" spacing={1} sx={{ mb: 3, flexWrap: 'wrap', gap: 1 }}>
+        <Stack direction="row" spacing={1} sx={{ mb: 1, flexWrap: 'wrap', gap: 1 }}>
           <Chip
             label="全部"
             onClick={() => handleCategoryFilter('')}
@@ -121,7 +121,17 @@ const GalleryListPage = () => {
           ))}
         </Stack>
 
-        <Box ref={listTopRef}>
+        <Box sx={{ position: 'relative', height: 2, mb: 3, bgcolor: isFetching && !isLoading ? 'rgba(224,164,88,0.1)' : 'transparent', borderRadius: 1 }}>
+          {isFetching && !isLoading && (
+            <LinearProgress
+              color="primary"
+              data-testid="gallery-fetching-progress"
+              sx={{ position: 'absolute', inset: 0, height: 2, bgcolor: 'transparent' }}
+            />
+          )}
+        </Box>
+
+        <Box ref={listTopRef} data-testid="gallery-list-content">
           {!isLoading && !isError && total > 0 && (
             <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3 }}>
               共 {total} 件作品{pagination ? ` · 第 ${currentPage}/${Math.max(totalPages, 1)} 页` : ''}
@@ -158,9 +168,13 @@ const GalleryListPage = () => {
                       transform: { xs: 'none', md: 'translateY(-8px)' },
                       boxShadow: { xs: 'none', md: '0 20px 40px rgba(0,0,0,0.5)' },
                     },
-                    '&:hover img': { transform: { xs: 'none', md: 'scale(1.08)' } },
-                    '&:hover .overlay': { opacity: { xs: 0, md: 1 } },
-                    '&:hover .info': { transform: 'translateY(0)' },
+                    '&:focus-visible': {
+                      outline: 'none',
+                      boxShadow: { xs: 'inset 0 0 0 2px #E0A458', md: '0 20px 40px rgba(0,0,0,0.5), inset 0 0 0 2px #E0A458' },
+                    },
+                    '&:hover img, &:focus-visible img': { transform: { xs: 'none', md: 'scale(1.04)' } },
+                    '&:hover .overlay, &:focus-visible .overlay': { opacity: { xs: 0, md: 1 } },
+                    '&:hover .info, &:focus-visible .info': { transform: 'translateY(0)' },
                   }}
                 >
                   <ResponsiveImage
@@ -170,12 +184,12 @@ const GalleryListPage = () => {
                     alt={work.title}
                     sizes="(min-width: 1200px) calc((min(100vw, 1536px) - 96px) / 4), (min-width: 900px) calc((100vw - 72px) / 3), (min-width: 600px) calc((100vw - 48px) / 2), calc(100vw - 48px)"
                     sx={{
-                      opacity: isFetching ? 0.55 : 1,
-                      pointerEvents: isFetching ? 'none' : 'auto',
+                      opacity: isFetching && !isLoading ? 0.55 : 1,
+                      pointerEvents: isFetching && !isLoading ? 'none' : 'auto',
                       width: '100%',
                       height: '100%',
                       objectFit: 'cover',
-                      transition: 'transform 0.7s cubic-bezier(0.165, 0.84, 0.44, 1)',
+                      transition: 'transform 0.6s cubic-bezier(0.165, 0.84, 0.44, 1), opacity 0.25s ease',
                     }}
                   />
                   <Box

@@ -10,7 +10,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { handleNavigation } from '@/utils/navigation';
 
 const BioSection = () => {
-  const sectionRef = useRef(null);
+  const sectionRef = useRef<HTMLDivElement>(null);
   const { data: config } = useSiteConfig();
   const navigate = useNavigate();
   const location = useLocation();
@@ -29,6 +29,7 @@ const BioSection = () => {
       {
         clipPath: 'inset(0 0 0% 0)', scale: 1, duration: 1.15, ease: 'power3.out',
         scrollTrigger: { trigger: sectionRef.current, start: 'top 85%' },
+        onComplete: () => { gsap.set('.bio-image-wrap', { clearProps: 'transform,clipPath' }); },
       },
     );
     gsap.fromTo('.bio-content',
@@ -38,17 +39,35 @@ const BioSection = () => {
         scrollTrigger: { trigger: sectionRef.current, start: 'top 85%' },
       },
     );
-  }, { scope: sectionRef, dependencies: [config, bioImage] });
+  }, { scope: sectionRef, dependencies: [config, bioImage], revertOnUpdate: true });
 
-  // 异步数据加载后刷新 ScrollTrigger 位置
+  // 异步数据或相邻区块高度变化后刷新 ScrollTrigger 位置
   useEffect(() => {
-    ScrollTrigger.refresh();
-  }, [config]);
+    const parent = sectionRef.current?.parentElement;
+    if (!parent || typeof ResizeObserver === 'undefined') return undefined;
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => ScrollTrigger.refresh());
+    });
+    observer.observe(parent);
+    return () => { observer.disconnect(); cancelAnimationFrame(frame); };
+  }, []);
 
   return (
-    <Box ref={sectionRef} component="section" id="bio" sx={{ minHeight: '100vh', '@supports (height: 100dvh)': { minHeight: '100dvh' }, py: 10, display: 'flex', alignItems: 'center' }}>
+    <Box
+      ref={sectionRef}
+      component="section"
+      id="bio"
+      sx={{
+        py: { xs: 8, md: 12 },
+        bgcolor: '#0C0B0A',
+        borderTop: '1px solid rgba(255,255,255,0.06)',
+        scrollMarginTop: '100px',
+      }}
+    >
       <Container maxWidth="xl">
-        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: { xs: 6, md: 10 }, alignItems: 'center' }}>
+        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: { xs: 4, md: 10 }, alignItems: 'center' }}>
           {bioImage && (
             <Box className="bio-image-wrap" sx={{ flex: { xs: '0 0 100%', md: '0 0 40%' }, maxWidth: { xs: '100%', md: '500px' }, position: 'relative', overflow: 'hidden', borderRadius: 1 }}>
               <ResponsiveImage
@@ -63,39 +82,45 @@ const BioSection = () => {
                   height: 'auto',
                   aspectRatio: '4/5',
                   objectFit: 'cover',
+                  display: 'block',
                   borderRadius: 1,
                   filter: 'grayscale(20%)',
-                  transition: 'filter 0.6s ease',
-                  '&:hover': { filter: 'grayscale(0%)' },
+                  transition: 'filter 0.6s cubic-bezier(0.165, 0.84, 0.44, 1), transform 0.6s cubic-bezier(0.165, 0.84, 0.44, 1)',
+                  '@media (hover: hover)': {
+                    '&:hover': { filter: 'grayscale(0%)', transform: 'scale(1.03)' },
+                  },
                 }}
               />
             </Box>
           )}
-          <Stack spacing={4} sx={{ flex: 1 }}>
-          <Typography className="bio-content" variant="h2" sx={{ fontSize: { xs: '2.6rem', md: '4rem' }, fontWeight: 600 }}>
-            {bioTitle}
-          </Typography>
-          {bioParagraphs.map((para, idx) => (
-            <Typography
-              key={idx}
-              className="bio-content"
-              variant="body1"
-              sx={{
-                fontSize: { xs: idx === 0 ? '1.2rem' : '1rem', md: idx === 0 ? '1.5rem' : '1.2rem' },
-                maxWidth: '800px',
-                lineHeight: idx === 0 ? 1.8 : 1.6,
-                color: idx === 0 ? 'inherit' : 'text.secondary',
-              }}
-            >
-              {para}
-            </Typography>
-          ))}
-          <Box className="bio-content" sx={{ mt: 4 }}>
-            <Button variant="outlined" size="large" className="interactable" href="#gallery" onClick={(event) => { event.preventDefault(); handleNavigation('gallery', navigate, location); }}>
-              浏览作品
-            </Button>
-          </Box>
-        </Stack>
+          <Stack spacing={{ xs: 2.5, md: 3 }} sx={{ flex: 1, minWidth: 0 }}>
+            <Box className="bio-content">
+              <Box sx={{ width: 36, height: 3, bgcolor: 'primary.main', borderRadius: '2px', mb: { xs: 2.5, md: 3 } }} />
+              <Typography variant="h2" sx={{ fontSize: { xs: '2.6rem', md: '4rem' }, fontWeight: 600 }}>
+                {bioTitle}
+              </Typography>
+            </Box>
+            {bioParagraphs.map((para, idx) => (
+              <Typography
+                key={idx}
+                className="bio-content"
+                variant="body1"
+                sx={{
+                  fontSize: { xs: idx === 0 ? '1.15rem' : '1rem', md: idx === 0 ? '1.4rem' : '1.15rem' },
+                  maxWidth: '800px',
+                  lineHeight: 1.85,
+                  color: idx === 0 ? 'text.primary' : 'text.secondary',
+                }}
+              >
+                {para}
+              </Typography>
+            ))}
+            <Box className="bio-content" sx={{ pt: { xs: 1, md: 1.5 } }}>
+              <Button variant="outlined" size="large" className="interactable" href="#gallery" onClick={(event) => { event.preventDefault(); handleNavigation('gallery', navigate, location); }}>
+                浏览作品
+              </Button>
+            </Box>
+          </Stack>
         </Box>
       </Container>
     </Box>

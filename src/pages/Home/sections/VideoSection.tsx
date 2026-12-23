@@ -4,7 +4,6 @@ import { PlayArrow, PlayCircleOutline, OndemandVideoOutlined, OpenInNew } from '
 import { useRef, useEffect } from 'react';
 import { useGSAP } from '@gsap/react';
 import { gsap, ScrollTrigger } from '@/utils/gsap';
-import { cardHoverSx } from '@/utils/theme';
 import ResponsiveImage from '@/components/ui/ResponsiveImage';
 import { useVideos } from '@/hooks/useVideos';
 import { useSiteConfig } from '@/hooks/useSiteConfig';
@@ -54,7 +53,7 @@ const VideoCover = ({ video }: { video: { title: string; coverImage: string; cov
           <Typography
             variant="body2"
             sx={{
-              color: 'rgba(234,234,234,0.65)',
+              color: 'text.secondary',
               fontWeight: 500,
               letterSpacing: '0.04em',
               textAlign: 'center',
@@ -76,7 +75,13 @@ const VideoCover = ({ video }: { video: { title: string; coverImage: string; cov
           alt={video.title}
           sizes="(min-width: 900px) calc((min(100vw, 1536px) - 96px) / 3), (min-width: 600px) calc((100vw - 64px) / 2), calc(100vw - 48px)"
           onError={() => setCoverFailed(true)}
-          sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          sx={{
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            display: 'block',
+            transition: 'transform 0.6s cubic-bezier(0.165, 0.84, 0.44, 1)',
+          }}
         />
       )}
       <Box
@@ -91,9 +96,11 @@ const VideoCover = ({ video }: { video: { title: string; coverImage: string; cov
           alignItems: 'center',
           justifyContent: 'center',
           opacity: 0,
-          transition: 'opacity 0.3s ease',
+          transition: 'opacity 0.35s ease',
           pointerEvents: 'none',
-          '.video-card:hover &': { opacity: 1 },
+          '@media (hover: hover)': {
+            '.video-card:hover &': { opacity: 1 },
+          },
         }}
       >
         <PlayArrow sx={{ fontSize: 64, color: 'white' }} />
@@ -117,6 +124,7 @@ const VideoSection = () => {
         {
           y: 0, scale: 1, opacity: 1, duration: 0.85, stagger: 0.12, ease: 'power3.out',
           scrollTrigger: { trigger: sectionRef.current, start: 'top 88%' },
+          onComplete: () => { gsap.set('.video-card', { clearProps: 'transform' }); },
         },
       );
     }
@@ -127,11 +135,19 @@ const VideoSection = () => {
         scrollTrigger: { trigger: sectionRef.current, start: 'top 88%' },
       },
     );
-  }, { scope: sectionRef, dependencies: [data] });
+  }, { scope: sectionRef, dependencies: [data], revertOnUpdate: true });
 
   useEffect(() => {
-    ScrollTrigger.refresh();
-  }, [data]);
+    const parent = sectionRef.current?.parentElement;
+    if (!parent || typeof ResizeObserver === 'undefined') return undefined;
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => ScrollTrigger.refresh());
+    });
+    observer.observe(parent);
+    return () => { observer.disconnect(); cancelAnimationFrame(frame); };
+  }, []);
 
   return (
     <Box
@@ -139,19 +155,19 @@ const VideoSection = () => {
       ref={sectionRef}
       id="video"
       sx={{
-        minHeight: isEmpty ? 'auto' : '100vh',
-        ...(isEmpty ? {} : { '@supports (height: 100dvh)': { minHeight: '100dvh' } }),
-        py: isEmpty ? { xs: 8, md: 10 } : { xs: 9, md: 15 },
-        bgcolor: '#080808',
+        py: { xs: 8, md: 11 },
+        bgcolor: '#0C0B0A',
+        borderTop: '1px solid rgba(255,255,255,0.06)',
         scrollMarginTop: '100px',
       }}
     >
       <Container maxWidth="xl">
-        <Box className="section-title" sx={{ mb: isEmpty ? { xs: 4, md: 5 } : { xs: 6, md: 10 } }}>
-          <Typography variant="h2" sx={{ fontSize: { xs: '2.5rem', md: '4rem' }, fontWeight: 600, mb: 3 }}>
+        <Box className="section-title" sx={{ mb: { xs: 4, md: 6 } }}>
+          <Box sx={{ width: 36, height: 3, bgcolor: 'primary.main', borderRadius: '2px', mb: { xs: 2.5, md: 3 } }} />
+          <Typography variant="h2" sx={{ fontSize: { xs: '2.5rem', md: '4rem' }, fontWeight: 600, mb: 2.5 }}>
             影视作品 VIDEO
           </Typography>
-          <Typography variant="body1" sx={{ fontSize: '1.2rem', color: 'text.secondary', maxWidth: '600px' }}>
+          <Typography variant="body1" sx={{ fontSize: '1.2rem', color: 'text.secondary', maxWidth: '600px', lineHeight: 1.8 }}>
             教学视频与摄影县城记录
           </Typography>
         </Box>
@@ -208,15 +224,24 @@ const VideoSection = () => {
                  onClick={() => window.open(video.videoUrl, '_blank', 'noopener,noreferrer')}
                   sx={{
                     bgcolor: '#111',
-                    border: '1px solid rgba(255,255,255,0.05)',
+                    border: '1px solid rgba(255,255,255,0.06)',
                     cursor: 'pointer',
                     height: '100%',
                     display: 'flex',
                     flexDirection: 'column',
-                    ...cardHoverSx,
+                    overflow: 'hidden',
+                    transition: 'transform 0.35s cubic-bezier(0.165, 0.84, 0.44, 1), border-color 0.35s ease, box-shadow 0.35s ease',
+                    '@media (hover: hover)': {
+                      '&:hover': {
+                        transform: 'translateY(-5px)',
+                        borderColor: 'rgba(224,164,88,0.35)',
+                        boxShadow: '0 20px 40px rgba(0,0,0,0.45)',
+                        '& img': { transform: 'scale(1.05)' },
+                      },
+                    },
                   }}
                 >
-                  <Box sx={{ position: 'relative' }}>
+                  <Box sx={{ position: 'relative', overflow: 'hidden' }}>
                     <VideoCover video={video} />
                     {video.category && (
                       <Chip
@@ -247,11 +272,11 @@ const VideoSection = () => {
                       />
                     )}
                   </Box>
-                  <CardContent sx={{ p: 3, pt: 2, flexGrow: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
+                  <CardContent sx={{ p: 3, pt: 2.5, flexGrow: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
                     <Typography variant="h6" sx={{ fontSize: '1.1rem', mb: 1, fontWeight: 500 }}>
                       {video.title}
                     </Typography>
-                    <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2, lineHeight: 1.5 }}>
+                    <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2, lineHeight: 1.7 }}>
                       {video.description}
                     </Typography>
                     <Button
@@ -265,8 +290,11 @@ const VideoSection = () => {
                         color: 'primary.main',
                         textTransform: 'none',
                         px: 0,
+                        py: 0.5,
                         mt: 'auto',
-                        '&:hover': { bgcolor: 'transparent' },
+                        border: 'none',
+                        minWidth: 0,
+                        '&:hover': { bgcolor: 'transparent', color: 'primary.main' },
                       }}
                     >
                       {getPlatformLabel(video.platform)}
@@ -279,7 +307,7 @@ const VideoSection = () => {
         </Grid>
 
         {safeExternalUrl(config?.socialLinks?.bilibili) && (
-          <Box sx={{ mt: 10, textAlign: 'center' }}>
+          <Box sx={{ mt: { xs: 6, md: 7 }, textAlign: 'center' }}>
           <Button
             variant="outlined"
             href={safeExternalUrl(config?.socialLinks?.bilibili) ?? ''}

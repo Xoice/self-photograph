@@ -1,4 +1,5 @@
-import { useRef, useLayoutEffect, useCallback, useMemo } from 'react';
+import { useRef, useEffect, useLayoutEffect, useCallback, useMemo } from 'react';
+import type { FocusEvent } from 'react';
 import { Box, Typography, Container, Button } from '@mui/material';
 import { PhotoLibraryOutlined } from '@mui/icons-material';
 import { useGalleryWorks } from '@/hooks/useGalleryWorks';
@@ -6,15 +7,27 @@ import { useNavigate } from 'react-router-dom';
 import ResponsiveImage from '@/components/ui/ResponsiveImage';
 import { getImageSource, getImageSrcSet } from '@/utils/imageVariants';
 import SectionSkeleton from '@/components/ui/SectionSkeleton';
+import { scrollToPositionImmediate } from '@/utils/navigation';
+
+const formatCount = (value: number) => String(value).padStart(2, '0');
 
 const GallerySection = () => {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
+  const progressFillRef = useRef<HTMLDivElement>(null);
+  const countLabelRef = useRef<HTMLSpanElement>(null);
+  const lastCountLabelRef = useRef('');
+  const mobileScrollerRef = useRef<HTMLDivElement>(null);
+  const mobileProgressFillRef = useRef<HTMLDivElement>(null);
+  const mobileRafRef = useRef<number>(0);
+  const focusRafRef = useRef<number>(0);
+  const focusRaf2Ref = useRef<number>(0);
   const navigate = useNavigate();
   const { data, isLoading } = useGalleryWorks({ featured: true, pageSize: 8 });
   const works = useMemo(() => data?.items ?? [], [data]);
+  const workCount = works.length;
   const rafRef = useRef<number>(0);
-  const isEmpty = !isLoading && works.length === 0;
+  const isEmpty = !isLoading && workCount === 0;
 
   const computeWrapperHeight = useCallback(() => {
     const scroller = scrollerRef.current;
@@ -36,13 +49,27 @@ const GallerySection = () => {
     const scrolled = -wrapper.getBoundingClientRect().top;
     const progress = Math.max(0, Math.min(1, scrolled / scrollableDistance));
     const maxTranslate = scroller.scrollWidth - window.innerWidth;
+
+    if (progressFillRef.current) {
+      progressFillRef.current.style.transform = `scaleX(${progress})`;
+    }
+    if (workCount > 0) {
+      const maxIndex = workCount - 1;
+      const index = Math.max(0, Math.min(maxIndex, Math.round(progress * maxIndex)));
+      const label = `${formatCount(index + 1)} / ${formatCount(workCount)}`;
+      if (countLabelRef.current && label !== lastCountLabelRef.current) {
+        countLabelRef.current.textContent = label;
+        lastCountLabelRef.current = label;
+      }
+    }
+
     if (maxTranslate <= 0) {
       scroller.style.transform = 'translateX(0px)';
       return;
     }
 
     scroller.style.transform = `translateX(${-progress * maxTranslate}px)`;
-  }, []);
+  }, [workCount]);
 
   useLayoutEffect(() => {
     if (isEmpty) return undefined;
@@ -81,6 +108,84 @@ const GallerySection = () => {
     };
   }, [computeWrapperHeight, updateHorizontalScroll, works, isLoading, isEmpty]);
 
+  useEffect(() => () => {
+    cancelAnimationFrame(mobileRafRef.current);
+    cancelAnimationFrame(focusRafRef.current);
+    cancelAnimationFrame(focusRaf2Ref.current);
+  }, []);
+
+  const handleCardFocus = (event: FocusEvent<HTMLDivElement>) => {
+    if (window.innerWidth < 900) return;
+    const target = event.target instanceof HTMLElement ? event.target : null;
+    const card = target?.closest<HTMLDivElement>('.gallery-item');
+    if (!card) return;
+    const wrapper = wrapperRef.current;
+    const scroller = scrollerRef.current;
+    if (!wrapper || !scroller) return;
+    const stickyViewport = scroller.parentElement;
+
+    const alignFocusedCard = () => {
+      if (document.activeElement !== card || !card.matches(':focus-visible') || window.innerWidth < 900) return;
+      if (stickyViewport) stickyViewport.scrollLeft = 0;
+
+      const wrapperRect = wrapper.getBoundingClientRect();
+      const wrapperTop = wrapperRect.top + window.scrollY;
+      const scrollableDistance = wrapper.offsetHeight - window.innerHeight;
+      const scrollerRect = scroller.getBoundingClientRect();
+      const cardOffsetLeft = card.getBoundingClientRect().left - scrollerRect.left;
+      const cardWidth = card.offsetWidth;
+      const viewportWidth = window.innerWidth;
+      const stickyLeft = stickyViewport ? stickyViewport.getBoundingClientRect().left : 0;
+      const currentOffsetX = stickyLeft - scrollerRect.left;
+      const visibleLeft = currentOffsetX + 24;
+      const visibleRight = currentOffsetX + viewportWidth - 24;
+
+      let targetScrollY: number;
+      if (cardOffsetLeft < visibleLeft || cardOffsetLeft + cardWidth > visibleRight) {
+        const centeredOffset = cardOffsetLeft + cardWidth / 2 - viewportWidth / 2;
+        const maxTranslate = Math.max(0, scroller.scrollWidth - viewportWidth);
+        const desiredOffsetX = Math.max(0, Math.min(maxTranslate, centeredOffset));
+        targetScrollY = scrollableDistance > 0
+          ? wrapperTop + Math.min(scrollableDistance, desiredOffsetX)
+          : wrapperTop;
+      } else {
+        targetScrollY = Math.max(wrapperTop, Math.min(wrapperTop + scrollableDistance, window.scrollY));
+      }
+
+      if (Math.abs(targetScrollY - window.scrollY) > 1) {
+        scrollToPositionImmediate(targetScrollY);
+      }
+      updateHorizontalScroll();
+    };
+
+    cancelAnimationFrame(focusRafRef.current);
+    cancelAnimationFrame(focusRaf2Ref.current);
+    focusRafRef.current = requestAnimationFrame(() => {
+      alignFocusedCard();
+      focusRaf2Ref.current = requestAnimationFrame(alignFocusedCard);
+    });
+  };
+
+  const handleMobileScroll = useCallback(() => {
+    cancelAnimationFrame(mobileRafRef.current);
+    mobileRafRef.current = requestAnimationFrame(() => {
+      const el = mobileScrollerRef.current;
+      const fill = mobileProgressFillRef.current;
+      if (!el || !fill) return;
+      const maxScroll = el.scrollWidth - el.clientWidth;
+      const progress = maxScroll > 0 ? Math.max(0, Math.min(1, el.scrollLeft / maxScroll)) : 0;
+      fill.style.transform = `scaleX(${progress})`;
+    });
+  }, []);
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      updateHorizontalScroll();
+      handleMobileScroll();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [works, isLoading, updateHorizontalScroll, handleMobileScroll]);
+
   const handleWorkClick = (slug: string) => {
     navigate(`/gallery/${slug}`);
   };
@@ -100,6 +205,10 @@ const GallerySection = () => {
     '&:hover': {
       transform: { xs: 'none', md: 'translateY(-8px)' },
       boxShadow: { xs: 'none', md: '0 20px 40px rgba(0,0,0,0.5)' },
+    },
+    '&:focus-visible': {
+      outline: 'none',
+      boxShadow: { xs: 'inset 0 0 0 2px #E0A458', md: '0 20px 40px rgba(0,0,0,0.5), inset 0 0 0 2px #E0A458' },
     },
     '&:hover img': { transform: { xs: 'none', md: 'scale(1.08)' } },
     '&:hover .gallery-summary': { maxHeight: 80, opacity: 1, mt: 1 },
@@ -193,9 +302,24 @@ const GallerySection = () => {
         <Container maxWidth="xl" sx={{ mb: 4 }}>
           <Typography variant="h2" sx={{ fontSize: '2.5rem', fontWeight: 600, mb: 2 }}>画廊 Gallery</Typography>
           <Typography variant="body1" color="text.secondary">精选作品集。在这里，光影不再是物理现象，而是叙事的语言。</Typography>
-          <Typography variant="caption" sx={{ display: 'block', mt: 1.5, color: 'primary.main', letterSpacing: '0.08em' }}>左右滑动浏览 →</Typography>
+          {!isEmpty && (
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mt: 1.5 }}>
+              <Typography variant="caption" sx={{ color: 'primary.main', letterSpacing: '0.08em' }}>左右滑动浏览 →</Typography>
+              {!isLoading && workCount > 1 && (
+                <Box data-testid="mobile-gallery-progress" sx={{ width: 96, height: 2, bgcolor: 'rgba(255,255,255,0.12)', borderRadius: 1, overflow: 'hidden' }}>
+                  <Box
+                    ref={mobileProgressFillRef}
+                    sx={{ width: '100%', height: '100%', bgcolor: 'primary.main', transformOrigin: 'left center', transform: 'scaleX(0)', willChange: 'transform' }}
+                  />
+                </Box>
+              )}
+            </Box>
+          )}
         </Container>
         <Box
+          ref={mobileScrollerRef}
+          data-testid="mobile-gallery-scroller"
+          onScroll={handleMobileScroll}
           sx={{
             display: 'flex',
             gap: '1rem',
@@ -250,11 +374,52 @@ const GallerySection = () => {
             justifyContent: 'flex-start',
           }}
         >
-          <Container maxWidth="xl" sx={{ mb: 4, flexShrink: 0 }}>
-            <Typography variant="h2" sx={{ fontSize: { md: '4rem' }, fontWeight: 600, mb: 2, '@media (max-height: 800px)': { fontSize: '2.5rem', mb: 1.5 } }}>画廊 Gallery</Typography>
-            <Typography variant="body1" color="text.secondary">精选作品集。在这里，光影不再是物理现象，而是叙事的语言。</Typography>
+          <Container
+            maxWidth="xl"
+            sx={{
+              mb: 4,
+              flexShrink: 0,
+              display: 'flex',
+              alignItems: 'flex-end',
+              justifyContent: 'space-between',
+              gap: 3,
+            }}
+          >
+            <Box>
+              <Typography variant="h2" sx={{ fontSize: { md: '4rem' }, fontWeight: 600, mb: 2, '@media (max-height: 800px)': { fontSize: '2.5rem', mb: 1.5 } }}>画廊 Gallery</Typography>
+              <Typography variant="body1" color="text.secondary">精选作品集。在这里，光影不再是物理现象，而是叙事的语言。</Typography>
+            </Box>
+            {!isLoading && workCount > 1 && (
+              <Box data-testid="gallery-progress" sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 1, pb: 0.5, flexShrink: 0 }}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.75rem', letterSpacing: '0.08em', lineHeight: 1.2 }}>
+                  滚动浏览作品 →
+                </Typography>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                  <Box data-testid="gallery-progress-track" sx={{ width: 160, height: 2, bgcolor: 'rgba(255,255,255,0.12)', borderRadius: 1, overflow: 'hidden' }}>
+                    <Box
+                      ref={progressFillRef}
+                      data-testid="gallery-progress-fill"
+                      sx={{ width: '100%', height: '100%', bgcolor: 'primary.main', transformOrigin: 'left center', transform: 'scaleX(0)', willChange: 'transform' }}
+                    />
+                  </Box>
+                  <Typography
+                    variant="caption"
+                    sx={{ color: 'text.secondary', fontSize: '0.75rem', fontVariantNumeric: 'tabular-nums', letterSpacing: '0.08em', lineHeight: 1.2 }}
+                  >
+                    <Box component="span" ref={countLabelRef} data-testid="gallery-progress-count" sx={{ color: 'text.primary', fontWeight: 600 }}>
+                      {`01 / ${formatCount(workCount)}`}
+                    </Box>
+                  </Typography>
+                </Box>
+              </Box>
+            )}
           </Container>
-          <Box ref={scrollerRef} sx={{ display: 'flex', gap: '2rem', px: 4, width: 'max-content', willChange: 'transform' }}>
+          <Box
+            ref={scrollerRef}
+            data-testid="desktop-gallery-scroller"
+            onFocusCapture={handleCardFocus}
+            sx={{ display: 'flex', gap: '2rem', px: 4, width: 'max-content', willChange: 'transform' }}
+          >
             {isLoading
               ? <SectionSkeleton
                   count={8}
