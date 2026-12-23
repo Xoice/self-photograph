@@ -77,6 +77,9 @@ export interface GalleryWorkItem {
   isPublished: boolean;
   sortOrder: number;
   publishedAt: string;
+  shootDate?: string | null;
+  location?: string | null;
+  cameraInfo?: string | null;
 }
 
 export interface GalleryWorkDetail extends GalleryWorkItem {

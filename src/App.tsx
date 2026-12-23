@@ -7,6 +7,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import xoiceTheme from './theme';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 import ScrollToTop from './components/ScrollToTop';
+import ModalScrollLockBridge from './components/ModalScrollLockBridge';
 import { setLenisInstance } from './utils/lenis';
 import CustomCursor from './components/ui/CustomCursor';
 import Navbar from './components/layout/Navbar';
@@ -141,6 +142,9 @@ function App() {
       duration: 1.2,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
+      prevent: (node) => Boolean(
+        node.closest?.('[data-lenis-prevent], .MuiDialog-paper, .MuiDrawer-paper, .MuiModal-root'),
+      ),
     });
 
     setLenisInstance(lenis);
@@ -169,6 +173,7 @@ function App() {
       <UnsavedChangesProvider>
         <Router>
           <ScrollToTop />
+          <ModalScrollLockBridge />
           <CustomCursor />
 
           <Navbar />
@@ -190,8 +195,8 @@ function App() {
           <Route path="/gallery/:slug" element={<Suspense fallback={<PageLoader />}><WorkDetailPage /></Suspense>} />
           <Route path="/workshops" element={<Suspense fallback={<PageLoader />}><WorkshopListPage /></Suspense>} />
           <Route path="/workshops/:slug" element={<Suspense fallback={<PageLoader />}><WorkshopDetailPage /></Suspense>} />
-          {/* 旧兼容入口：原路由缺 :slug 导致详情页永远报加载失败，重定向到通用研学详情 */}
-          <Route path="/photographystudy/kenya-expedition" element={<Navigate to="/workshops/kenya-expedition" replace />} />
+          {/* 旧兼容入口：原 kenya-expedition slug 不存在，重定向到真实 seed 研学 slug */}
+          <Route path="/photographystudy/kenya-expedition" element={<Navigate to="/workshops/kenya-wildlife-expedition" replace />} />
           <Route path="/admin/login" element={<Suspense fallback={<PageLoader />}><LoginPage /></Suspense>} />
           <Route path="/admin" element={<Suspense fallback={<PageLoader />}><AdminLayout /></Suspense>}>
             <Route index element={<Suspense fallback={<PageLoader />}><DashboardPage /></Suspense>} />

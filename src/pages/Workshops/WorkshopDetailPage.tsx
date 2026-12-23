@@ -2,7 +2,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { Box, Typography, Container, Card, CardContent, Grid, Button, Chip, Skeleton, Alert, Stack, Link } from '@mui/material';
 import { CalendarToday, LocationOn, People, CheckCircle, ArrowBack, Phone, Email, Chat, ExpandMore, ExpandLess } from '@mui/icons-material';
 import { LinearProgress, Collapse } from '@mui/material';
-import { useRef, useState, useCallback } from 'react';
+import { useRef, useState, useCallback, useEffect, useMemo } from 'react';
 import { useGSAP } from '@gsap/react';
 import { gsap } from '@/utils/gsap';
 import { useWorkshop } from '@/hooks/useWorkshop';
@@ -11,6 +11,7 @@ import ShareButton from '@/components/ui/ShareButton';
 import EnrollmentDialog from '@/components/ui/EnrollmentDialog';
 import { getImageSource } from '@/utils/imageVariants';
 import { prefersReducedMotion } from '@/utils/motion';
+import { getFriendlyErrorMessage } from '@/utils/error';
 
 const formatDate = (dateStr?: string | null) => {
   if (!dateStr) return '--';
@@ -23,15 +24,28 @@ const WorkshopDetailPage = () => {
   const { slug } = useParams<{ slug: string }>();
   const containerRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
-  const { data: workshop, isLoading, error } = useWorkshop(slug || '');
+  const { data: workshop, isLoading, isError, error, refetch } = useWorkshop(slug || '');
   const [enrollOpen, setEnrollOpen] = useState(false);
-  const [expandedDays, setExpandedDays] = useState<Set<number>>(new Set([0]));
+  const [expandedDays, setExpandedDays] = useState<Set<number>>(() => new Set([0]));
+  const itinerary = useMemo(
+    () => [...(workshop?.itinerary ?? [])].sort((a, b) => a.dayIndex - b.dayIndex),
+    [workshop?.itinerary],
+  );
+  const initializedItineraryRef = useRef<string | null>(null);
 
-  const toggleDay = useCallback((dayIndex: number) => {
+  useEffect(() => {
+    if (itinerary.length > 0 && initializedItineraryRef.current !== slug) {
+      initializedItineraryRef.current = slug || '';
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- 数据首次到达时默认展开第一天，用户手动操作后不覆盖
+      setExpandedDays(new Set([0]));
+    }
+  }, [slug, itinerary.length]);
+
+  const toggleDay = useCallback((index: number) => {
     setExpandedDays((prev) => {
       const next = new Set(prev);
-      if (next.has(dayIndex)) next.delete(dayIndex);
-      else next.add(dayIndex);
+      if (next.has(index)) next.delete(index);
+      else next.add(index);
       return next;
     });
   }, []);
@@ -78,20 +92,52 @@ const WorkshopDetailPage = () => {
     );
   }
 
-  if (error || !workshop) {
+  if (isError || error || !workshop) {
+    const status = (error as { status?: number; response?: { status?: number } } | null)?.status
+      ?? (error as { response?: { status?: number } } | null)?.response?.status;
+    const isNotFound = status === 404;
     return (
       <Box sx={{ bgcolor: '#050505', minHeight: '100vh', pt: { xs: 10, md: 15 }, pb: { xs: 8, md: 10 } }}>
         <Container maxWidth="lg">
-          <Button
-            onClick={() => navigate('/workshops')}
-            startIcon={<ArrowBack />}
-            sx={{ mb: 4, color: '#EAEAEA', textTransform: 'none' }}
-          >
-            返回摄影研学
-          </Button>
-          <Alert severity="error" sx={{ bgcolor: '#1a1a1a', color: '#EAEAEA' }}>
-            活动加载失败，请稍后重试
-          </Alert>
+          <Stack direction="row" spacing={2} sx={{ mb: 4 }}>
+            <Button
+              onClick={() => navigate('/workshops')}
+              startIcon={<ArrowBack />}
+              sx={{ color: '#EAEAEA', textTransform: 'none' }}
+            >
+              返回摄影研学
+            </Button>
+            <Button onClick={() => navigate('/')} sx={{ color: '#EAEAEA', textTransform: 'none' }}>
+              返回首页
+            </Button>
+          </Stack>
+          {isNotFound ? (
+            <Box sx={{ py: 8, textAlign: 'center', bgcolor: '#0a0a0a', borderRadius: 2, border: '1px solid rgba(255,255,255,0.06)' }}>
+              <Typography variant="h4" sx={{ color: '#EAEAEA', mb: 2, fontWeight: 500 }}>
+                该活动不存在或已下架
+              </Typography>
+              <Typography variant="body1" sx={{ color: 'text.secondary', mb: 4 }}>
+                您可以查看其他正在开放的摄影研学活动
+              </Typography>
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} justifyContent="center">
+                <Button variant="contained" onClick={() => navigate('/workshops')} sx={{ bgcolor: 'primary.main', color: '#000', fontWeight: 600 }}>
+                  查看全部研学
+                </Button>
+                <Button variant="outlined" onClick={() => navigate('/')} sx={{ color: '#EAEAEA' }}>
+                  返回首页
+                </Button>
+              </Stack>
+            </Box>
+          ) : (
+            <Box>
+              <Alert severity="error" sx={{ bgcolor: '#1a1a1a', color: '#EAEAEA', mb: 3 }}>
+                {getFriendlyErrorMessage(error, '活动加载失败，请稍后重试')}
+              </Alert>
+              <Button variant="outlined" onClick={() => refetch()} sx={{ color: 'primary.main', borderColor: 'primary.main' }}>
+                重新加载
+              </Button>
+            </Box>
+          )}
         </Container>
       </Box>
     );
@@ -244,23 +290,54 @@ const WorkshopDetailPage = () => {
           </Box>
         )}
 
-        {workshop.itinerary && workshop.itinerary.length > 0 && (
+        {itinerary.length > 0 && (
           <Box className="expedition-section" sx={{ mb: 8 }}>
-            <Typography variant="h2" sx={{ fontSize: '1.5rem', fontWeight: 600, mb: 3, color: 'primary.main' }}>
-              行程安排
-            </Typography>
+            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 3 }}>
+              <Typography variant="h2" sx={{ fontSize: '1.5rem', fontWeight: 600, color: 'primary.main' }}>
+                行程安排
+              </Typography>
+              <Stack direction="row" spacing={1}>
+                <Button
+                  size="small"
+                  onClick={() => setExpandedDays(new Set(itinerary.map((_, idx) => idx)))}
+                  sx={{ color: 'text.secondary', textTransform: 'none' }}
+                >
+                  全部展开
+                </Button>
+                <Button
+                  size="small"
+                  onClick={() => setExpandedDays(new Set())}
+                  sx={{ color: 'text.secondary', textTransform: 'none' }}
+                >
+                  全部收起
+                </Button>
+              </Stack>
+            </Stack>
             <Stack spacing={2}>
-              {workshop.itinerary.map((day) => {
-                const isExpanded = expandedDays.has(day.dayIndex);
+              {itinerary.map((day, idx) => {
+                const isExpanded = expandedDays.has(idx);
                 return (
-                  <Card key={day.dayIndex} sx={{ bgcolor: '#0a0a0a', border: '1px solid rgba(234, 234, 234, 0.1)' }}>
+                  <Card key={day.dayIndex || idx} sx={{ bgcolor: '#0a0a0a', border: '1px solid rgba(234, 234, 234, 0.1)' }}>
                     <CardContent
-                      onClick={() => toggleDay(day.dayIndex)}
-                      sx={{ cursor: 'pointer', '&:hover': { bgcolor: 'rgba(255,255,255,0.02)' } }}
+                      role="button"
+                      tabIndex={0}
+                      aria-expanded={isExpanded}
+                      onClick={() => toggleDay(idx)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          toggleDay(idx);
+                        }
+                      }}
+                      sx={{
+                        cursor: 'pointer',
+                        '&:hover': { bgcolor: 'rgba(255,255,255,0.02)' },
+                        '&:focus-visible': { outline: '2px solid #E0A458', outlineOffset: '-2px' },
+                      }}
                     >
                       <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between">
-                        <Stack direction="row" spacing={2} alignItems="center">
-                          <Chip label={`Day ${day.dayIndex + 1}`} size="small" sx={{ bgcolor: 'rgba(224,164,88,0.15)', color: 'primary.main', fontWeight: 600 }} />
+                        <Stack direction="row" spacing={2} alignItems="center" sx={{ flexWrap: 'wrap' }}>
+                          <Chip label={`Day ${idx + 1}`} size="small" sx={{ bgcolor: 'rgba(224,164,88,0.15)', color: 'primary.main', fontWeight: 600 }} />
                           <Typography variant="h6" sx={{ color: '#EAEAEA' }}>{day.title}</Typography>
                         </Stack>
                         {isExpanded ? <ExpandLess sx={{ color: 'text.secondary' }} /> : <ExpandMore sx={{ color: 'text.secondary' }} />}

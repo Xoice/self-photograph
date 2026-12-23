@@ -44,7 +44,7 @@ function isAsciiTechnicalMessage(msg: string): boolean {
 }
 
 function translateValidationMessage(raw: string): string {
-  let s = raw.replace(/\s*,\s*(?=[a-zA-Z_]+ (?:must|should))/, '；');
+  const s = raw.replace(/\s*,\s*(?=[a-zA-Z_]+ (?:must|should))/, '；');
   const parts = raw.split(/\s*,\s*(?=[a-zA-Z_]+\s+(?:must|should))/).map(p => p.trim()).filter(Boolean);
   if (parts.length > 1) {
     return parts.map(translateValidationMessage).join('；');

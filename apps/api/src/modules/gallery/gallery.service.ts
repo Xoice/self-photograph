@@ -199,7 +199,7 @@ export class GalleryService {
     });
     if (!work) throw new NotFoundException('作品不存在');
     if (!includeUnpublished && !work.isPublished) throw new NotFoundException('作品不存在');
-    const imageUrls = [work.coverImage, work.thumbnailImage].filter((url): url is string => Boolean(url));
+    const imageUrls = [work.coverImage].filter((url): url is string => Boolean(url));
     const media = await this.prisma.mediaAsset.findMany({
       where: { url: { in: imageUrls } },
       select: { url: true, thumbnailUrl: true, mediumUrl: true, detailUrl: true },
@@ -217,7 +217,7 @@ export class GalleryService {
       description: work.description,
       coverImage: work.coverImage,
       coverImageVariants: imageVariantsFor(work.coverImage, variantsByOriginal),
-      images: work.thumbnailImage ? [work.coverImage, work.thumbnailImage] : [work.coverImage],
+      images: [work.coverImage].filter((url): url is string => Boolean(url)),
       imageVariants: imageUrls.map((url) => imageVariantsFor(url, variantsByOriginal)),
       category: work.category,
       tags: work.tags.map((t) => t.name),

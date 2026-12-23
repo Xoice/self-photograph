@@ -62,7 +62,11 @@ npm run prisma:seed  # 非 production 默认 admin@xoice.com / admin123；produc
 - **类型统一在 `src/types/api.ts`**：后端返回字段变更（如 `bioImageVariants`）必须同步这里。
 - **Mock 模式**：`VITE_USE_MOCK=true` 时 `client.ts` 通过动态 `import('@/mocks')` 挂载 AxiosAdapter，不进生产 bundle。
 - **主题色**：暖琥珀 `#E0A458`（`src/theme/index.ts`），不要回退到荧光绿 `#CCFF00` 或 `#b3e600`。
-- **旧兼容入口**：`src/pages/KenyaExpedition.tsx` 文件保留不删，但路由 `/photographystudy/kenya-expedition` 在 `App.tsx` 中已改为 `<Navigate to="/workshops/kenya-expedition" replace>`。
+- **旧兼容入口**：`src/pages/KenyaExpedition.tsx` 文件保留不删，但路由 `/photographystudy/kenya-expedition` 在 `App.tsx` 中已改为 `<Navigate to="/workshops/kenya-wildlife-expedition" replace>`。
+- **弹层滚动锁**：所有 MUI Dialog/Drawer 打开时背景 Lenis 由 `src/components/ModalScrollLockBridge.tsx` 自动 `stop()/start()`（且 Lenis `prevent` 放行弹窗内部滚动），新增弹窗无需再手动 stop Lenis。
+- **错误提示**：面向用户的错误提示统一使用 `src/utils/error.ts` 的 `getFriendlyErrorMessage`，不要直接渲染 `err.message`（会露出 Axios 英文报错）；表单汇总用 `formValidation.ts` 的 `summarizeFieldErrors`（含中文字段名）。
+- **媒体删除保护**：后端 `deleteMedia` 会检查作品封面/缩略图、研学封面、简介肖像引用，有引用返回 409，前端删除确认弹窗内展示原因。
+- **后台 watch 陷阱**：本机 `nest start --watch` 曾出现只编译 `dist` 却不重启子进程的情况（改后端代码后接口仍是旧逻辑）。验证后端改动前若发现接口行为没变，检查 `dist/main` 子进程启动时间或重启后端，不要用真实数据破坏性接口在未确认新代码已生效时做验证。
 
 ### 后端
 

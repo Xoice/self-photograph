@@ -178,7 +178,14 @@ export class WorkshopsService {
       durationText: rest.durationText ? sanitizeHtml(rest.durationText as string) : rest.durationText,
       level: rest.level ? sanitizeHtml(rest.level as string) : rest.level,
     };
-    return this.prisma.workshop.create({ data: { ...sanitized, tags: JSON.stringify((tags ?? []).map((t) => sanitizeHtml(String(t)))) } });
+    return this.prisma.workshop.create({
+      data: {
+        ...sanitized,
+        startDate: rest.startDate ? new Date(rest.startDate as string | Date) : null,
+        endDate: rest.endDate ? new Date(rest.endDate as string | Date) : null,
+        tags: JSON.stringify((tags ?? []).map((t) => sanitizeHtml(String(t)))),
+      },
+    });
   }
 
   async updateWorkshop(id: string, data: Omit<Prisma.WorkshopUpdateInput, 'tags'> & { tags?: string[] }) {
@@ -193,6 +200,12 @@ export class WorkshopsService {
     if (payload.durationText) payload.durationText = sanitizeHtml(payload.durationText as string);
     if (payload.level) payload.level = sanitizeHtml(payload.level as string);
     if (tags !== undefined) payload.tags = JSON.stringify(tags.map((t) => sanitizeHtml(String(t))));
+    if ('startDate' in data) {
+      payload.startDate = data.startDate ? new Date(data.startDate as string | Date) : null;
+    }
+    if ('endDate' in data) {
+      payload.endDate = data.endDate ? new Date(data.endDate as string | Date) : null;
+    }
     try {
       return await this.prisma.workshop.update({ where: { id }, data: payload });
     } catch (e) {

@@ -1,4 +1,4 @@
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Box, Typography, Container, Chip, Button, Skeleton, Alert, Stack } from '@mui/material';
 import { ArrowBack, CalendarToday, LocationOn, CameraAlt, Home } from '@mui/icons-material';
 import { useRef, useState } from 'react';
@@ -11,12 +11,16 @@ import Lightbox from '@/components/ui/Lightbox';
 import ResponsiveImage from '@/components/ui/ResponsiveImage';
 import { getImageSource, getImageSrcSet } from '@/utils/imageVariants';
 import { prefersReducedMotion } from '@/utils/motion';
+import { getFriendlyErrorMessage } from '@/utils/error';
 
 const WorkDetailPage = () => {
   const { slug } = useParams<{ slug: string }>();
   const containerRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
-  const { data: work, isLoading, error } = useGalleryWork(slug || '');
+  const location = useLocation();
+  const fromState = (location.state as { from?: unknown } | null)?.from;
+  const fromGallery = typeof fromState === 'string' && fromState.startsWith('/gallery') ? fromState : '/gallery';
+  const { data: work, isLoading, isError, error, refetch } = useGalleryWork(slug || '');
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
 
@@ -55,36 +59,70 @@ const WorkDetailPage = () => {
     );
   }
 
-  if (error || !work) {
+  const images = Array.from(
+    new Set([work?.coverImage, ...(work?.images || [])].filter((url): url is string => Boolean(url))),
+  );
+  const extraImageEntries = images
+    .map((url, index) => ({ url, index, variants: index === 0 ? work?.coverImageVariants : work?.imageVariants?.[index] }))
+    .slice(1);
+
+  if (isError || error || !work) {
+    const status = (error as { status?: number; response?: { status?: number } } | null)?.status
+      ?? (error as { response?: { status?: number } } | null)?.response?.status;
+    const isNotFound = status === 404;
     return (
-      <Box sx={{ bgcolor: '#050505', minHeight: '100vh', pt: { xs: 10, md: 15 }, pb: { xs: 8, md: 10 } }}>
+      <Box sx={{ bgcolor: '#050505', minHeight: '100vh', pt: { xs: 10, md: 15 }, pb: { xs: 8, md: 10 }, overflowX: 'clip' }}>
         <Container maxWidth="lg">
           <Stack direction="row" spacing={2} sx={{ mb: 4 }}>
             <Button
-              onClick={() => navigate('/gallery')}
+              onClick={() => navigate(fromGallery)}
               startIcon={<ArrowBack />}
               sx={{ color: '#EAEAEA', textTransform: 'none' }}
             >
               返回全部作品
             </Button>
             <Button
-              onClick={() => navigate('/#gallery')}
+              onClick={() => navigate('/')}
               startIcon={<Home />}
               sx={{ color: '#EAEAEA', textTransform: 'none' }}
             >
               返回首页
             </Button>
           </Stack>
-          <Alert severity="error" sx={{ bgcolor: '#1a1a1a', color: '#EAEAEA' }}>
-            作品加载失败，请稍后重试
-          </Alert>
+          {isNotFound ? (
+            <Box sx={{ py: 8, textAlign: 'center', bgcolor: '#0a0a0a', borderRadius: 2, border: '1px solid rgba(255,255,255,0.06)' }}>
+              <Typography variant="h4" sx={{ color: '#EAEAEA', mb: 2, fontWeight: 500 }}>
+                该作品不存在或已下架
+              </Typography>
+              <Typography variant="body1" sx={{ color: 'text.secondary', mb: 4 }}>
+                您可以前往画廊浏览其他精选摄影作品
+              </Typography>
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} justifyContent="center">
+                <Button variant="contained" onClick={() => navigate('/gallery')} sx={{ bgcolor: 'primary.main', color: '#000', fontWeight: 600 }}>
+                  查看全部作品
+                </Button>
+                <Button variant="outlined" onClick={() => navigate('/')} sx={{ color: '#EAEAEA' }}>
+                  返回首页
+                </Button>
+              </Stack>
+            </Box>
+          ) : (
+            <Box>
+              <Alert severity="error" sx={{ bgcolor: '#1a1a1a', color: '#EAEAEA', mb: 3 }}>
+                {getFriendlyErrorMessage(error, '作品加载失败，请稍后重试')}
+              </Alert>
+              <Button variant="outlined" onClick={() => refetch()} sx={{ color: 'primary.main', borderColor: 'primary.main' }}>
+                重新加载
+              </Button>
+            </Box>
+          )}
         </Container>
       </Box>
     );
   }
 
   return (
-    <Box ref={containerRef} sx={{ bgcolor: '#050505', minHeight: '100vh', pt: { xs: 10, md: 15 }, pb: { xs: 8, md: 10 } }}>
+    <Box ref={containerRef} sx={{ bgcolor: '#050505', minHeight: '100vh', pt: { xs: 10, md: 15 }, pb: { xs: 8, md: 10 }, overflowX: 'clip' }}>
       <SEOHead
         title={work.title}
         description={work.summary}
@@ -95,14 +133,14 @@ const WorkDetailPage = () => {
       <Container maxWidth="lg">
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 0.5, sm: 2 }} sx={{ mb: 4, alignItems: { xs: 'flex-start', sm: 'center' } }}>
           <Button
-            onClick={() => navigate('/gallery')}
+            onClick={() => navigate(fromGallery)}
             startIcon={<ArrowBack />}
             sx={{ color: '#EAEAEA', textTransform: 'none', fontSize: '1rem', '&:hover': { color: 'primary.main' } }}
           >
             返回全部作品
           </Button>
           <Button
-            onClick={() => navigate('/#gallery')}
+            onClick={() => navigate('/')}
             startIcon={<Home />}
             sx={{ color: '#EAEAEA', textTransform: 'none', fontSize: '1rem', '&:hover': { color: 'primary.main' } }}
           >
@@ -111,7 +149,7 @@ const WorkDetailPage = () => {
         </Stack>
 
         <Box className="work-header" sx={{ mb: 8 }}>
-          <Stack direction="row" spacing={1} sx={{ mb: 3 }}>
+          <Stack direction="row" sx={{ mb: 3, flexWrap: 'wrap', gap: 1 }}>
             <Chip
               label={work.category?.name || '未分类'}
               sx={{
@@ -188,26 +226,25 @@ const WorkDetailPage = () => {
           </Box>
         )}
 
-        {work.images && work.images.length > 1 && (
+        {extraImageEntries.length > 0 && (
           <Box className="work-section" sx={{ mb: 8 }}>
             <Typography variant="h2" sx={{ fontSize: '1.5rem', fontWeight: 600, mb: 3, color: 'text.primary' }}>
               更多图片
             </Typography>
             <Stack spacing={2}>
-              {work.images.slice(1).map((img, idx) => (
+              {extraImageEntries.map(({ url, index, variants }) => (
                 <ResponsiveImage
-                  key={idx}
-
-                   src={getImageSource(img, work.imageVariants?.[idx + 1], 'medium')}
-                   fallbackSrc={img}
-                   srcSet={getImageSrcSet(work.imageVariants?.[idx + 1], 'medium')}
-                  alt={`${work.title} - ${idx + 2}`}
-                   sizes="(min-width: 1248px) 1104px, calc(100vw - 48px)"
-                   tabIndex={0}
-                   role="button"
-                  onClick={() => { setLightboxIndex(idx + 1); setLightboxOpen(true); }}
-                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setLightboxIndex(idx + 1); setLightboxOpen(true); } }}
-                   sx={{
+                  key={url}
+                  src={getImageSource(url, variants, 'medium')}
+                  fallbackSrc={url}
+                  srcSet={getImageSrcSet(variants, 'medium')}
+                  alt={`${work.title} - ${index + 1}`}
+                  sizes="(min-width: 1248px) 1104px, calc(100vw - 48px)"
+                  tabIndex={0}
+                  role="button"
+                  onClick={() => { setLightboxIndex(index); setLightboxOpen(true); }}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setLightboxIndex(index); setLightboxOpen(true); } }}
+                  sx={{
                     width: '100%',
                     height: 'auto',
                     display: 'block',
@@ -224,7 +261,7 @@ const WorkDetailPage = () => {
 
       <Lightbox
         open={lightboxOpen}
-        images={work.images}
+        images={images}
         imageVariants={work.imageVariants}
         currentIndex={lightboxIndex}
         onClose={() => setLightboxOpen(false)}

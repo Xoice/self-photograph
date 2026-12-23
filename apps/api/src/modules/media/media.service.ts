@@ -1,4 +1,4 @@
-import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
+import { Injectable, BadRequestException, NotFoundException, ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { dirname } from 'path';
 import { existsSync, readdirSync, statSync, unlinkSync, openSync, readSync, closeSync } from 'fs';
@@ -158,6 +158,45 @@ export class MediaService {
     if (!media) {
       throw new NotFoundException('文件不存在');
     }
+
+    const [works, workCount, workshops, siteConfig] = await Promise.all([
+      this.prisma.galleryWork.findMany({
+        where: { OR: [{ coverImage: media.url }, { thumbnailImage: media.url }] },
+        select: { id: true, title: true },
+        take: 20,
+      }),
+      this.prisma.galleryWork.count({
+        where: { OR: [{ coverImage: media.url }, { thumbnailImage: media.url }] },
+      }),
+      this.prisma.workshop.findMany({
+        where: { coverImage: media.url },
+        select: { id: true, title: true },
+        take: 20,
+      }),
+      this.prisma.siteConfig.findFirst({
+        where: { bioImage: media.url },
+        select: { id: true },
+      }),
+    ]);
+
+    const workshopCount = workshops.length;
+    if (workCount > 0 || workshopCount > 0 || siteConfig) {
+      const parts: string[] = [];
+      if (workCount > 0) {
+        const titles = works.map((w) => w.title).join('、');
+        parts.push(`作品：${titles}${workCount > works.length ? ` 等 ${workCount} 个` : ''}`);
+      }
+      if (workshopCount > 0) {
+        parts.push(`研学：${workshops.map((w) => w.title).join('、')}`);
+      }
+      if (siteConfig) {
+        parts.push('个人简介肖像照');
+      }
+      throw new ConflictException(
+        `该图片正被引用（${parts.join('；')}），无法直接删除。请先更换相关封面/图片后再删除。`,
+      );
+    }
+
     const filePath = uploadPathFromUrl(media.url);
     if (filePath) {
       try {

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Box, Typography, Container, Grid, IconButton, CircularProgress, Pagination, Stack, Alert, Dialog, DialogTitle, DialogContent, DialogActions, Button } from '@mui/material';
 import { Delete, ContentCopy, Check, Edit, Search } from '@mui/icons-material';
-import { getErrorMessage } from '@/utils/error';
+import { getFriendlyErrorMessage } from '@/utils/error';
 import { Close } from '@mui/icons-material';
 import { TextField, InputAdornment } from '@mui/material';
 import { getMediaList, deleteMedia, renameMedia, generateMissingVariants, type MediaItem } from '@/api/media';
@@ -19,12 +19,14 @@ const MediaPage = () => {
   const [totalPages, setTotalPages] = useState(1);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<MediaItem | null>(null);
+  const [deleteError, setDeleteError] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [previewItem, setPreviewItem] = useState<MediaItem | null>(null);
   const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [renameTarget, setRenameTarget] = useState<MediaItem | null>(null);
   const [renameValue, setRenameValue] = useState('');
+  const [renameError, setRenameError] = useState('');
   const [renaming, setRenaming] = useState(false);
   const [generating, setGenerating] = useState(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -45,7 +47,7 @@ const MediaPage = () => {
       .catch((err) => {
         if (signal?.aborted) return;
         setItems([]);
-        setError(getErrorMessage(err, '加载失败'));
+        setError(getFriendlyErrorMessage(err, '加载失败'));
       })
       .finally(() => { if (!signal?.aborted) setLoading(false); });
   }, [page, searchQuery]);
@@ -57,7 +59,7 @@ const MediaPage = () => {
   }, [loadMedia]);
 
   useEffect(() => {
-    const timer = setTimeout(() => { setSearchQuery(searchInput); setPage(1); }, 400);
+    const timer = setTimeout(() => { setSearchQuery(searchInput.trim()); setPage(1); }, 400);
     return () => clearTimeout(timer);
   }, [searchInput]);
 
@@ -73,26 +75,54 @@ const MediaPage = () => {
   const handleDelete = async () => {
     if (!deleteTarget) return;
     setDeleting(true);
+    setDeleteError('');
     try {
       await deleteMedia(deleteTarget.id);
       setDeleteTarget(null);
+      setDeleteError('');
       loadMedia();
     } catch (err: unknown) {
-      setError(getErrorMessage(err, '删除失败'));
+      setDeleteError(getFriendlyErrorMessage(err, '删除失败'));
     } finally {
       setDeleting(false);
     }
   };
 
+  const openRename = (item: MediaItem) => {
+    const dot = item.fileName.lastIndexOf('.');
+    const base = dot > 0 ? item.fileName.slice(0, dot) : item.fileName;
+    setRenameTarget(item);
+    setRenameValue(base);
+    setRenameError('');
+  };
+
+  const getRenameFullName = (item: MediaItem, value: string) => {
+    const dot = item.fileName.lastIndexOf('.');
+    const ext = dot >= 0 ? item.fileName.slice(dot) : '';
+    const trimmed = value.trim();
+    return ext && !trimmed.toLowerCase().endsWith(ext.toLowerCase()) ? `${trimmed}${ext}` : trimmed;
+  };
+
   const handleRename = async () => {
     if (!renameTarget) return;
+    const fullName = getRenameFullName(renameTarget, renameValue);
+    if (!renameValue.trim()) {
+      setRenameError('请输入文件名');
+      return;
+    }
+    if (!fullName.trim()) {
+      setRenameError('文件名不能为空');
+      return;
+    }
     setRenaming(true);
+    setRenameError('');
     try {
-      await renameMedia(renameTarget.id, renameValue.trim());
+      await renameMedia(renameTarget.id, fullName);
       setRenameTarget(null);
+      setRenameError('');
       loadMedia();
     } catch (err: unknown) {
-      setError(getErrorMessage(err, '重命名失败'));
+      setRenameError(getFriendlyErrorMessage(err, '重命名失败'));
     } finally {
       setRenaming(false);
     }
@@ -111,7 +141,7 @@ const MediaPage = () => {
       setSuccess(`变体生成完成：处理 ${result.generated} 张，跳过 ${result.skipped} 张`);
       loadMedia();
     } catch (err: unknown) {
-      setError(getErrorMessage(err, '生成图片变体失败'));
+      setError(getFriendlyErrorMessage(err, '生成图片变体失败'));
     } finally {
       setGenerating(false);
     }
@@ -207,6 +237,8 @@ const MediaPage = () => {
                   >
                     <IconButton
                       size="small"
+                      aria-label={`复制 ${item.fileName} 链接`}
+                      title="复制链接"
                       onClick={(e) => { e.stopPropagation(); handleCopyUrl(item.url, item.id); }}
                       sx={{ bgcolor: 'rgba(0,0,0,0.7)', color: 'white', '&:hover': { bgcolor: 'rgba(0,0,0,0.9)' } }}
                     >
@@ -214,14 +246,16 @@ const MediaPage = () => {
                     </IconButton>
                     <IconButton
                       size="small"
-                      onClick={(e) => { e.stopPropagation(); setRenameTarget(item); setRenameValue(item.fileName); }}
+                      aria-label={`重命名 ${item.fileName}`}
+                      onClick={(e) => { e.stopPropagation(); openRename(item); }}
                       sx={{ bgcolor: 'rgba(0,0,0,0.7)', color: 'white', '&:hover': { bgcolor: 'rgba(0,0,0,0.9)' } }}
                     >
                       <Edit fontSize="small" />
                     </IconButton>
                     <IconButton
                       size="small"
-                      onClick={(e) => { e.stopPropagation(); setDeleteTarget(item); }}
+                      aria-label={`删除 ${item.fileName}`}
+                      onClick={(e) => { e.stopPropagation(); setDeleteError(''); setDeleteTarget(item); }}
                       sx={{ bgcolor: 'rgba(0,0,0,0.7)', color: '#f44336', '&:hover': { bgcolor: 'rgba(244,67,54,0.3)' } }}
                     >
                       <Delete fontSize="small" />
@@ -250,28 +284,36 @@ const MediaPage = () => {
       )}
 
       <Dialog open={!!renameTarget} onClose={() => setRenameTarget(null)} maxWidth="sm" fullWidth>
-        <DialogTitle data-lenis-prevent>重命名图片</DialogTitle>
-        <DialogContent data-lenis-prevent sx={{ mt: 1 }}>
-          <TextField
-            autoFocus
-            fullWidth
-            label="文件名"
-            value={renameValue}
-            onChange={(e) => setRenameValue(e.target.value)}
-          />
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setRenameTarget(null)}>取消</Button>
-          <Button onClick={handleRename} disabled={renaming} sx={{ color: 'primary.main' }}>
-            {renaming ? '保存中...' : '保存'}
-          </Button>
-        </DialogActions>
+        <form onSubmit={(e) => { e.preventDefault(); void handleRename(); }} noValidate>
+          <DialogTitle data-lenis-prevent>重命名图片</DialogTitle>
+          <DialogContent data-lenis-prevent sx={{ mt: 1 }}>
+            {renameError && <Alert severity="error" sx={{ mb: 2 }}>{renameError}</Alert>}
+            <TextField
+              autoFocus
+              fullWidth
+              label="文件名（不含扩展名）"
+              value={renameValue}
+              error={Boolean(renameError) && !renameValue.trim()}
+              helperText={renameError && !renameValue.trim() ? renameError : renameTarget ? `扩展名 ${renameTarget.fileName.slice(renameTarget.fileName.lastIndexOf('.'))} 将自动保留` : ' '}
+              onChange={(e) => { setRenameValue(e.target.value); if (renameError) setRenameError(''); }}
+            />
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={() => setRenameTarget(null)}>取消</Button>
+            <Button type="submit" disabled={renaming} sx={{ color: 'primary.main' }}>
+              {renaming ? '保存中...' : '保存'}
+            </Button>
+          </DialogActions>
+        </form>
       </Dialog>
 
-      <Dialog open={!!deleteTarget} onClose={() => setDeleteTarget(null)}>
+      <Dialog open={!!deleteTarget} onClose={() => setDeleteTarget(null)} maxWidth="sm" fullWidth>
         <DialogTitle>确认删除</DialogTitle>
         <DialogContent>
-          <Typography>确定要删除 "{deleteTarget?.fileName}" 吗？此操作不可撤销。</Typography>
+          {deleteError && <Alert severity="error" sx={{ mb: 2 }}>{deleteError}</Alert>}
+          <Typography>
+            确定要删除“{deleteTarget?.fileName}”吗？将同时删除服务器上的原图和所有缩略图文件，此操作不可撤销。若图片正被作品或研学封面引用，系统将阻止删除。
+          </Typography>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setDeleteTarget(null)}>取消</Button>
@@ -288,6 +330,7 @@ const MediaPage = () => {
         PaperProps={{ sx: { bgcolor: 'rgba(0,0,0,0.95)' } }}
       >
         <IconButton
+          aria-label="关闭预览"
           onClick={() => setPreviewItem(null)}
           sx={{ position: 'absolute', top: 16, right: 16, color: 'white', zIndex: 1 }}
         >
@@ -312,6 +355,7 @@ const MediaPage = () => {
             </Typography>
             <IconButton
               size="small"
+              aria-label="复制链接"
               onClick={() => handleCopyUrl(previewItem.url, previewItem.id)}
               sx={{ color: copiedId === previewItem.id ? 'primary.main' : 'white', flexShrink: 0 }}
             >

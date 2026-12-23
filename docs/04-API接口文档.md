@@ -666,6 +666,11 @@
 
 `PATCH /api/v1/admin/workshops/:id`
 
+说明：
+
+- `startDate`、`endDate`、`content`、`summary`、`subtitle`、`coverImage` 支持传 `null` 清空数据库字段；`capacity` 支持传 `0`（不限名额）
+- 创建活动（`POST /admin/workshops`）支持直接传 `YYYY-MM-DD` 日期字符串，后端会转换为 ISO DateTime 存储
+
 ### 删除活动
 
 `DELETE /api/v1/admin/workshops/:id`
@@ -844,6 +849,12 @@
 ### 删除媒体
 
 `DELETE /api/v1/admin/media/:id`
+
+说明：
+
+- **引用保护**：删除前会检查该图片 `url` 是否被以下位置引用——作品封面或缩略图（`GalleryWork.coverImage` / `thumbnailImage`）、研学封面（`Workshop.coverImage`）、站点简介肖像（`SiteConfig.bioImage`）
+- 若存在引用，返回 `409 Conflict`（`code: 40901`），`message` 列出具体引用位置（如“该图片正被引用（作品：xxx）…”），**不会删除数据库记录或磁盘文件**
+- 仅当无任何引用时才删除记录，并同步清理磁盘原图与 `--thumb.webp` / `--medium.webp` / `--detail.webp` 变体文件
 
 ## 4. 常见错误
 

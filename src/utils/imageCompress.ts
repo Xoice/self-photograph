@@ -62,14 +62,18 @@ export async function compressImage(
   const isPng = file.type === 'image/png';
   const outType: 'image/jpeg' | 'image/png' = isPng ? 'image/png' : 'image/jpeg';
   const outExt = isPng ? '.png' : '.jpg';
+  const toFile = (blob: Blob) => new File([blob], file.name.replace(/\.\w+$/, outExt), {
+    type: outType, lastModified: Date.now(),
+  });
 
-  const qualities = [0.85, 0.7, 0.5, 0.3];
-  for (const quality of qualities) {
-    const blob = await canvasToBlob(img, outWidth, outHeight, quality, outType);
-    if (blob.size <= maxSize) {
-      return new File([blob], file.name.replace(/\.\w+$/, outExt), {
-        type: outType, lastModified: Date.now(),
-      });
+  if (isPng) {
+    const initialBlob = await canvasToBlob(img, outWidth, outHeight, 1, outType);
+    if (initialBlob.size <= maxSize) return toFile(initialBlob);
+  } else {
+    const qualities = [0.85, 0.7, 0.5, 0.3];
+    for (const quality of qualities) {
+      const blob = await canvasToBlob(img, outWidth, outHeight, quality, outType);
+      if (blob.size <= maxSize) return toFile(blob);
     }
   }
 
@@ -78,18 +82,12 @@ export async function compressImage(
     const sw = Math.round(outWidth * scale);
     const sh = Math.round(outHeight * scale);
     const blob = await canvasToBlob(img, sw, sh, 0.5, outType);
-    if (blob.size <= maxSize) {
-      return new File([blob], file.name.replace(/\.\w+$/, outExt), {
-        type: outType, lastModified: Date.now(),
-      });
-    }
+    if (blob.size <= maxSize) return toFile(blob);
     scale -= 0.2;
   }
 
   const blob = await canvasToBlob(img, Math.round(outWidth * 0.1), Math.round(outHeight * 0.1), 0.3, outType);
-  return new File([blob], file.name.replace(/\.\w+$/, outExt), {
-    type: outType, lastModified: Date.now(),
-  });
+  return toFile(blob);
 }
 
 /** 格式化文件大小为可读字符串 */

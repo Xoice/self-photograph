@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { useSiteConfig } from '@/hooks/useSiteConfig';
 import { useSubmitContact } from '@/hooks/useSubmitContact';
 import { prefersReducedMotion } from '@/utils/motion';
+import { getFriendlyErrorMessage } from '@/utils/error';
 
 const contactSchema = z.object({
   name: z.string().min(1, '请输入姓名'),
@@ -21,34 +22,30 @@ type ContactFormData = z.infer<typeof contactSchema>;
 const ContactSection = () => {
   const sectionRef = useRef<HTMLDivElement>(null);
   const { data: config } = useSiteConfig();
-  const { mutate: submitContact, isPending, isSuccess, error } = useSubmitContact();
+  const { mutate: submitContact, isPending, isSuccess, error, reset: resetMutation } = useSubmitContact();
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
-    return () => { if (copyTimerRef.current) clearTimeout(copyTimerRef.current); };
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
   }, []);
 
   const { register, handleSubmit, reset, formState: { errors } } = useForm<ContactFormData>({
     resolver: zodResolver(contactSchema),
   });
 
-  const [showSuccess, setShowSuccess] = useState(false);
-
-  useEffect(() => {
-    if (isSuccess) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- 提交成功后展示成功提示，属外部状态同步
-      setShowSuccess(true);
-      const timer = setTimeout(() => setShowSuccess(false), 5000);
-      return () => clearTimeout(timer);
-    }
-  }, [isSuccess]);
-
   const onSubmit = (data: ContactFormData) => {
+    resetMutation();
     submitContact(
       { ...data, sourcePage: '/' },
       { onSuccess: () => reset() },
     );
+  };
+
+  const onFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    void handleSubmit(onSubmit)(event);
   };
 
   const handleCopy = async (text: string, field: string) => {
@@ -176,18 +173,18 @@ const ContactSection = () => {
                   发送消息
                 </Typography>
 
-                {showSuccess && (
+                {isSuccess && !error && !isPending && (
                   <Alert severity="success" sx={{ mb: 3, bgcolor: 'rgba(76,175,80,0.1)', color: '#4caf50' }}>
                     消息已发送成功！
                   </Alert>
                 )}
-                {error && (
+                {error && !isSuccess && (
                   <Alert severity="error" sx={{ mb: 3, bgcolor: 'rgba(244,67,54,0.1)', color: '#f44336' }}>
-                    发送失败，请稍后重试
+                    {getFriendlyErrorMessage(error, '发送失败，请稍后重试或通过电话联系我们')}
                   </Alert>
                 )}
 
-                <Stack component="form" onSubmit={handleSubmit(onSubmit)} spacing={3}>
+                <Stack component="form" onSubmit={onFormSubmit} spacing={3}>
                   <TextField
                     {...register('name')}
                     label="您的姓名"

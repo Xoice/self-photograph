@@ -1,6 +1,6 @@
 import { useRef } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Box, Typography, Container, Grid, Skeleton, Chip, Stack, Button } from '@mui/material';
+import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
+import { Box, Typography, Container, Grid, Skeleton, Chip, Stack, Button, Pagination } from '@mui/material';
 import { useGSAP } from '@gsap/react';
 import { gsap } from '@/utils/gsap';
 import { useGalleryWorks } from '@/hooks/useGalleryWorks';
@@ -10,16 +10,36 @@ import ResponsiveImage from '@/components/ui/ResponsiveImage';
 import { Home } from '@mui/icons-material';
 import { getImageSource, getImageSrcSet } from '@/utils/imageVariants';
 import { prefersReducedMotion } from '@/utils/motion';
+import { getFriendlyErrorMessage } from '@/utils/error';
+
+const PAGE_SIZE = 12;
 
 const GalleryListPage = () => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const listTopRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const currentCategory = searchParams.get('category') || '';
+  const rawPage = Number.parseInt(searchParams.get('page') || '1', 10);
+  const currentPage = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1;
   const { data: categories = [] } = useGalleryCategories();
-  const { data, isLoading, isFetching, isError, refetch } = useGalleryWorks({ pageSize: 100, category: currentCategory || undefined });
+  const { data, isLoading, isFetching, isError, error, refetch } = useGalleryWorks({
+    page: currentPage,
+    pageSize: PAGE_SIZE,
+    category: currentCategory || undefined,
+  });
   const works = data?.items ?? [];
+  const pagination = data?.pagination;
+  const totalPages = pagination?.totalPages ?? 0;
+  const total = pagination?.total ?? 0;
   const categoryKey = currentCategory || 'all';
+
+  const scrollToListTop = () => {
+    const el = listTopRef.current;
+    const top = el ? el.getBoundingClientRect().top + window.scrollY - 100 : 0;
+    window.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
+  };
 
   const handleCategoryFilter = (slug: string) => {
     if (slug) {
@@ -27,6 +47,14 @@ const GalleryListPage = () => {
     } else {
       setSearchParams({});
     }
+  };
+
+  const handlePageChange = (_: unknown, value: number) => {
+    const next = new URLSearchParams(searchParams);
+    if (value > 1) next.set('page', String(value));
+    else next.delete('page');
+    setSearchParams(next);
+    scrollToListTop();
   };
 
   useGSAP(() => {
@@ -67,7 +95,7 @@ const GalleryListPage = () => {
           </Typography>
         </Box>
 
-        <Stack direction="row" spacing={1} sx={{ mb: 6, flexWrap: 'wrap', gap: 1 }}>
+        <Stack direction="row" spacing={1} sx={{ mb: 3, flexWrap: 'wrap', gap: 1 }}>
           <Chip
             label="全部"
             onClick={() => handleCategoryFilter('')}
@@ -93,6 +121,13 @@ const GalleryListPage = () => {
           ))}
         </Stack>
 
+        <Box ref={listTopRef}>
+          {!isLoading && !isError && total > 0 && (
+            <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3 }}>
+              共 {total} 件作品{pagination ? ` · 第 ${currentPage}/${Math.max(totalPages, 1)} 页` : ''}
+            </Typography>
+          )}
+
         {isLoading ? (
           <Grid container spacing={3}>
             {Array.from({ length: 8 }).map((_, i) => (
@@ -109,8 +144,8 @@ const GalleryListPage = () => {
                   className="gallery-grid-item interactable"
                   role="button"
                   tabIndex={0}
-                  onClick={() => navigate(`/gallery/${work.slug}`)}
-                  onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate(`/gallery/${work.slug}`); } }}
+                  onClick={() => navigate(`/gallery/${work.slug}`, { state: { from: location.pathname + location.search } })}
+                  onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate(`/gallery/${work.slug}`, { state: { from: location.pathname + location.search } }); } }}
                   sx={{
                     position: 'relative',
                     height: { xs: 'min(62svh, 420px)', sm: 400 },
@@ -199,7 +234,7 @@ const GalleryListPage = () => {
         {isError && !isLoading && (
           <Box sx={{ textAlign: 'center', py: 10 }}>
             <Typography variant="h6" sx={{ color: 'text.secondary', mb: 3 }}>
-              作品加载失败，请稍后重试
+              {getFriendlyErrorMessage(error, '作品加载失败，请稍后重试')}
             </Typography>
             <Button variant="outlined" onClick={() => refetch()}>重新加载</Button>
           </Box>
@@ -207,11 +242,32 @@ const GalleryListPage = () => {
 
         {!isError && !isLoading && works.length === 0 && (
           <Box sx={{ textAlign: 'center', py: 10 }}>
-            <Typography variant="h6" sx={{ color: 'text.secondary' }}>
-              暂无作品
+            <Typography variant="h6" sx={{ color: 'text.secondary', mb: 1 }}>
+              {currentCategory ? '该分类下暂无作品' : '暂无作品'}
             </Typography>
+            <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3 }}>
+              {currentCategory ? '可以切换到其他分类或查看全部作品' : '新作品正在整理中，欢迎稍后再来'}
+            </Typography>
+            {currentCategory && (
+              <Button variant="outlined" onClick={() => handleCategoryFilter('')} sx={{ color: 'primary.main', borderColor: 'primary.main' }}>
+                查看全部作品
+              </Button>
+            )}
           </Box>
         )}
+
+        {!isError && totalPages > 1 && (
+          <Stack alignItems="center" sx={{ mt: 6 }}>
+            <Pagination
+              count={totalPages}
+              page={currentPage}
+              onChange={handlePageChange}
+              color="primary"
+              size="large"
+            />
+          </Stack>
+        )}
+        </Box>
       </Container>
     </Box>
   );

@@ -12,7 +12,7 @@
 - **画廊 `/gallery` 与 `/gallery/:slug`**：按分类筛选作品、分页浏览；详情页支持大图灯箱（左右切换、键盘操作）、分享链接。
 - **摄影研学 `/workshops` 与 `/workshops/:slug`**：查看活动亮点、行程、费用说明，在线提交报名（同一手机号不能重复报名同一活动，满员后自动拦截；被取消的报名可重新报名）。
 - **联系表单**：提交联系方式与留言到后台线索库。
-- **旧链接兼容**：`/photographystudy/kenya-expedition` 自动跳转到 `/workshops/kenya-expedition`。
+- **旧链接兼容**：`/photographystudy/kenya-expedition` 自动跳转到真实研学 `/workshops/kenya-wildlife-expedition`。
 
 ### 管理员（后台 `/admin`）
 

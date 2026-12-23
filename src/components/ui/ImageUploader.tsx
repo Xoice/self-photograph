@@ -1,9 +1,9 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
-import { Box, Typography, IconButton, LinearProgress, Stack, Button, Dialog, DialogTitle, DialogContent, DialogActions, TextField } from '@mui/material';
-import { Delete, AddPhotoAlternate, PhotoLibrary } from '@mui/icons-material';
+import { Box, Typography, IconButton, LinearProgress, Stack, Button, Dialog, DialogTitle, DialogContent, DialogActions, TextField, Alert } from '@mui/material';
+import { Delete, AddPhotoAlternate, PhotoLibrary, Refresh } from '@mui/icons-material';
 import { uploadMedia, type UploadResult } from '@/api/media';
 import { compressImage } from '@/utils/imageCompress';
-import { getErrorMessage } from '@/utils/error';
+import { getFriendlyErrorMessage } from '@/utils/error';
 import ImageCropper from './ImageCropper';
 import MediaBrowser from './MediaBrowser';
 import ResponsiveImage from './ResponsiveImage';
@@ -16,23 +16,40 @@ interface ImageUploaderProps {
   enableCrop?: boolean;
 }
 
+const ALLOWED_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+const ALLOWED_EXT_RE = /\.(jpe?g|png|webp|gif)$/i;
+
+function validateImageFile(file: File): string | null {
+  const isSvg = file.type === 'image/svg+xml' || /\.svg$/i.test(file.name);
+  if (isSvg) return '不支持 SVG，请上传 JPG/PNG/WebP/GIF 格式的图片';
+  if (!ALLOWED_MIMES.has(file.type.toLowerCase()) && !ALLOWED_EXT_RE.test(file.name)) {
+    return '不支持的文件格式，请上传 JPG、PNG、WebP 或 GIF 图片';
+  }
+  return null;
+}
+
 const ImageUploader = ({ value, onChange, label = '上传图片', aspectRatio = 16 / 9, enableCrop = true }: ImageUploaderProps) => {
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState('');
+  const [errorKind, setErrorKind] = useState<'upload' | 'validation'>('upload');
   const [dragOver, setDragOver] = useState(false);
   const [cropFile, setCropFile] = useState<File | null>(null);
+  const [cropCustomName, setCropCustomName] = useState('');
   const [browserOpen, setBrowserOpen] = useState(false);
   const [compressing, setCompressing] = useState(false);
   const [renameDialog, setRenameDialog] = useState<{ file: File; name: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const progressTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const lastUploadRef = useRef<{ file: File; customName?: string } | null>(null);
 
   useEffect(() => {
     return () => { if (progressTimerRef.current) clearTimeout(progressTimerRef.current); };
   }, []);
 
   const doUpload = useCallback(async (file: File, customName?: string) => {
+    if (progressTimerRef.current) clearTimeout(progressTimerRef.current);
+    lastUploadRef.current = { file, customName };
     setUploading(true);
     setError('');
     setProgress(0);
@@ -43,46 +60,85 @@ const ImageUploader = ({ value, onChange, label = '上传图片', aspectRatio = 
         }
       });
       setProgress(100);
+      lastUploadRef.current = null;
       onChange(result.url);
     } catch (err: unknown) {
-      setError(getErrorMessage(err, '上传失败'));
+      setErrorKind('upload');
+      setError(getFriendlyErrorMessage(err, '图片上传失败，请重试'));
+      setProgress(0);
     } finally {
       setUploading(false);
-      if (progressTimerRef.current) clearTimeout(progressTimerRef.current);
-      progressTimerRef.current = setTimeout(() => setProgress(0), 500);
+      progressTimerRef.current = setTimeout(() => setProgress(0), 800);
     }
   }, [onChange]);
 
-  const handleFile = useCallback(async (file: File) => {
-    if (!file.type.startsWith('image/')) {
-      setError('仅支持图片文件');
+  const handleRetry = useCallback(() => {
+    const last = lastUploadRef.current;
+    if (!last || uploading) return;
+    doUpload(last.file, last.customName);
+  }, [doUpload, uploading]);
+
+  const handleFile = useCallback(async (rawFile: File) => {
+    const invalidMsg = validateImageFile(rawFile);
+    if (invalidMsg) {
+      setErrorKind('validation');
+      setError(invalidMsg);
+      lastUploadRef.current = null;
       return;
     }
-    // 大于 10MB 自动压缩
+
+    setError('');
+    let file = rawFile;
     if (file.size > 10 * 1024 * 1024) {
       setCompressing(true);
-      setError('');
       try {
-        const compressed = await compressImage(file);
-        file = compressed;
+        file = await compressImage(file);
       } catch {
-        setError('图片压缩失败，请尝试使用更小的图片');
+        setErrorKind('validation');
+        setError('图片超过 10MB，且自动压缩失败，请换一张更小的图片');
         setCompressing(false);
         return;
       }
       setCompressing(false);
+      if (file.size > 10 * 1024 * 1024) {
+        setErrorKind('validation');
+        setError('图片超过 10MB，压缩后仍超出限制，请换一张更小的图片');
+        return;
+      }
     }
-    setRenameDialog({ file, name: file.name });
-  }, []);
 
-  // 裁剪完成后上传，沿用重命名弹窗里填写的自定义名（避免裁剪后文件名退化为 cropped.jpg）
-  const pendingNameRef = useRef<string | undefined>(undefined);
+    if (enableCrop) {
+      setCropCustomName(file.name);
+      setCropFile(file);
+    } else {
+      setRenameDialog({ file, name: file.name });
+    }
+  }, [enableCrop]);
+
   const handleCropDone = useCallback((croppedFile: File) => {
+    const name = cropCustomName.trim() || undefined;
     setCropFile(null);
-    const customName = pendingNameRef.current;
-    pendingNameRef.current = undefined;
-    doUpload(croppedFile, customName);
-  }, [doUpload]);
+    doUpload(croppedFile, name);
+  }, [cropCustomName, doUpload]);
+
+  const handleSkipCrop = useCallback(() => {
+    if (!cropFile) return;
+    const name = cropCustomName.trim() || undefined;
+    const targetFile = cropFile;
+    setCropFile(null);
+    doUpload(targetFile, name);
+  }, [cropCustomName, cropFile, doUpload]);
+
+  const handleRenameConfirm = useCallback(() => {
+    if (!renameDialog) return;
+    const name = renameDialog.name.trim();
+    const finalFile = name && name !== renameDialog.file.name
+      ? new File([renameDialog.file], name, { type: renameDialog.file.type })
+      : renameDialog.file;
+    setRenameDialog(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+    doUpload(finalFile, name || undefined);
+  }, [doUpload, renameDialog]);
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -102,8 +158,8 @@ const ImageUploader = ({ value, onChange, label = '上传图片', aspectRatio = 
 
   const handleInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) handleFile(file);
     e.target.value = '';
+    if (file) handleFile(file);
   }, [handleFile]);
 
   const handleRemove = useCallback(() => {
@@ -115,6 +171,27 @@ const ImageUploader = ({ value, onChange, label = '上传图片', aspectRatio = 
     onChange(url);
     setBrowserOpen(false);
   }, [onChange]);
+
+  const errorAlert = error ? (
+    <Alert
+      severity="error"
+      sx={{ mt: 1.5, alignItems: 'center', bgcolor: 'rgba(244,67,54,0.1)' }}
+      action={errorKind === 'upload' && lastUploadRef.current ? (
+        <Button
+          color="inherit"
+          size="small"
+          startIcon={<Refresh />}
+          onClick={handleRetry}
+          disabled={uploading}
+          sx={{ textTransform: 'none', whiteSpace: 'nowrap', fontWeight: 600 }}
+        >
+          重试上传
+        </Button>
+      ) : undefined}
+    >
+      {error}
+    </Alert>
+  ) : null;
 
   return (
     <>
@@ -133,6 +210,7 @@ const ImageUploader = ({ value, onChange, label = '上传图片', aspectRatio = 
             />
             <IconButton
               onClick={handleRemove}
+              aria-label="移除图片"
               sx={{
                 position: 'absolute',
                 top: 8,
@@ -146,10 +224,19 @@ const ImageUploader = ({ value, onChange, label = '上传图片', aspectRatio = 
               <Delete fontSize="small" />
             </IconButton>
           </Box>
+          {uploading && (
+            <Box sx={{ mt: 1 }}>
+              <LinearProgress
+                variant={progress > 0 ? 'determinate' : 'indeterminate'}
+                value={progress}
+                sx={{ '& .MuiLinearProgress-bar': { bgcolor: 'primary.main' } }}
+              />
+            </Box>
+          )}
           <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
             <Typography
               variant="body2"
-              onClick={() => fileInputRef.current?.click()}
+              onClick={() => !uploading && fileInputRef.current?.click()}
               sx={{ color: 'text.secondary', cursor: 'pointer', '&:hover': { color: 'primary.main' } }}
             >
               重新上传
@@ -189,19 +276,16 @@ const ImageUploader = ({ value, onChange, label = '上传图片', aspectRatio = 
               minHeight: 100,
             }}
           >
-            {uploading ? (
+            {uploading || compressing ? (
               <Box sx={{ width: '100%' }}>
-                <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>{compressing ? '正在压缩图片...' : '上传中...'}</Typography>
+                <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
+                  {compressing ? '正在压缩图片...' : `上传中... ${progress}%`}
+                </Typography>
                 <LinearProgress
                   variant={progress > 0 ? 'determinate' : 'indeterminate'}
                   value={progress}
                   sx={{ '& .MuiLinearProgress-bar': { bgcolor: 'primary.main' } }}
                 />
-              </Box>
-            ) : compressing ? (
-              <Box sx={{ width: '100%' }}>
-                <Typography variant="body2" sx={{ color: 'primary.main', mb: 2 }}>正在压缩图片...</Typography>
-                <LinearProgress sx={{ '& .MuiLinearProgress-bar': { bgcolor: 'primary.main' } }} />
               </Box>
             ) : (
               <Stack spacing={1.5} alignItems="center">
@@ -224,22 +308,21 @@ const ImageUploader = ({ value, onChange, label = '上传图片', aspectRatio = 
                     从媒体库选择
                   </Button>
                 </Stack>
-                <Typography variant="caption" sx={{ color: '#555' }}>
-                  支持拖拽上传，JPG/PNG/WebP，超过 10MB 自动压缩
+                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                  支持拖拽上传；支持 JPG、PNG、WebP、GIF，最大 10MB（超大图自动压缩）
                 </Typography>
               </Stack>
             )}
           </Box>
-          {error && (
-            <Typography variant="caption" sx={{ color: '#f44336', mt: 1, display: 'block' }}>{error}</Typography>
-          )}
         </Box>
       )}
+
+      {errorAlert}
 
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/*"
+        accept=".jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif"
         onChange={handleInputChange}
         style={{ display: 'none' }}
       />
@@ -247,8 +330,14 @@ const ImageUploader = ({ value, onChange, label = '上传图片', aspectRatio = 
       <ImageCropper
         file={cropFile}
         onCrop={handleCropDone}
-        onCancel={() => setCropFile(null)}
+        onCancel={() => {
+          setCropFile(null);
+          if (fileInputRef.current) fileInputRef.current.value = '';
+        }}
         aspectRatio={aspectRatio}
+        onSkip={handleSkipCrop}
+        customName={cropCustomName}
+        onCustomNameChange={setCropCustomName}
       />
 
       <MediaBrowser
@@ -257,41 +346,41 @@ const ImageUploader = ({ value, onChange, label = '上传图片', aspectRatio = 
         onSelect={handleBrowserSelect}
       />
 
-      <Dialog open={!!renameDialog} onClose={() => setRenameDialog(null)} maxWidth="xs" fullWidth>
-        <DialogTitle>重命名图片</DialogTitle>
-        <DialogContent>
-          <TextField
-            autoFocus
-            fullWidth
-            label="文件名"
-            value={renameDialog?.name || ''}
-            onChange={(e) => setRenameDialog((prev) => prev ? { ...prev, name: e.target.value } : prev)}
-            sx={{ mt: 1 }}
-            helperText="可修改后上传，或保持原名直接确认"
-          />
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setRenameDialog(null)}>取消</Button>
-          <Button
-            onClick={() => {
-              if (!renameDialog) return;
-              const name = renameDialog.name.trim();
-              const finalFile = name && name !== renameDialog.file.name
-                ? new File([renameDialog.file], name, { type: renameDialog.file.type })
-                : renameDialog.file;
+      <Dialog
+        open={!!renameDialog}
+        onClose={() => {
+          setRenameDialog(null);
+          if (fileInputRef.current) fileInputRef.current.value = '';
+        }}
+        maxWidth="xs"
+        fullWidth
+      >
+        <Box component="form" onSubmit={(e) => { e.preventDefault(); handleRenameConfirm(); }}>
+          <DialogTitle>确认上传图片</DialogTitle>
+          <DialogContent>
+            <TextField
+              autoFocus
+              fullWidth
+              label="文件名"
+              value={renameDialog?.name || ''}
+              onChange={(e) => setRenameDialog((prev) => prev ? { ...prev, name: e.target.value } : prev)}
+              inputRef={(el: HTMLInputElement | null) => { if (el) el.select(); }}
+              sx={{ mt: 1 }}
+              helperText="可修改文件名，按 Enter 直接上传"
+            />
+          </DialogContent>
+          <DialogActions>
+            <Button type="button" onClick={() => {
               setRenameDialog(null);
-              if (enableCrop) {
-                pendingNameRef.current = name || undefined;
-                setCropFile(finalFile);
-              } else {
-                doUpload(finalFile, name || undefined);
-              }
-            }}
-            sx={{ color: 'primary.main' }}
-          >
-            确认
-          </Button>
-        </DialogActions>
+              if (fileInputRef.current) fileInputRef.current.value = '';
+            }}>
+              取消
+            </Button>
+            <Button type="submit" variant="contained" sx={{ bgcolor: 'primary.main', color: '#000' }}>
+              确认上传
+            </Button>
+          </DialogActions>
+        </Box>
       </Dialog>
     </>
   );

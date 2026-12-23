@@ -40,11 +40,11 @@ export class CreateWorkshopDto {
 
   @IsISO8601({}, { message: '开始日期格式不正确' })
   @IsOptional()
-  startDate?: string;
+  startDate?: string | null;
 
   @IsISO8601({}, { message: '结束日期格式不正确' })
   @IsOptional()
-  endDate?: string;
+  endDate?: string | null;
 
   @IsNumber({}, { message: '名额必须是数字' })
   @IsOptional()
@@ -94,19 +94,19 @@ export class UpdateWorkshopDto {
 
   @IsString({ message: '副标题必须是字符串' })
   @IsOptional()
-  subtitle?: string;
+  subtitle?: string | null;
 
   @IsString({ message: '摘要必须是字符串' })
   @IsOptional()
-  summary?: string;
+  summary?: string | null;
 
   @IsString({ message: '活动介绍必须是字符串' })
   @IsOptional()
-  content?: string;
+  content?: string | null;
 
   @IsString({ message: '封面图必须是字符串' })
   @IsOptional()
-  coverImage?: string;
+  coverImage?: string | null;
 
   @IsString({ message: '价格必须是字符串' })
   @IsOptional()
@@ -122,11 +122,11 @@ export class UpdateWorkshopDto {
 
   @IsISO8601({}, { message: '开始日期格式不正确' })
   @IsOptional()
-  startDate?: string;
+  startDate?: string | null;
 
   @IsISO8601({}, { message: '结束日期格式不正确' })
   @IsOptional()
-  endDate?: string;
+  endDate?: string | null;
 
   @IsNumber({}, { message: '名额必须是数字' })
   @IsOptional()
