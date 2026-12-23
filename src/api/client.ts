@@ -53,10 +53,21 @@ instance.interceptors.response.use(
     return body.data as unknown as AxiosResponse;
   },
   (error) => {
-    if (error.response?.data?.code) {
+    const data = error.response?.data;
+    if (data && typeof data.code === 'number' && data.code !== 0) {
       return Promise.reject(
-        new ApiError(error.response.data.code, error.response.data.message, error.response.status, error.response.data),
+        new ApiError(data.code, data.message || '请求失败', error.response.status, data),
       );
+    }
+    if (error.response) {
+      const msg = typeof data?.message === 'string'
+        ? data.message
+        : Array.isArray(data?.message) ? data.message.join('；') : `Request failed with status code ${error.response.status}`;
+      const code = error.response.status;
+      return Promise.reject(new ApiError(code, msg, code, data));
+    }
+    if (error.code === 'ECONNABORTED' || /timeout/i.test(error.message || '')) {
+      return Promise.reject(new ApiError(-2, 'timeout', 0, error));
     }
     return Promise.reject(error);
   },
