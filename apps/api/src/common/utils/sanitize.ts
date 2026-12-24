@@ -19,6 +19,15 @@ export function sanitizeHtml(input: string): string {
     allowedAttributes: {},
     // 禁止任何标签的文本兜底进入输出
     disallowedTagsMode: 'discard',
+    // 文本最终由 React 文本节点渲染（自动转义，不解析 HTML），
+    // 这里将库内转义后的常见实体还原为原字符，避免 "A & B" 存成 "A &amp; B" 并在前端显示字面乱码；
+    // 同时保证幂等（重复保存 &amp; 不会再二次编码）。HTML 标签本身已被上方规则全部剥离。
+    textFilter: (escaped: string) => escaped
+      .replace(/&amp;/gi, '&')
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;/gi, "'"),
   });
 }
 

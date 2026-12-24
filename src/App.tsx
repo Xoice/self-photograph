@@ -122,14 +122,14 @@ function Footer() {
           {config?.footerText || 'Designed with React 19'}
         </Typography>
         <Typography variant="caption" sx={{ color: '#888' }}>
-          Capturing the soul of the county &amp; stars.
+          Capturing the soul of the county & stars.
         </Typography>
       </Box>
     </Box>
   );
 }
 
-const GOOGLE_FONTS_HREF = 'https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;700;900&family=Space+Grotesk:wght@300;500;700&display=swap';
+const GOOGLE_FONTS_HREF = 'https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap';
 
 function App() {
   const reducedMotion = usePrefersReducedMotion();

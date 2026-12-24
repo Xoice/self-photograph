@@ -1,4 +1,4 @@
-import { createTheme, responsiveFontSizes } from '@mui/material/styles';
+import { createTheme } from '@mui/material/styles';
 
 const xoiceTheme = createTheme({
   palette: {
@@ -18,16 +18,17 @@ const xoiceTheme = createTheme({
   typography: {
     fontFamily: "'Space Grotesk', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif",
     h1: {
-      fontWeight: 900,
-      textTransform: 'uppercase',
-      letterSpacing: '-0.04em',
+      fontWeight: 600,
+      textTransform: 'none',
+      letterSpacing: '0',
     },
     h2: {
       fontWeight: 600,
-      textTransform: 'uppercase',
+      textTransform: 'none',
+      letterSpacing: '0.01em',
     },
     button: {
-      fontFamily: "'Space Grotesk', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', monospace",
+      fontFamily: "'Space Grotesk', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif",
     },
   },
   transitions: {
@@ -106,12 +107,13 @@ const xoiceTheme = createTheme({
             outlineOffset: '2px',
           },
           borderRadius: 0,
-          textTransform: 'uppercase',
+          textTransform: 'none',
+          fontWeight: 500,
+          letterSpacing: '0.04em',
           padding: '0.75rem 1.75rem',
           border: '1px solid #EAEAEA',
           color: '#EAEAEA',
           fontSize: '0.85rem',
-          letterSpacing: '0.05em',
           transition: 'all 0.25s cubic-bezier(0.165, 0.84, 0.44, 1)',
           '&:hover': {
             backgroundColor: '#EAEAEA',
@@ -146,4 +148,4 @@ const xoiceTheme = createTheme({
   },
 });
 
-export default responsiveFontSizes(xoiceTheme);
+export default xoiceTheme;
