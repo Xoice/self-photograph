@@ -130,7 +130,7 @@ const AccountPage = () => {
       </Typography>
 
       {/* 修改邮箱 */}
-      <Paper elevation={0} sx={{ p: 4, bgcolor: '#111', border: '1px solid #222', mb: 4 }}>
+      <Paper elevation={0} sx={{ p: 4, bgcolor: 'background.paper', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 0, mb: 4 }}>
         <Typography variant="h6" sx={{ mb: 0.5, fontWeight: 600 }}>修改邮箱</Typography>
         <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 3 }}>
           部署到云端后建议及时修改默认邮箱，避免源码泄露导致账号暴露
@@ -191,7 +191,7 @@ const AccountPage = () => {
             type="submit"
             variant="contained"
             disabled={emailLoading || !newEmail || !emailPassword}
-            sx={{ py: 1.5, bgcolor: 'primary.main', color: '#000', fontWeight: 600, '&:hover': { bgcolor: 'primary.main', opacity: 0.9 } }}
+            sx={{ py: 1.5, bgcolor: 'primary.main', color: '#0A0A0A', fontWeight: 600, boxShadow: 'none', '&:hover': { bgcolor: '#E8B269', boxShadow: 'none' } }}
           >
             {emailLoading ? '保存中...' : '修改邮箱'}
           </Button>
@@ -201,7 +201,7 @@ const AccountPage = () => {
       <Divider sx={{ borderColor: '#222', mb: 4 }} />
 
       {/* 修改密码 */}
-      <Paper elevation={0} sx={{ p: 4, bgcolor: '#111', border: '1px solid #222' }}>
+      <Paper elevation={0} sx={{ p: 4, bgcolor: 'background.paper', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 0 }}>
         <Typography variant="h6" sx={{ mb: 0.5, fontWeight: 600 }}>修改密码</Typography>
         <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 3 }}>
           部署到云端后建议及时修改默认密码
@@ -288,11 +288,12 @@ const AccountPage = () => {
               type="submit"
               variant="contained"
               disabled={pwdLoading || !currentPassword || !newPassword || !confirmPassword}
-              sx={{ py: 1.5, bgcolor: 'primary.main', color: '#000', fontWeight: 600, '&:hover': { bgcolor: 'primary.main', opacity: 0.9 } }}
+              sx={{ py: 1.5, bgcolor: 'primary.main', color: '#0A0A0A', fontWeight: 600, boxShadow: 'none', '&:hover': { bgcolor: '#E8B269', boxShadow: 'none' } }}
             >
               {pwdLoading ? '保存中...' : '修改密码'}
             </Button>
             <Button
+              variant="text"
               onClick={handlePwdReset}
               disabled={pwdLoading}
               sx={{ py: 1.5, color: 'text.secondary' }}

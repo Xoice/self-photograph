@@ -7,6 +7,7 @@ import { gsap } from '@/utils/gsap';
 import { useWorkshop } from '@/hooks/useWorkshop';
 import SEOHead from '@/components/ui/SEOHead';
 import ShareButton from '@/components/ui/ShareButton';
+import TagChip from '@/components/ui/TagChip';
 import EnrollmentDialog from '@/components/ui/EnrollmentDialog';
 import { getImageSource, getImageSrcSet, getImageAspectRatio, isPlaceholderImage } from '@/utils/imageVariants';
 import { prefersReducedMotion } from '@/utils/motion';
@@ -240,7 +241,7 @@ const WorkshopDetailPage = () => {
 
   if (isLoading) {
     return (
-      <Box sx={{ bgcolor: '#050505', minHeight: '100vh', pt: { xs: 10, md: 12 }, pb: { xs: 8, md: 10 } }}>
+      <Box sx={{ bgcolor: 'background.default', minHeight: '100vh', pt: { xs: 10, md: 12 }, pb: { xs: 8, md: 10 } }}>
         <Container maxWidth="lg">
           <Skeleton variant="text" width={120} height={24} sx={{ mb: 4, bgcolor: '#1a1a1a' }} />
           <Skeleton variant="text" width="70%" height={64} sx={{ mb: 2, bgcolor: '#1a1a1a' }} />
@@ -256,7 +257,7 @@ const WorkshopDetailPage = () => {
       ?? (error as { response?: { status?: number } } | null)?.response?.status;
     const isNotFound = status === 404;
     return (
-      <Box sx={{ bgcolor: '#050505', minHeight: '100vh', pt: { xs: 10, md: 15 }, pb: { xs: 8, md: 10 } }}>
+      <Box sx={{ bgcolor: 'background.default', minHeight: '100vh', pt: { xs: 10, md: 15 }, pb: { xs: 8, md: 10 } }}>
         <Container maxWidth="lg">
           <Stack direction="row" spacing={3} sx={{ mb: 5 }}>
             <Button
@@ -287,7 +288,7 @@ const WorkshopDetailPage = () => {
                 <Button
                   variant="contained"
                   onClick={() => navigate('/workshops')}
-                  sx={{ bgcolor: '#E0A458', color: '#050505', fontWeight: 600, height: 46, px: 4, borderRadius: '2px', border: 'none', '&:hover': { bgcolor: '#E0A458', filter: 'brightness(1.06)', boxShadow: 'none' } }}
+                  sx={{ bgcolor: '#E0A458', color: '#050505', fontWeight: 600, height: 46, px: 4, borderRadius: 0, border: 'none', '&:hover': { bgcolor: '#E0A458', filter: 'brightness(1.06)', boxShadow: 'none' } }}
                 >
                   查看全部研学
                 </Button>
@@ -302,13 +303,13 @@ const WorkshopDetailPage = () => {
             </Box>
           ) : (
             <Box>
-              <Alert severity="error" sx={{ bgcolor: '#141414', color: '#EAEAEA', mb: 3, border: '1px solid rgba(255,255,255,0.08)' }}>
+              <Alert severity="error" sx={{ bgcolor: '#101010', color: '#EAEAEA', mb: 3, border: '1px solid rgba(255,255,255,0.08)' }}>
                 {getFriendlyErrorMessage(error, '活动加载失败，请稍后重试')}
               </Alert>
               <Button
                 variant="outlined"
                 onClick={() => refetch()}
-                sx={{ color: '#E0A458', borderColor: 'rgba(224,164,88,0.4)', borderRadius: '2px', height: 44, '&:hover': { borderColor: '#E0A458', bgcolor: 'transparent' } }}
+                sx={{ color: '#E0A458', borderColor: 'rgba(224,164,88,0.4)', borderRadius: 0, height: 44, '&:hover': { borderColor: '#E0A458', bgcolor: 'transparent' } }}
               >
                 重新加载
               </Button>
@@ -343,7 +344,7 @@ const WorkshopDetailPage = () => {
   ];
 
   return (
-    <Box ref={containerRef} sx={{ bgcolor: '#050505', minHeight: '100vh', pt: { xs: 9.5, md: 10.5 }, pb: { xs: 8, md: 10 } }}>
+    <Box ref={containerRef} sx={{ bgcolor: 'background.default', minHeight: '100vh', pt: { xs: 9.5, md: 10.5 }, pb: { xs: 8, md: 10 } }}>
       <SEOHead
         title={workshop.title}
         description={workshop.summary}
@@ -381,22 +382,7 @@ const WorkshopDetailPage = () => {
                 </Typography>
               ) : null}
             </Box>
-            <Box
-              sx={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                height: 26,
-                px: '10px',
-                borderRadius: '2px',
-                border: isRegistrationOpen ? '1px solid rgba(224,164,88,0.3)' : '1px solid rgba(255,255,255,0.14)',
-                color: isRegistrationOpen ? '#E0A458' : '#B8B8B8',
-                fontSize: '0.75rem',
-                lineHeight: 1,
-                letterSpacing: '0.06em',
-              }}
-            >
-              {statusText}
-            </Box>
+            <TagChip label={statusText} variant={isRegistrationOpen ? 'accent' : 'muted'} />
           </Box>
 
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, gap: { xs: 1.5, sm: 3 } }}>
@@ -529,21 +515,7 @@ const WorkshopDetailPage = () => {
           {workshop.tags.length > 0 && (
             <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1, mt: 2.5 }}>
               {workshop.tags.map((tag) => (
-                <Box
-                  key={tag}
-                  sx={{
-                    px: 1.25,
-                    height: 24,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    fontSize: '0.75rem',
-                    color: '#A8A8A8',
-                    border: '1px solid rgba(255,255,255,0.1)',
-                    borderRadius: '2px',
-                  }}
-                >
-                  {tag}
-                </Box>
+                <TagChip key={tag} variant="neutral" label={tag} />
               ))}
             </Stack>
           )}
@@ -781,7 +753,7 @@ const WorkshopDetailPage = () => {
                   bgcolor: '#E0A458',
                   color: '#050505',
                   border: 'none',
-                  borderRadius: '2px',
+                  borderRadius: 0,
                   height: 48,
                   minWidth: 160,
                   px: 4,
@@ -893,7 +865,7 @@ const WorkshopDetailPage = () => {
               color: '#050505',
               fontWeight: 600,
               border: 'none',
-              borderRadius: '2px',
+              borderRadius: 0,
               px: 3.5,
               height: 48,
               minHeight: 44,

@@ -58,8 +58,9 @@ const LoginPage = () => {
           elevation={0}
           sx={{
             p: 5,
-            bgcolor: '#111',
-            border: '1px solid #222',
+            bgcolor: 'background.paper',
+            border: '1px solid rgba(255,255,255,0.08)',
+            borderRadius: 0,
           }}
         >
           <Typography variant="h4" sx={{ mb: 1, fontWeight: 700 }}>
@@ -127,9 +128,10 @@ const LoginPage = () => {
               sx={{
                 py: 1.5,
                 bgcolor: 'primary.main',
-                color: '#000',
+                color: '#0A0A0A',
                 fontWeight: 600,
-                '&:hover': { bgcolor: 'primary.main', opacity: 0.9 },
+                boxShadow: 'none',
+                '&:hover': { bgcolor: '#E8B269', boxShadow: 'none' },
               }}
             >
               {loading ? '登录中...' : '登录'}

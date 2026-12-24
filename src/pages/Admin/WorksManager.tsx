@@ -369,7 +369,7 @@ const WorksManager = () => {
               ) : null,
             }}
           />
-          <Button variant="outlined" onClick={handleSearch} sx={{ whiteSpace: 'nowrap' }}>搜索</Button>
+          <Button variant="outlined" onClick={handleSearch} sx={{ whiteSpace: 'nowrap', minHeight: 40 }}>搜索</Button>
         </Stack>
       </Box>
 
@@ -379,8 +379,8 @@ const WorksManager = () => {
         <>
         <Box sx={{ display: { xs: 'grid', md: 'none' }, gap: 1.5 }}>
           {works.map((work) => <Box key={work.id} sx={{ p: 2, bgcolor: '#111', border: '1px solid #222', borderRadius: 1 }}>
-            <Stack direction="row" justifyContent="space-between" alignItems="flex-start" gap={2}><Box sx={{ minWidth: 0 }}><Typography sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{work.title}</Typography><Typography variant="body2" sx={{ color: 'text.secondary' }}>{work.category?.name || '未分类'}</Typography></Box><Chip label={work.isPublished ? '已发布' : '草稿'} size="small" sx={{ color: work.isPublished ? '#4caf50' : '#888', bgcolor: work.isPublished ? 'rgba(76,175,80,0.2)' : 'rgba(255,255,255,0.1)' }} /></Stack>
-            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 1.5 }}><Typography variant="caption" sx={{ color: 'text.secondary' }}>排序 {work.sortOrder}{work.isFeatured ? ' · 精选' : ''}</Typography><Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}><IconButton size="small" onClick={() => handleEdit(work)} aria-label={`编辑 ${work.title}`} sx={{ minWidth: { xs: 44, md: 40 }, minHeight: { xs: 44, md: 40 }, color: 'text.secondary' }}><Edit /></IconButton><IconButton size="small" onClick={() => setDeleteTarget(work)} aria-label={`删除 ${work.title}`} sx={{ minWidth: { xs: 44, md: 40 }, minHeight: { xs: 44, md: 40 }, color: '#f44336' }}><Delete /></IconButton></Box></Stack>
+            <Stack direction="row" justifyContent="space-between" alignItems="flex-start" gap={2}><Box sx={{ minWidth: 0 }}><Typography sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{work.title}</Typography><Typography variant="body2" sx={{ color: 'text.secondary' }}>{work.category?.name || '未分类'}</Typography></Box><Chip label={work.isPublished ? '已发布' : '草稿'} size="small" sx={{ borderRadius: '2px', color: work.isPublished ? '#4caf50' : '#888', bgcolor: work.isPublished ? 'rgba(76,175,80,0.2)' : 'rgba(255,255,255,0.1)' }} /></Stack>
+            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 1.5 }}><Typography variant="caption" sx={{ color: 'text.secondary' }}>排序 {work.sortOrder}{work.isFeatured ? ' · 精选' : ''}</Typography><Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}><IconButton size="small" onClick={() => handleEdit(work)} aria-label={`编辑 ${work.title}`} sx={{ minWidth: { xs: 44, md: 40 }, minHeight: { xs: 44, md: 40 }, color: 'text.secondary' }}><Edit /></IconButton><IconButton size="small" onClick={() => setDeleteTarget(work)} aria-label={`删除 ${work.title}`} sx={{ minWidth: { xs: 44, md: 40 }, minHeight: { xs: 44, md: 40 }, color: '#E08E86', '&:hover': { color: '#D97C74', bgcolor: 'rgba(224,142,134,0.08)' } }}><Delete /></IconButton></Box></Stack>
           </Box>)}
           {works.length === 0 && (
             <Stack spacing={2} alignItems="center" sx={{ py: 5 }}>
@@ -414,10 +414,11 @@ const WorksManager = () => {
                   <TableCell>{work.title}</TableCell>
                   <TableCell>{work.category?.name || '-'}</TableCell>
                   <TableCell>
-                    {work.isFeatured ? <Chip label="精选" size="small" sx={{ bgcolor: 'rgba(224,164,88,0.1)', color: 'primary.main' }} /> : '-'}
+                    {work.isFeatured ? <Chip label="精选" size="small" sx={{ borderRadius: '2px', bgcolor: 'rgba(224,164,88,0.1)', color: 'primary.main' }} /> : '-'}
                   </TableCell>
                   <TableCell>
                     <Chip label={work.isPublished ? '已发布' : '草稿'} size="small" sx={{
+                      borderRadius: '2px',
                       bgcolor: work.isPublished ? 'rgba(76,175,80,0.2)' : 'rgba(255,255,255,0.1)',
                       color: work.isPublished ? '#4caf50' : '#888',
                     }} />
@@ -426,7 +427,7 @@ const WorksManager = () => {
                   <TableCell>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <IconButton size="small" onClick={() => handleEdit(work)} aria-label={`编辑 ${work.title}`} sx={{ minWidth: { xs: 44, md: 40 }, minHeight: { xs: 44, md: 40 }, color: 'text.secondary' }}><Edit /></IconButton>
-                      <IconButton size="small" onClick={() => setDeleteTarget(work)} aria-label={`删除 ${work.title}`} sx={{ minWidth: { xs: 44, md: 40 }, minHeight: { xs: 44, md: 40 }, color: '#f44336' }}><Delete /></IconButton>
+                      <IconButton size="small" onClick={() => setDeleteTarget(work)} aria-label={`删除 ${work.title}`} sx={{ minWidth: { xs: 44, md: 40 }, minHeight: { xs: 44, md: 40 }, color: '#E08E86', '&:hover': { color: '#D97C74', bgcolor: 'rgba(224,142,134,0.08)' } }}><Delete /></IconButton>
                     </Box>
                   </TableCell>
                 </TableRow>
@@ -623,8 +624,8 @@ const WorksManager = () => {
           </Box>
         </DialogContent>
         <DialogActions>
-          <Button onClick={requestCloseDialog} disabled={saving}>取消</Button>
-          <Button onClick={handleSave} disabled={saving} sx={{ color: 'primary.main' }}>{saving ? '保存中...' : '保存'}</Button>
+          <Button variant="text" onClick={requestCloseDialog} disabled={saving}>取消</Button>
+          <Button variant="contained" onClick={handleSave} disabled={saving}>{saving ? '保存中...' : '保存'}</Button>
         </DialogActions>
       </Dialog>
       <Stack alignItems="center" sx={{ mt: 3 }}>
@@ -638,14 +639,20 @@ const WorksManager = () => {
         onClose={() => setDiscardConfirmOpen(false)}
         onConfirm={handleCloseDialog}
       />
-      <ConfirmDialog
-        open={Boolean(deleteTarget)}
-        title="删除作品"
-        description={`确定删除“${deleteTarget?.title || ''}”？此操作不可撤销。`}
-        loading={deleting}
-        onClose={() => { if (!deleting) setDeleteTarget(null); }}
-        onConfirm={handleDelete}
-      />
+      <Dialog open={Boolean(deleteTarget)} onClose={() => { if (!deleting) setDeleteTarget(null); }} maxWidth="xs" fullWidth>
+        <DialogTitle>删除作品</DialogTitle>
+        <DialogContent>
+          <Typography color="text.secondary" sx={{ lineHeight: 1.7 }}>
+            {`确定删除“${deleteTarget?.title || ''}”？此操作不可撤销。`}
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button variant="text" onClick={() => setDeleteTarget(null)} disabled={deleting}>取消</Button>
+          <Button variant="contained" onClick={handleDelete} disabled={deleting} autoFocus sx={{ bgcolor: '#B85045', color: '#FFFFFF', '&:hover': { bgcolor: '#A3453B' } }}>
+            {deleting ? '处理中...' : '确认删除'}
+          </Button>
+        </DialogActions>
+      </Dialog>
       <Snackbar
         open={snackbar.open}
         autoHideDuration={snackbar.severity === 'error' ? 6000 : 3000}

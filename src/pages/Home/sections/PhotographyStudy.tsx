@@ -1,5 +1,6 @@
-import { Box, Typography, Container, Card, CardContent, Chip, Button, Stack, Grid } from '@mui/material';
-import { CalendarToday, LocationOn, People, ArrowForward, SchoolOutlined } from '@mui/icons-material';
+import { Box, Typography, Container, Card, CardContent, Button, Stack, Grid } from '@mui/material';
+import { CalendarToday, LocationOn, People, SchoolOutlined } from '@mui/icons-material';
+import TagChip from '@/components/ui/TagChip';
 import { useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useGSAP } from '@gsap/react';
@@ -83,7 +84,7 @@ const PhotographyStudy = () => {
       id="photographystudy"
       sx={{
         py: { xs: 8, md: 12 },
-        bgcolor: '#080808',
+        bgcolor: '#060606',
         borderTop: '1px solid rgba(255,255,255,0.06)',
         scrollMarginTop: '100px',
       }}
@@ -144,12 +145,12 @@ const PhotographyStudy = () => {
               textAlign: 'center',
               py: { xs: 4, md: 5 },
               px: 3,
-              border: '1px dashed rgba(224,164,88,0.25)',
-              borderRadius: 2,
-              bgcolor: 'rgba(255,255,255,0.02)',
+              border: '1px solid rgba(234,234,234,0.1)',
+              borderRadius: 0,
+              bgcolor: 'rgba(255,255,255,0.015)',
             }}
           >
-            <SchoolOutlined sx={{ fontSize: 44, color: 'primary.main' }} />
+            <SchoolOutlined sx={{ fontSize: 32, color: 'text.secondary' }} />
             <Box>
               <Typography variant="h5" sx={{ fontWeight: 600, fontSize: '1.3rem', mb: 0.5 }}>研学活动筹备中，敬请期待</Typography>
               <Typography variant="body2" sx={{ color: 'text.secondary' }}>新的摄影研学路线与行程正在规划，欢迎关注最新动态。</Typography>
@@ -157,7 +158,7 @@ const PhotographyStudy = () => {
             <Button
               variant="outlined"
               onClick={() => navigate('/workshops')}
-              sx={{ borderRadius: '50px', textTransform: 'none', borderColor: 'rgba(224,164,88,0.4)', color: 'primary.main' }}
+              sx={{ px: 3, py: 1.25, borderRadius: 0, textTransform: 'none' }}
             >
               查看全部研学
             </Button>
@@ -181,9 +182,9 @@ const PhotographyStudy = () => {
                     sx={{
                       maxWidth: isSingle ? 640 : undefined,
                       mx: isSingle ? 'auto' : undefined,
-                      bgcolor: '#111',
+                      bgcolor: '#101010',
                       border: '1px solid rgba(255,255,255,0.08)',
-                      boxShadow: workshop.isFeatured ? '0 0 0 1px rgba(224,164,88,0.5)' : 'none',
+                      boxShadow: 'none',
                       transition: 'transform 0.35s cubic-bezier(0.165, 0.84, 0.44, 1), border-color 0.35s ease, box-shadow 0.35s ease',
                       height: '100%',
                       display: 'flex',
@@ -193,10 +194,8 @@ const PhotographyStudy = () => {
                       '@media (hover: hover)': {
                         '&:hover': {
                           transform: 'translateY(-5px)',
-                          borderColor: workshop.isFeatured ? 'rgba(224,164,88,0.6)' : 'rgba(255,255,255,0.2)',
-                          boxShadow: workshop.isFeatured
-                            ? '0 0 0 1px rgba(224,164,88,0.7), 0 20px 40px rgba(0,0,0,0.45)'
-                            : '0 20px 40px rgba(0,0,0,0.4)',
+                          borderColor: 'rgba(224,164,88,0.4)',
+                          boxShadow: '0 16px 32px rgba(0,0,0,0.4)',
                           '& img': { transform: 'scale(1.05)' },
                         },
                       },
@@ -220,56 +219,21 @@ const PhotographyStudy = () => {
                         />
                       )}
                       {workshop.isFeatured && (
-                        <Box
-                          sx={{
-                            position: 'absolute',
-                            top: 12,
-                            left: 12,
-                            px: 1.25,
-                            py: 0.25,
-                            borderRadius: '50px',
-                            bgcolor: 'primary.main',
-                            color: '#111',
-                            fontSize: '0.7rem',
-                            fontWeight: 600,
-                            lineHeight: 1.5,
-                            letterSpacing: '0.04em',
-                            pointerEvents: 'none',
-                          }}
-                        >
-                          精选
-                        </Box>
+                        <TagChip
+                          variant="accent"
+                          label="精选"
+                          sx={{ position: 'absolute', top: 12, left: 12, pointerEvents: 'none' }}
+                        />
                       )}
                     </Box>
                     <CardContent sx={{ p: { xs: 3, md: 4 }, flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
                       <Stack direction="row" spacing={1} sx={{ mb: 2, flexWrap: 'wrap', rowGap: 1 }}>
                         {workshop.tags.map((tag) => (
-                          <Chip
-                            key={tag}
-                            label={tag}
-                            size="small"
-                            sx={{
-                              bgcolor: workshop.isFeatured ? 'rgba(224, 164, 88, 0.2)' : 'rgba(255,255,255,0.05)',
-                              color: workshop.isFeatured ? 'primary.main' : 'text.secondary',
-                              fontSize: '0.75rem',
-                              fontWeight: 400,
-                              letterSpacing: '0.02em',
-                              '&:hover': {
-                                bgcolor: workshop.isFeatured ? 'rgba(224, 164, 88, 0.3)' : 'rgba(255,255,255,0.1)',
-                              },
-                            }}
-                          />
+                          <TagChip key={tag} variant="neutral" label={tag} />
                         ))}
-                        <Chip
+                        <TagChip
                           label={statusMap[workshop.status]}
-                          size="small"
-                          sx={{
-                            bgcolor: workshop.status === 'registration_open' ? 'rgba(76,175,80,0.2)' : workshop.status === 'full' ? 'rgba(244,67,54,0.2)' : 'rgba(255,255,255,0.1)',
-                            color: workshop.status === 'registration_open' ? '#4caf50' : workshop.status === 'full' ? '#f44336' : 'text.secondary',
-                            fontSize: '0.75rem',
-                            fontWeight: 400,
-                            letterSpacing: '0.02em',
-                          }}
+                          variant={workshop.status === 'registration_open' ? 'accent' : 'muted'}
                         />
                       </Stack>
 
@@ -328,30 +292,19 @@ const PhotographyStudy = () => {
                             })()}
                           </Typography>
                           <Button
-                            variant={isFull(workshop.status) ? 'outlined' : 'contained'}
+                            variant={isFull(workshop.status) || !isOpen(workshop.status) ? 'outlined' : 'contained'}
                             disabled={isFull(workshop.status)}
-                            endIcon={workshop.isFeatured ? <ArrowForward sx={{ color: 'inherit' }} /> : null}
                             onClick={(e) => {
                               e.stopPropagation();
                               handleCardClick(workshop.slug);
                             }}
                             sx={{
-                              borderRadius: '50px',
+                              borderRadius: 0,
                               px: 3,
+                              py: 1,
                               textTransform: 'none',
-                              fontWeight: 600,
-                              boxShadow: 'none',
-                              bgcolor: isOpen(workshop.status) ? 'primary.main' : undefined,
-                              color: isOpen(workshop.status) ? '#000000' : undefined,
-                              transition: 'background-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease',
-                              '@media (hover: hover)': {
-                                '&:hover': {
-                                  bgcolor: isOpen(workshop.status) ? 'primary.main' : undefined,
-                                  opacity: isOpen(workshop.status) ? 0.9 : undefined,
-                                  boxShadow: isOpen(workshop.status) ? '0 0 20px rgba(224, 164, 88, 0.4)' : undefined,
-                                  transform: isOpen(workshop.status) ? 'translateY(-2px)' : undefined,
-                                },
-                              },
+                              fontWeight: 500,
+                              whiteSpace: 'nowrap',
                             }}
                           >
                             {isFull(workshop.status) ? '已满员' : (workshop.isFeatured ? '查看详情' : '立即报名')}
@@ -372,19 +325,12 @@ const PhotographyStudy = () => {
             onClick={() => navigate('/workshops')}
             sx={{
               px: 4,
-              py: 1.5,
-              borderRadius: '50px',
-              borderColor: 'rgba(255,255,255,0.2)',
-              color: 'text.primary',
+              py: 1.25,
+              borderRadius: 0,
               textTransform: 'none',
-              fontSize: '1rem',
-              '&:hover': {
-                borderColor: 'primary.main',
-                bgcolor: 'rgba(255,255,255,0.05)',
-              },
             }}
           >
-            {isEmpty ? '查看全部研学' : '查看更多课程'}
+            查看更多课程
           </Button>
         </Box>
       </Container>

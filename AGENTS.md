@@ -65,6 +65,10 @@ npm run prisma:seed  # 非 production 默认 admin@xoice.com / admin123；produc
 - **字体加载**：Google Fonts 样式表由 `App.tsx` useEffect 动态注入（不要在 `index.html` 恢复阻塞式 `<link rel="stylesheet">`，也不要写内联 `onload`——会被 CSP `script-src 'self'` 拦截）。
 - **SEO meta 唯一来源**：`og:*`/`description`/`twitter:*` 统一由 `SEOHead`（react-helmet-async）注入，`index.html` 不重复声明静态 og/description 标签（避免客户端渲染后 meta 重复）。
 - **主题色**：暖琥珀 `#E0A458`（`src/theme/index.ts`），不要回退到荧光绿 `#CCFF00` 或 `#b3e600`。
+- **按钮与材质规范**：
+  - 按钮统一三级变体：`variant="contained"`（主行动，每屏少量，琥珀实心深字）、`variant="outlined"`（次行动细灰框）、`variant="text"`（行内轻量/返回，无边框）。**凡是主提交按钮（如弹窗保存、提交报名）必须显式写 `variant="contained"`**，不要省略（省略会变成默认 text 透明按钮）；删除确认用低饱和砖红（参考 `ConfirmDialog.tsx`），不要用强发光阴影或 `50px` 大胶囊圆角（按钮统一 `borderRadius: 0`）。
+  - Paper / Card / Dialog 已在主题中关闭 MUI `backgroundImage` 白色高光罩层（`background.paper` 为 `#101010`、`background.default` 为 `#060606`），组件写背景色时用 `background.default` / `background.paper` 或 `#101010`，不要自创多种偏色灰黑。
+- **标签统一用 `TagChip`**：公开站标签/角标使用 `src/components/ui/TagChip.tsx`（`media` 深黑压图、`neutral` 细线标签、`accent` 琥珀强调、`muted` 中性灰），不要用高饱和橙红/翠绿胶囊或亮红亮绿 `0.9` 实底状态角标。
 - **字体与标题排印规则**：
   - 主题已去掉 `responsiveFontSizes` 包装：MUI `Typography` 带 `variant="h1~h6"` 时**必须显式写 `sx.fontSize` 响应式对象**（如 `{ xs: '2rem', md: '3rem' }`），否则会显示 MUI 默认基准字号（h1 96px、h2 60px、h6 20px）。
   - Google Fonts 已请求 `300~700` 全字重，`fontWeight: 500/600` 均为真实字重，不要假设 600 会退化；按钮字体栈已含 `Noto Sans SC`，不要在局部 Button 覆盖掉它。

@@ -51,13 +51,22 @@ const HeroSection = () => {
   })[0];
   const { data: config } = useSiteConfig();
   const useGalaxy = canvasEligible && !reducedMotion;
-  // 仅降级场景拉取精选封面，且 1200w medium 足够；银河场景不发起作品请求也不渲染背景图
-  const { data: galleryData } = useGalleryWorks(
+  const [previewImageLoaded, setPreviewImageLoaded] = useState(false);
+  // 降级分支用精选封面做背景（medium）；银河分支拉第 1 件精选做右下角小预览卡（thumbnail）
+  const { data: fallbackGalleryData } = useGalleryWorks(
     { featured: true, pageSize: 1 },
     { enabled: !useGalaxy },
   );
-  const heroWork = !useGalaxy ? galleryData?.items?.[0] : undefined;
+  const { data: previewGalleryData, isLoading: previewLoading } = useGalleryWorks(
+    { featured: true, pageSize: 1 },
+    { enabled: useGalaxy },
+  );
+  const heroWork = !useGalaxy ? fallbackGalleryData?.items?.[0] : undefined;
   const heroImage = heroWork ? getImageSource(heroWork.coverImage, heroWork.coverImageVariants, 'medium') : undefined;
+  const featuredWork = useGalaxy && !previewLoading ? previewGalleryData?.items?.[0] : undefined;
+  const featuredThumb = featuredWork
+    ? getImageSource(featuredWork.coverImage, featuredWork.coverImageVariants, 'thumbnail')
+    : undefined;
 
   const titleParts = config?.heroTitle?.trim().split(/\s+/) ?? [];
   const subtitle = config?.heroSubtitle?.trim() ?? '';
@@ -318,10 +327,6 @@ const HeroSection = () => {
             onClick={() => handleNavigation('gallery', navigate, location)}
             endIcon={<ArrowForwardIcon sx={{ fontSize: 16 }} />}
             sx={{
-              bgcolor: 'primary.main',
-              color: '#0a0a0a',
-              border: '1px solid transparent',
-              borderRadius: 0,
               px: { xs: 3, md: 4 },
               py: 1.25,
               minWidth: 136,
@@ -329,13 +334,9 @@ const HeroSection = () => {
               fontSize: { xs: '0.85rem', md: '0.88rem' },
               textTransform: 'none',
               letterSpacing: '0.04em',
-              transition: 'all 0.25s cubic-bezier(0.165, 0.84, 0.44, 1)',
+              transition: 'background-color 0.25s ease, transform 0.25s ease',
               '&:hover': {
-                bgcolor: 'primary.main',
-                borderColor: 'transparent',
-                filter: 'brightness(1.08)',
                 transform: 'translateY(-2px)',
-                boxShadow: '0 8px 28px rgba(224,164,88,0.28)',
               },
               '&:active': {
                 transform: 'translateY(0)',
@@ -348,10 +349,7 @@ const HeroSection = () => {
             variant="outlined"
             onClick={() => handleNavigation('photographystudy', navigate, location)}
             sx={{
-              border: '1px solid rgba(224,164,88,0.45)',
-              color: '#EAEAEA',
-              bgcolor: 'rgba(5,5,5,0.28)',
-              backdropFilter: 'blur(8px)',
+              bgcolor: 'rgba(6,6,6,0.45)',
               borderRadius: 0,
               px: { xs: 3, md: 4 },
               py: 1.25,
@@ -360,11 +358,9 @@ const HeroSection = () => {
               fontSize: { xs: '0.85rem', md: '0.88rem' },
               textTransform: 'none',
               letterSpacing: '0.04em',
-              transition: 'all 0.25s cubic-bezier(0.165, 0.84, 0.44, 1)',
+              transition: 'background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, transform 0.25s ease',
               '&:hover': {
-                borderColor: 'primary.main',
-                color: 'primary.main',
-                bgcolor: 'rgba(224,164,88,0.08)',
+                bgcolor: 'rgba(6,6,6,0.65)',
                 transform: 'translateY(-2px)',
               },
               '&:active': {
@@ -376,6 +372,104 @@ const HeroSection = () => {
           </Button>
         </Stack>
       </Stack>
+
+      {featuredWork && featuredThumb && (
+        <Box
+          component="button"
+          type="button"
+          className="hero-featured-preview"
+          aria-label={`查看精选作品：${featuredWork.title}`}
+          onClick={() => navigate(`/gallery/${featuredWork.slug}`)}
+          sx={{
+            display: { xs: 'none', lg: 'block' },
+            position: 'absolute',
+            right: { lg: 40, xl: 56 },
+            bottom: { lg: 40 },
+            width: 224,
+            zIndex: 12,
+            p: 1,
+            textAlign: 'left',
+            font: 'inherit',
+            cursor: 'pointer',
+            bgcolor: 'rgba(8,8,8,0.88)',
+            border: '1px solid rgba(224,164,88,0.35)',
+            borderRadius: '2px',
+            overflow: 'hidden',
+            opacity: previewImageLoaded ? 1 : 0,
+            transition: 'opacity 0.6s ease, border-color 0.25s ease',
+            '&:hover': {
+              borderColor: 'rgba(224,164,88,0.7)',
+              '& img': { opacity: 0.9 },
+            },
+            '&:focus-visible': {
+              outline: '1px solid rgba(224,164,88,0.8)',
+              outlineOffset: 2,
+            },
+          }}
+        >
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              pb: '6px',
+              fontSize: '12px',
+              color: '#E0A458',
+              letterSpacing: '0.08em',
+            }}
+          >
+            <Box component="span">本期精选</Box>
+            <Box component="span" aria-hidden="true" sx={{ fontSize: '13px', lineHeight: 1 }}>↗</Box>
+          </Box>
+          <Box
+            component="img"
+            src={featuredThumb}
+            alt={featuredWork.title}
+            loading="lazy"
+            decoding="async"
+            onLoad={() => setPreviewImageLoaded(true)}
+            sx={{
+              width: '100%',
+              aspectRatio: '4 / 3',
+              objectFit: 'cover',
+              objectPosition: 'center 25%',
+              display: 'block',
+              borderRadius: 0,
+              opacity: previewImageLoaded ? 1 : 0,
+              transition: 'opacity 0.25s ease',
+            }}
+          />
+          {featuredWork.category?.name && (
+            <Box
+              sx={{
+                pt: 0.75,
+                fontSize: '12px',
+                color: '#9E9E9E',
+                lineHeight: 1.3,
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+              }}
+            >
+              {featuredWork.category.name}
+            </Box>
+          )}
+          <Box
+            sx={{
+              pt: 1,
+              fontSize: '0.85rem',
+              fontWeight: 500,
+              color: '#EAEAEA',
+              lineHeight: 1.4,
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+          >
+            {featuredWork.title}
+          </Box>
+        </Box>
+      )}
 
       <Box
         sx={{

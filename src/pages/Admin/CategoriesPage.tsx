@@ -177,8 +177,8 @@ const CategoriesPage = () => {
         <>
         <Box sx={{ display: { xs: 'grid', md: 'none' }, gap: 1.5 }}>
           {flatCategories.map((cat) => <Box key={cat.id} sx={{ p: 2, bgcolor: '#111', border: '1px solid #222', borderRadius: 1 }}>
-            <Stack direction="row" justifyContent="space-between" alignItems="flex-start" gap={2}><Box sx={{ minWidth: 0 }}>{'_parent' in cat && <Typography variant="caption" sx={{ color: 'text.secondary' }}>{cat._parent}</Typography>}<Typography sx={{ fontWeight: '_parent' in cat ? 400 : 600, overflowWrap: 'anywhere' }}>{cat.name}</Typography><Typography variant="caption" sx={{ color: '#666', fontFamily: 'monospace' }}>{cat.slug}</Typography></Box><Chip label={cat.isVisible !== false ? '可见' : '隐藏'} size="small" sx={{ color: cat.isVisible !== false ? '#4caf50' : '#888', bgcolor: cat.isVisible !== false ? 'rgba(76,175,80,0.2)' : 'rgba(255,255,255,0.1)' }} /></Stack>
-            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 1.5 }}><Typography variant="caption" sx={{ color: '#666' }}>排序 {cat.sortOrder || 0}</Typography><Box><IconButton size="small" onClick={() => handleEdit(cat)} aria-label={`编辑 ${cat.name}`} sx={{ color: 'text.secondary' }}><Edit /></IconButton><IconButton size="small" onClick={() => { setDeleteError(''); setDeleteTarget(cat); }} aria-label={`删除 ${cat.name}`} sx={{ color: '#f44336' }}><Delete /></IconButton></Box></Stack>
+            <Stack direction="row" justifyContent="space-between" alignItems="flex-start" gap={2}><Box sx={{ minWidth: 0 }}>{'_parent' in cat && <Typography variant="caption" sx={{ color: 'text.secondary' }}>{cat._parent}</Typography>}<Typography sx={{ fontWeight: '_parent' in cat ? 400 : 600, overflowWrap: 'anywhere' }}>{cat.name}</Typography><Typography variant="caption" sx={{ color: '#666', fontFamily: 'monospace' }}>{cat.slug}</Typography></Box><Chip label={cat.isVisible !== false ? '可见' : '隐藏'} size="small" sx={{ borderRadius: '2px', color: cat.isVisible !== false ? '#4caf50' : '#888', bgcolor: cat.isVisible !== false ? 'rgba(76,175,80,0.2)' : 'rgba(255,255,255,0.1)' }} /></Stack>
+            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 1.5 }}><Typography variant="caption" sx={{ color: '#666' }}>排序 {cat.sortOrder || 0}</Typography><Box><IconButton size="small" onClick={() => handleEdit(cat)} aria-label={`编辑 ${cat.name}`} sx={{ color: 'text.secondary' }}><Edit /></IconButton><IconButton size="small" onClick={() => { setDeleteError(''); setDeleteTarget(cat); }} aria-label={`删除 ${cat.name}`} sx={{ color: '#E08E86', '&:hover': { color: '#D97C74', bgcolor: 'rgba(224,142,134,0.08)' } }}><Delete /></IconButton></Box></Stack>
           </Box>)}
           {flatCategories.length === 0 && <Typography sx={{ py: 5, textAlign: 'center', color: 'text.secondary' }}>暂无分类</Typography>}
         </Box>
@@ -213,6 +213,7 @@ const CategoriesPage = () => {
                       label={cat.isVisible !== false ? '可见' : '隐藏'}
                       size="small"
                       sx={{
+                        borderRadius: '2px',
                         bgcolor: cat.isVisible !== false ? 'rgba(76,175,80,0.2)' : 'rgba(255,255,255,0.1)',
                         color: cat.isVisible !== false ? '#4caf50' : '#888',
                       }}
@@ -220,7 +221,7 @@ const CategoriesPage = () => {
                   </TableCell>
                   <TableCell>
                     <IconButton size="small" onClick={() => handleEdit(cat)} aria-label={`编辑 ${cat.name}`} sx={{ color: 'text.secondary' }}><Edit /></IconButton>
-                    <IconButton size="small" onClick={() => { setDeleteError(''); setDeleteTarget(cat); }} sx={{ color: '#f44336' }} aria-label={`删除 ${cat.name}`}><Delete /></IconButton>
+                    <IconButton size="small" onClick={() => { setDeleteError(''); setDeleteTarget(cat); }} sx={{ color: '#E08E86', '&:hover': { color: '#D97C74', bgcolor: 'rgba(224,142,134,0.08)' } }} aria-label={`删除 ${cat.name}`}><Delete /></IconButton>
                   </TableCell>
                 </TableRow>
               ))}
@@ -287,8 +288,8 @@ const CategoriesPage = () => {
             />
           </DialogContent>
           <DialogActions>
-            <Button onClick={() => setDialogOpen(false)}>取消</Button>
-            <Button type="submit" disabled={saving} sx={{ color: 'primary.main' }}>{saving ? '保存中...' : '保存'}</Button>
+            <Button variant="text" onClick={() => setDialogOpen(false)} disabled={saving}>取消</Button>
+            <Button type="submit" variant="contained" disabled={saving}>{saving ? '保存中...' : '保存'}</Button>
           </DialogActions>
         </form>
       </Dialog>
@@ -302,8 +303,8 @@ const CategoriesPage = () => {
           </Typography>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setDeleteTarget(null)} disabled={deleting}>取消</Button>
-          <Button onClick={handleDelete} color="error" disabled={deleting} autoFocus>
+          <Button variant="text" onClick={() => setDeleteTarget(null)} disabled={deleting}>取消</Button>
+          <Button variant="contained" onClick={handleDelete} disabled={deleting} autoFocus sx={{ bgcolor: '#B85045', color: '#FFFFFF', '&:hover': { bgcolor: '#A3453B' } }}>
             {deleting ? '处理中...' : '确认删除'}
           </Button>
         </DialogActions>

@@ -62,7 +62,7 @@ const BioSection = () => {
       id="bio"
       sx={{
         py: { xs: 8, md: 12 },
-        bgcolor: '#0C0B0A',
+        bgcolor: '#060606',
         borderTop: '1px solid rgba(255,255,255,0.06)',
         scrollMarginTop: '100px',
       }}
@@ -70,7 +70,7 @@ const BioSection = () => {
       <Container maxWidth="xl">
         <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, gap: { xs: 4, md: 10 }, alignItems: 'center' }}>
           {bioImage && (
-            <Box className="bio-image-wrap" sx={{ flex: { xs: '0 0 100%', md: '0 0 40%' }, maxWidth: { xs: '100%', md: '500px' }, position: 'relative', overflow: 'hidden', borderRadius: 1 }}>
+            <Box className="bio-image-wrap" sx={{ flex: { xs: '0 0 100%', md: '0 0 40%' }, maxWidth: { xs: '100%', md: '500px' }, position: 'relative', overflow: 'hidden', borderRadius: 0 }}>
               <ResponsiveImage
                 src={getImageSource(bioImage, config?.bioImageVariants, 'medium')}
                 alt={bioTitle}
@@ -84,11 +84,10 @@ const BioSection = () => {
                   aspectRatio: '4/5',
                   objectFit: 'cover',
                   display: 'block',
-                  borderRadius: 1,
-                  filter: 'grayscale(20%)',
-                  transition: 'filter 0.6s cubic-bezier(0.165, 0.84, 0.44, 1), transform 0.6s cubic-bezier(0.165, 0.84, 0.44, 1)',
+                  borderRadius: 0,
+                  transition: 'transform 0.6s cubic-bezier(0.165, 0.84, 0.44, 1)',
                   '@media (hover: hover)': {
-                    '&:hover': { filter: 'grayscale(0%)', transform: 'scale(1.03)' },
+                    '&:hover': { transform: 'scale(1.03)' },
                   },
                 }}
               />
@@ -151,7 +150,7 @@ const BioSection = () => {
               </Typography>
             ))}
             <Box className="bio-content" sx={{ pt: { xs: 1, md: 1.5 } }}>
-              <Button variant="outlined" size="large" className="interactable" href="#gallery" onClick={(event) => { event.preventDefault(); handleNavigation('gallery', navigate, location); }} sx={{ fontSize: '0.9rem', fontWeight: 500, letterSpacing: '0.04em', textTransform: 'none' }}>
+              <Button variant="outlined" className="interactable" href="#gallery" onClick={(event) => { event.preventDefault(); handleNavigation('gallery', navigate, location); }} sx={{ px: 3, py: 1.25, borderRadius: 0, fontSize: '0.9rem', fontWeight: 500, letterSpacing: '0.04em', textTransform: 'none' }}>
                 浏览作品
               </Button>
             </Box>

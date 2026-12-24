@@ -5,7 +5,6 @@ import apiClient from '@/api/client';
 import type { VideoItem, PaginatedData } from '@/types/api';
 import { getErrorMessage } from '@/utils/error';
 import ImageUploader from '@/components/ui/ImageUploader';
-import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import { z } from 'zod';
 import { zodFieldErrors, summarizeFieldErrors, type FieldErrors } from '@/utils/formValidation';
 
@@ -203,7 +202,7 @@ const VideosManager = () => {
               ) : null,
             }}
           />
-          <Button variant="outlined" onClick={handleSearch} sx={{ whiteSpace: 'nowrap' }}>搜索</Button>
+          <Button variant="outlined" onClick={handleSearch} sx={{ whiteSpace: 'nowrap', minHeight: 40 }}>搜索</Button>
         </Stack>
       </Box>
 
@@ -213,8 +212,8 @@ const VideosManager = () => {
         <>
         <Box sx={{ display: { xs: 'grid', md: 'none' }, gap: 1.5 }}>
           {videos.map((video) => <Box key={video.id} sx={{ p: 2, bgcolor: '#111', border: '1px solid #222', borderRadius: 1 }}>
-            <Stack direction="row" justifyContent="space-between" alignItems="flex-start" gap={2}><Box sx={{ minWidth: 0 }}><Typography sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{video.title}</Typography><Typography variant="body2" sx={{ color: 'text.secondary' }}>{video.category || '未分类'} · {video.durationText || '未设置时长'}</Typography></Box><Chip label={video.isPublished ? '已发布' : '草稿'} size="small" sx={{ color: video.isPublished ? '#4caf50' : '#888', bgcolor: video.isPublished ? 'rgba(76,175,80,0.2)' : 'rgba(255,255,255,0.1)' }} /></Stack>
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 1.5, mt: 1 }}><IconButton size="small" onClick={() => handleEdit(video)} aria-label={`编辑 ${video.title}`} sx={actionButtonSx('text.secondary')}><Edit /></IconButton><IconButton size="small" onClick={() => setDeleteTarget(video)} aria-label={`删除 ${video.title}`} sx={actionButtonSx('#f44336')}><Delete /></IconButton></Box>
+            <Stack direction="row" justifyContent="space-between" alignItems="flex-start" gap={2}><Box sx={{ minWidth: 0 }}><Typography sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{video.title}</Typography><Typography variant="body2" sx={{ color: 'text.secondary' }}>{video.category || '未分类'} · {video.durationText || '未设置时长'}</Typography></Box><Chip label={video.isPublished ? '已发布' : '草稿'} size="small" sx={{ borderRadius: '2px', color: video.isPublished ? '#4caf50' : '#888', bgcolor: video.isPublished ? 'rgba(76,175,80,0.2)' : 'rgba(255,255,255,0.1)' }} /></Stack>
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 1.5, mt: 1 }}><IconButton size="small" onClick={() => handleEdit(video)} aria-label={`编辑 ${video.title}`} sx={actionButtonSx('text.secondary')}><Edit /></IconButton><IconButton size="small" onClick={() => setDeleteTarget(video)} aria-label={`删除 ${video.title}`} sx={actionButtonSx('#E08E86')}><Delete /></IconButton></Box>
           </Box>)}
           {videos.length === 0 && <Stack spacing={2} alignItems="center" sx={{ py: 5 }}>{emptyState}</Stack>}
         </Box>
@@ -237,6 +236,7 @@ const VideosManager = () => {
                   <TableCell>{video.durationText}</TableCell>
                   <TableCell>
                     <Chip label={video.isPublished ? '已发布' : '草稿'} size="small" sx={{
+                      borderRadius: '2px',
                       bgcolor: video.isPublished ? 'rgba(76,175,80,0.2)' : 'rgba(255,255,255,0.1)',
                       color: video.isPublished ? '#4caf50' : '#888',
                     }} />
@@ -244,7 +244,7 @@ const VideosManager = () => {
                   <TableCell>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <IconButton size="small" onClick={() => handleEdit(video)} aria-label={`编辑 ${video.title}`} sx={actionButtonSx('text.secondary')}><Edit /></IconButton>
-                      <IconButton size="small" onClick={() => setDeleteTarget(video)} sx={actionButtonSx('#f44336')} aria-label={`删除 ${video.title}`}><Delete /></IconButton>
+                      <IconButton size="small" onClick={() => setDeleteTarget(video)} sx={actionButtonSx('#E08E86')} aria-label={`删除 ${video.title}`}><Delete /></IconButton>
                     </Box>
                   </TableCell>
                 </TableRow>
@@ -286,20 +286,25 @@ const VideosManager = () => {
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setDialogOpen(false)}>取消</Button>
-          <Button onClick={handleSave} disabled={saving} sx={{ color: 'primary.main' }}>{saving ? '保存中...' : '保存'}</Button>
+          <Button variant="text" onClick={() => setDialogOpen(false)} disabled={saving}>取消</Button>
+          <Button variant="contained" onClick={handleSave} disabled={saving}>{saving ? '保存中...' : '保存'}</Button>
         </DialogActions>
       </Dialog>
       <Stack alignItems="center" sx={{ mt: 3 }}>
         <Pagination count={totalPages} page={page} onChange={(_, value) => setPage(value)} />
       </Stack>
-      <ConfirmDialog
-        open={Boolean(deleteTarget)}
-        title="删除视频"
-        description={`确定删除“${deleteTarget?.title || ''}”？此操作不可撤销。`}
-        onClose={() => setDeleteTarget(null)}
-        onConfirm={handleDelete}
-      />
+      <Dialog open={Boolean(deleteTarget)} onClose={() => setDeleteTarget(null)} maxWidth="xs" fullWidth>
+        <DialogTitle>删除视频</DialogTitle>
+        <DialogContent>
+          <Typography color="text.secondary" sx={{ lineHeight: 1.7 }}>
+            {`确定删除“${deleteTarget?.title || ''}”？此操作不可撤销。`}
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button variant="text" onClick={() => setDeleteTarget(null)}>取消</Button>
+          <Button variant="contained" onClick={handleDelete} autoFocus sx={{ bgcolor: '#B85045', color: '#FFFFFF', '&:hover': { bgcolor: '#A3453B' } }}>确认删除</Button>
+        </DialogActions>
+      </Dialog>
     </Container>
   );
 };

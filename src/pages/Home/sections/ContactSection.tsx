@@ -107,7 +107,7 @@ const ContactSection = () => {
   ] : [];
 
   const panelSx = {
-    bgcolor: '#111',
+    bgcolor: '#101010',
     border: '1px solid rgba(255,255,255,0.06)',
     height: '100%',
     transition: 'border-color 0.3s cubic-bezier(0.165, 0.84, 0.44, 1), transform 0.3s cubic-bezier(0.165, 0.84, 0.44, 1), box-shadow 0.3s cubic-bezier(0.165, 0.84, 0.44, 1)',
@@ -119,7 +119,7 @@ const ContactSection = () => {
   };
 
   return (
-    <Box component="section" ref={sectionRef} id="connect" sx={{ minHeight: '100vh', '@supports (height: 100dvh)': { minHeight: '100dvh' }, py: { xs: 8, sm: 9, md: 15 }, bgcolor: '#080808', scrollMarginTop: '100px' }}>
+    <Box component="section" ref={sectionRef} id="connect" sx={{ minHeight: '100vh', '@supports (height: 100dvh)': { minHeight: '100dvh' }, py: { xs: 8, sm: 9, md: 15 }, bgcolor: '#060606', borderTop: '1px solid rgba(255,255,255,0.06)', scrollMarginTop: '100px' }}>
       <Container maxWidth="xl">
         <Box className="section-title" sx={{ mb: { xs: 4.5, md: 10 } }}>
           <Box sx={{ width: 36, height: 3, bgcolor: 'primary.main', mb: 2.5 }} />
@@ -224,7 +224,7 @@ const ContactSection = () => {
                 {isSuccess && !error && !isPending && (
                   <Alert
                     severity="success"
-                    sx={{ mb: 3, borderRadius: '8px', border: '1px solid rgba(76,175,80,0.24)', bgcolor: 'rgba(76,175,80,0.1)', color: '#81c784', alignItems: 'center', fontSize: '0.875rem', fontWeight: 400 }}
+                    sx={{ mb: 3, borderRadius: 0, border: '1px solid rgba(76,175,80,0.24)', bgcolor: 'rgba(76,175,80,0.1)', color: '#81c784', alignItems: 'center', fontSize: '0.875rem', fontWeight: 400 }}
                   >
                     消息已发送成功！我会尽快回复你。
                   </Alert>
@@ -232,7 +232,7 @@ const ContactSection = () => {
                 {error && !isSuccess && (
                   <Alert
                     severity="error"
-                    sx={{ mb: 3, borderRadius: '8px', border: '1px solid rgba(244,67,54,0.24)', bgcolor: 'rgba(244,67,54,0.1)', color: '#e57373', alignItems: 'center', fontSize: '0.875rem', fontWeight: 400 }}
+                    sx={{ mb: 3, borderRadius: 0, border: '1px solid rgba(244,67,54,0.24)', bgcolor: 'rgba(244,67,54,0.1)', color: '#e57373', alignItems: 'center', fontSize: '0.875rem', fontWeight: 400 }}
                   >
                     {getFriendlyErrorMessage(error, '发送失败，请稍后重试或通过电话联系我们')}
                   </Alert>
@@ -304,22 +304,12 @@ const ContactSection = () => {
                     fullWidth
                     sx={{
                       py: 1.5,
-                      borderRadius: '50px',
+                      borderRadius: 0,
                       textTransform: 'none',
                       fontSize: '0.9rem',
                       fontWeight: 600,
                       letterSpacing: '0.04em',
-                      bgcolor: 'primary.main',
-                      color: '#000000',
-                      boxShadow: 'none',
-                      '&:hover': {
-                        bgcolor: 'primary.main',
-                        opacity: 0.9,
-                        boxShadow: '0 0 25px rgba(224, 164, 88, 0.6)',
-                        transform: 'translateY(-2px)',
-                      },
-                      transition: 'all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1)',
-                      '&.Mui-disabled': { bgcolor: '#333', color: '#666' },
+                      '&.Mui-disabled': { bgcolor: '#242424', color: '#8C8C8C' },
                     }}
                   >
                     {isPending ? '发送中...' : '发送消息'}

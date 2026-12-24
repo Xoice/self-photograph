@@ -43,7 +43,8 @@ export default function EnrollmentDialog({ open, onClose, workshopSlug, workshop
   const { mutate: submitEnrollment, isPending, isSuccess, error, reset: resetMutation } = useSubmitEnrollment();
   const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<EnrollmentFormValues>({
     resolver: zodResolver(enrollmentSchema),
-    mode: 'onBlur',
+    mode: 'onTouched',
+    reValidateMode: 'onChange',
     defaultValues,
   });
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -99,15 +100,15 @@ export default function EnrollmentDialog({ open, onClose, workshopSlug, workshop
   };
 
   return (
-    <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
+    <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth disableAutoFocus>
       <DialogTitle sx={{ fontWeight: 700 }}>
         报名 — {workshopTitle}
       </DialogTitle>
       <DialogContent>
         {isSuccess ? (
           <Stack spacing={2} sx={{ mt: 1 }}>
-            <Alert severity="success">报名成功！我们会尽快与您联系。</Alert>
-            <Button onClick={handleClose} variant="outlined" fullWidth>
+            <Alert severity="success" sx={{ borderRadius: '2px' }}>报名成功！我们会尽快与您联系。</Alert>
+            <Button onClick={handleClose} variant="contained" fullWidth sx={{ borderRadius: 0 }}>
               完成
             </Button>
           </Stack>
@@ -121,7 +122,7 @@ export default function EnrollmentDialog({ open, onClose, workshopSlug, workshop
             noValidate
           >
             {error && (
-              <Alert severity="error" sx={{ bgcolor: 'rgba(244,67,54,0.12)' }}>
+              <Alert severity="error" sx={{ bgcolor: 'rgba(244,67,54,0.12)', borderRadius: '2px' }}>
                 {getFriendlyErrorMessage(error, '报名提交失败，请稍后重试')}
               </Alert>
             )}
@@ -129,7 +130,6 @@ export default function EnrollmentDialog({ open, onClose, workshopSlug, workshop
               {...register('name')}
               label="姓名"
               required
-              autoFocus
               disabled={isPending}
               error={!!errors.name}
               helperText={errors.name?.message || ' '}
@@ -183,13 +183,14 @@ export default function EnrollmentDialog({ open, onClose, workshopSlug, workshop
         )}
       </DialogContent>
       <DialogActions>
-        <Button onClick={handleClose} disabled={isPending}>取消</Button>
+        <Button onClick={handleClose} variant="text" disabled={isPending} sx={{ color: 'text.secondary', borderRadius: 0 }}>取消</Button>
         {!isSuccess && (
           <Button
             type="submit"
             form="enrollment-form"
+            variant="contained"
             disabled={isPending || isSubmitting}
-            sx={{ color: 'primary.main' }}
+            sx={{ borderRadius: 0 }}
           >
             {isPending || isSubmitting ? <CircularProgress size={20} color="inherit" /> : '提交报名'}
           </Button>

@@ -1,11 +1,12 @@
 import { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Box, Typography, Container, Grid, Skeleton, Chip, Stack, Button } from '@mui/material';
+import { Box, Typography, Container, Grid, Skeleton, Stack, Button } from '@mui/material';
 import { ArrowBack, PhotoCamera } from '@mui/icons-material';
 import { useGSAP } from '@gsap/react';
 import { gsap } from '@/utils/gsap';
 import { useWorkshops } from '@/hooks/useWorkshops';
 import SEOHead from '@/components/ui/SEOHead';
+import TagChip from '@/components/ui/TagChip';
 import type { WorkshopStatus } from '@/types/api';
 import ResponsiveImage from '@/components/ui/ResponsiveImage';
 import { getImageSource, getImageSrcSet, isPlaceholderImage } from '@/utils/imageVariants';
@@ -62,7 +63,7 @@ const WorkshopListPage = () => {
   }, { scope: containerRef, dependencies: [workshops.length] });
 
   return (
-    <Box ref={containerRef} sx={{ minHeight: '100vh', bgcolor: '#080808', pt: { xs: 9.5, md: 11 }, pb: { xs: 8, md: 10 } }}>
+    <Box ref={containerRef} sx={{ minHeight: '100vh', bgcolor: 'background.default', pt: { xs: 9.5, md: 11 }, pb: { xs: 8, md: 10 } }}>
       <SEOHead title="摄影研学" description="深入自然与文化的摄影研学之旅。" url="/workshops" />
       <Container maxWidth="xl">
         <Button
@@ -136,14 +137,14 @@ const WorkshopListPage = () => {
                     onClick={() => navigate(`/workshops/${ws.slug}`)}
                     onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate(`/workshops/${ws.slug}`); } }}
                     sx={{
-                      bgcolor: '#0D0D0D',
-                      border: '1px solid rgba(255,255,255,0.08)',
-                      borderRadius: '2px',
+                      bgcolor: '#101010',
+                      border: '1px solid rgba(234,234,234,0.08)',
+                      borderRadius: 0,
                       overflow: 'hidden',
                       cursor: 'pointer',
                       transition: 'border-color 0.35s ease, transform 0.35s ease, box-shadow 0.35s ease',
                       '&:hover': {
-                        transform: 'translateY(-3px)',
+                        transform: 'translateY(-2px)',
                         borderColor: 'rgba(224,164,88,0.4)',
                         boxShadow: '0 16px 32px rgba(0,0,0,0.4)',
                       },
@@ -183,41 +184,16 @@ const WorkshopListPage = () => {
                         </Box>
                       )}
                       {ws.isFeatured && (
-                        <Chip
+                        <TagChip
+                          variant="accent"
                           label="精选"
-                          size="small"
-                          sx={{
-                            position: 'absolute',
-                            top: 12,
-                            left: 12,
-                            height: 24,
-                            borderRadius: '2px',
-                            bgcolor: 'rgba(10,10,10,0.75)',
-                            color: '#E0A458',
-                            border: '1px solid rgba(224,164,88,0.4)',
-                            fontWeight: 500,
-                            fontSize: '0.72rem',
-                            '& .MuiChip-label': { px: 1 },
-                          }}
+                          sx={{ position: 'absolute', top: 12, left: 12 }}
                         />
                       )}
-                      <Chip
+                      <TagChip
                         label={statusMap[ws.status]}
-                        size="small"
-                        sx={{
-                          position: 'absolute',
-                          top: 12,
-                          right: 12,
-                          height: 24,
-                          borderRadius: '2px',
-                          bgcolor: 'rgba(10,10,10,0.78)',
-                          color: isOpen ? '#E0A458' : '#B8B8B8',
-                          border: isOpen ? '1px solid rgba(224,164,88,0.35)' : '1px solid rgba(255,255,255,0.16)',
-                          fontWeight: 400,
-                          fontSize: '0.72rem',
-                          letterSpacing: '0.04em',
-                          '& .MuiChip-label': { px: 1 },
-                        }}
+                        variant={isOpen ? 'accent' : 'muted'}
+                        sx={{ position: 'absolute', top: 12, right: 12 }}
                       />
                     </Box>
 
@@ -261,22 +237,7 @@ const WorkshopListPage = () => {
                       {ws.tags.length > 0 && (
                         <Stack direction="row" spacing={0.75} sx={{ flexWrap: 'wrap', gap: 0.75 }}>
                           {ws.tags.map((tag) => (
-                            <Chip
-                              key={tag}
-                              label={tag}
-                              size="small"
-                              sx={{
-                                height: 24,
-                                borderRadius: '2px',
-                                bgcolor: 'transparent',
-                                border: '1px solid rgba(255,255,255,0.1)',
-                                color: '#A8A8A8',
-                                fontSize: '0.75rem',
-                                fontWeight: 400,
-                                letterSpacing: '0.02em',
-                                '& .MuiChip-label': { px: 1 },
-                              }}
-                            />
+                            <TagChip key={tag} variant="neutral" label={tag} />
                           ))}
                         </Stack>
                       )}
@@ -285,20 +246,7 @@ const WorkshopListPage = () => {
                         <Typography sx={{ color: '#E0A458', fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: '0.85rem', fontVariantNumeric: 'tabular-nums' }}>
                           {ws.priceText}
                         </Typography>
-                        <Chip
-                          label={ws.level}
-                          size="small"
-                          sx={{
-                            height: 24,
-                            borderRadius: '2px',
-                            bgcolor: 'rgba(255,255,255,0.04)',
-                            color: '#A8A8A8',
-                            fontSize: '0.75rem',
-                            fontWeight: 400,
-                            letterSpacing: '0.02em',
-                            '& .MuiChip-label': { px: 1 },
-                          }}
-                        />
+                        {ws.level && <TagChip variant="neutral" label={ws.level} />}
                       </Box>
                     </Stack>
                   </Box>

@@ -256,7 +256,7 @@ const MediaPage = () => {
                       size="small"
                       aria-label={`删除 ${item.fileName}`}
                       onClick={(e) => { e.stopPropagation(); setDeleteError(''); setDeleteTarget(item); }}
-                      sx={{ bgcolor: 'rgba(0,0,0,0.7)', color: '#f44336', '&:hover': { bgcolor: 'rgba(244,67,54,0.3)' } }}
+                      sx={{ bgcolor: 'rgba(0,0,0,0.7)', color: '#E08E86', '&:hover': { bgcolor: 'rgba(224,142,134,0.2)' } }}
                     >
                       <Delete fontSize="small" />
                     </IconButton>
@@ -299,8 +299,8 @@ const MediaPage = () => {
             />
           </DialogContent>
           <DialogActions>
-            <Button onClick={() => setRenameTarget(null)}>取消</Button>
-            <Button type="submit" disabled={renaming} sx={{ color: 'primary.main' }}>
+            <Button variant="text" onClick={() => setRenameTarget(null)} disabled={renaming}>取消</Button>
+            <Button type="submit" variant="contained" disabled={renaming}>
               {renaming ? '保存中...' : '保存'}
             </Button>
           </DialogActions>
@@ -316,9 +316,9 @@ const MediaPage = () => {
           </Typography>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setDeleteTarget(null)}>取消</Button>
-          <Button onClick={handleDelete} disabled={deleting} sx={{ color: '#f44336' }}>
-            {deleting ? '删除中...' : '删除'}
+          <Button variant="text" onClick={() => setDeleteTarget(null)} disabled={deleting}>取消</Button>
+          <Button variant="contained" onClick={handleDelete} disabled={deleting} sx={{ bgcolor: '#B85045', color: '#FFFFFF', '&:hover': { bgcolor: '#A3453B' } }}>
+            {deleting ? '删除中...' : '确认删除'}
           </Button>
         </DialogActions>
       </Dialog>

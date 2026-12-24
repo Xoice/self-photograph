@@ -63,22 +63,24 @@ const WorkDetailPage = () => {
         <Container maxWidth="lg">
           <Stack direction="row" spacing={2} sx={{ mb: 4 }}>
             <Button
+              variant="text"
               onClick={() => navigate(fromGallery)}
               startIcon={<ArrowBack />}
-              sx={{ color: '#EAEAEA', textTransform: 'none' }}
+              sx={{ color: 'text.secondary', borderRadius: 0 }}
             >
               返回全部作品
             </Button>
             <Button
+              variant="text"
               onClick={() => navigate('/')}
               startIcon={<Home />}
-              sx={{ color: '#EAEAEA', textTransform: 'none' }}
+              sx={{ color: 'text.secondary', borderRadius: 0 }}
             >
               返回首页
             </Button>
           </Stack>
           {isNotFound ? (
-            <Box sx={{ py: 8, textAlign: 'center', bgcolor: '#0a0a0a', borderRadius: 2, border: '1px solid rgba(255,255,255,0.06)' }}>
+            <Box sx={{ py: 8, textAlign: 'center', bgcolor: '#0a0a0a', borderRadius: 0, border: '1px solid rgba(255,255,255,0.06)' }}>
               <Typography variant="h4" sx={{ color: '#EAEAEA', mb: 2, fontWeight: 500, fontSize: { xs: '1.5rem', md: '2rem' }, textTransform: 'none' }}>
                 该作品不存在或已下架
               </Typography>
@@ -86,20 +88,20 @@ const WorkDetailPage = () => {
                 您可以前往画廊浏览其他精选摄影作品
               </Typography>
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} justifyContent="center">
-                <Button variant="contained" onClick={() => navigate('/gallery')} sx={{ bgcolor: 'primary.main', color: '#000', fontWeight: 600 }}>
+                <Button variant="contained" onClick={() => navigate('/gallery')} sx={{ borderRadius: 0 }}>
                   查看全部作品
                 </Button>
-                <Button variant="outlined" onClick={() => navigate('/')} sx={{ color: '#EAEAEA' }}>
+                <Button variant="outlined" onClick={() => navigate('/')} sx={{ borderRadius: 0 }}>
                   返回首页
                 </Button>
               </Stack>
             </Box>
           ) : (
             <Box>
-              <Alert severity="error" sx={{ bgcolor: '#1a1a1a', color: '#EAEAEA', mb: 3 }}>
+              <Alert severity="error" sx={{ bgcolor: '#1a1a1a', color: '#EAEAEA', borderRadius: '2px', mb: 3 }}>
                 {getFriendlyErrorMessage(error, '作品加载失败，请稍后重试')}
               </Alert>
-              <Button variant="outlined" onClick={() => refetch()} sx={{ color: 'primary.main', borderColor: 'primary.main' }}>
+              <Button variant="contained" onClick={() => refetch()} sx={{ borderRadius: 0 }}>
                 重新加载
               </Button>
             </Box>
@@ -173,6 +175,7 @@ const WorkDetailPage = () => {
               '& .MuiIconButton-root': {
                 color: '#9E9E9E',
                 p: 0.75,
+                borderRadius: 0,
                 border: 'none',
                 bgcolor: 'transparent',
                 '&:hover': { color: '#EAEAEA', bgcolor: 'transparent' },

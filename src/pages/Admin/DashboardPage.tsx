@@ -17,7 +17,6 @@ interface Stats {
 interface StatCard {
   label: string;
   value: number | null;
-  color: string;
   path: string;
 }
 
@@ -74,12 +73,12 @@ const DashboardPage = () => {
   }, [user, loadStats]);
 
   const statCards: StatCard[] = stats ? [
-    { label: '作品', value: stats.works, color: '#4caf50', path: '/admin/works' },
-    { label: '视频', value: stats.videos, color: '#2196f3', path: '/admin/videos' },
-    { label: '研学活动', value: stats.workshops, color: '#ff9800', path: '/admin/workshops' },
-    { label: '联系线索', value: stats.leads, color: '#e91e63', path: '/admin/leads?tab=contact' },
-    { label: '报名记录', value: stats.enrollments, color: '#9c27b0', path: '/admin/leads?tab=enrollments' },
-    { label: '媒体文件', value: stats.media, color: '#00bcd4', path: '/admin/media' },
+    { label: '作品', value: stats.works, path: '/admin/works' },
+    { label: '视频', value: stats.videos, path: '/admin/videos' },
+    { label: '研学活动', value: stats.workshops, path: '/admin/workshops' },
+    { label: '联系线索', value: stats.leads, path: '/admin/leads?tab=contact' },
+    { label: '报名记录', value: stats.enrollments, path: '/admin/leads?tab=enrollments' },
+    { label: '媒体文件', value: stats.media, path: '/admin/media' },
   ] : [];
 
   return (
@@ -95,7 +94,7 @@ const DashboardPage = () => {
         <Alert
           severity="warning"
           sx={{ mb: 3 }}
-          action={<Button color="inherit" size="small" onClick={loadStats}>重新加载</Button>}
+          action={<Button color="inherit" variant="outlined" size="small" onClick={loadStats}>重新加载</Button>}
         >
           部分统计数据加载失败，显示的 -- 不代表数据为空
         </Alert>
@@ -110,7 +109,7 @@ const DashboardPage = () => {
           <Typography variant="body1" sx={{ color: 'text.secondary', mb: 2 }}>
             加载数据失败
           </Typography>
-          <Button onClick={loadStats} sx={{ color: 'primary.main' }}>重试</Button>
+          <Button variant="contained" onClick={loadStats}>重试</Button>
         </Box>
       ) : (
         <Grid container spacing={3}>
@@ -119,22 +118,25 @@ const DashboardPage = () => {
               <Card
                 onClick={() => navigate(card.path)}
                 sx={{
-                  bgcolor: '#111',
-                  border: '1px solid #222',
+                  bgcolor: '#101010',
+                  border: '1px solid rgba(255,255,255,0.08)',
+                  borderRadius: 0,
+                  boxShadow: 'none',
                   cursor: 'pointer',
-                  transition: 'all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1)',
+                  transition: 'border-color 0.2s ease, background-color 0.2s ease',
                   '&:hover': {
-                    borderColor: card.color,
-                    transform: 'translateY(-4px)',
-                    boxShadow: `0 8px 24px ${card.color}22`,
+                    borderColor: 'rgba(224,164,88,0.4)',
+                    bgcolor: '#141414',
+                    boxShadow: 'none',
                   },
                 }}
               >
                 <CardContent>
+                  <Box sx={{ width: 24, height: 2, bgcolor: 'primary.main', mb: 2 }} />
                   <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1 }}>
                     {card.label}
                   </Typography>
-                  <Typography variant="h3" sx={{ color: card.value === null ? 'text.secondary' : card.color, fontWeight: 700 }}>
+                  <Typography variant="h3" sx={{ color: '#EAEAEA', fontWeight: 600, fontSize: { xs: '2rem', md: '2.25rem' }, lineHeight: 1.2 }}>
                     {card.value === null ? '--' : card.value}
                   </Typography>
                 </CardContent>

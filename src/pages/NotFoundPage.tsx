@@ -6,7 +6,7 @@ export default function NotFoundPage() {
   const navigate = useNavigate();
 
   return (
-    <Box id="main-content" tabIndex={-1} component="main" sx={{ minHeight: '100vh', bgcolor: '#050505', display: 'flex', alignItems: 'center' }}>
+    <Box id="main-content" tabIndex={-1} component="main" sx={{ minHeight: '100vh', bgcolor: 'background.default', display: 'flex', alignItems: 'center' }}>
       <Container maxWidth="sm" sx={{ textAlign: 'center' }}>
         <Typography variant="h1" sx={{ fontSize: { xs: '5rem', md: '8rem' }, fontWeight: 900, color: 'primary.main', lineHeight: 1 }}>
           404
@@ -22,12 +22,12 @@ export default function NotFoundPage() {
           startIcon={<Home />}
           onClick={() => navigate('/')}
           sx={{
-            bgcolor: 'primary.main',
-            color: '#000',
+            borderRadius: 0,
             px: 4,
             py: 1.5,
             fontWeight: 600,
-            '&:hover': { bgcolor: 'primary.main', opacity: 0.9 },
+            boxShadow: 'none',
+            '&:hover': { boxShadow: 'none' },
           }}
         >
           返回首页

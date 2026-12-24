@@ -5,7 +5,7 @@ import { Add, Edit, Delete, Clear } from '@mui/icons-material';
 import apiClient from '@/api/client';
 import type { WorkshopSummary, WorkshopStatus, PaginatedData } from '@/types/api';
 import { getErrorMessage } from '@/utils/error';
-import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import { Dialog, DialogTitle, DialogContent, DialogActions } from '@mui/material';
 
 const statusMap: Record<WorkshopStatus, string> = {
   draft: '草稿',
@@ -165,8 +165,8 @@ const WorkshopsManager = () => {
         <>
         <Box sx={{ display: { xs: 'grid', md: 'none' }, gap: 1.5 }}>
           {workshops.map((ws) => <Box key={ws.id} sx={{ p: 2, bgcolor: '#111', border: '1px solid #222', borderRadius: 1 }}>
-            <Stack direction="row" justifyContent="space-between" alignItems="flex-start" gap={2}><Box sx={{ minWidth: 0 }}><Typography sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{ws.title}</Typography><Typography variant="body2" sx={{ color: 'text.secondary' }}>{statusMap[ws.status]} · {ws.enrolledCount}/{ws.capacity || '不限'}</Typography></Box><Chip label={ws.isPublished ? '已发布' : '草稿'} size="small" sx={{ color: ws.isPublished ? '#4caf50' : '#888', bgcolor: ws.isPublished ? 'rgba(76,175,80,0.2)' : 'rgba(255,255,255,0.1)' }} /></Stack>
-            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 1.5 }}><Typography variant="body2" sx={{ color: 'primary.main' }}>{ws.priceText || '价格待定'}</Typography><Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}><IconButton size="small" onClick={() => navigate(`/admin/workshops/edit/${ws.id}`)} aria-label={`编辑 ${ws.title}`} sx={actionButtonSx('text.secondary')}><Edit /></IconButton><IconButton size="small" onClick={() => setDeleteTarget(ws)} aria-label={`删除 ${ws.title}`} sx={actionButtonSx('#f44336')}><Delete /></IconButton></Box></Stack>
+            <Stack direction="row" justifyContent="space-between" alignItems="flex-start" gap={2}><Box sx={{ minWidth: 0 }}><Typography sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{ws.title}</Typography><Typography variant="body2" sx={{ color: 'text.secondary' }}>{statusMap[ws.status]} · {ws.enrolledCount}/{ws.capacity || '不限'}</Typography></Box><Chip label={ws.isPublished ? '已发布' : '草稿'} size="small" sx={{ borderRadius: '2px', color: ws.isPublished ? '#4caf50' : '#888', bgcolor: ws.isPublished ? 'rgba(76,175,80,0.2)' : 'rgba(255,255,255,0.1)' }} /></Stack>
+            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 1.5 }}><Typography variant="body2" sx={{ color: 'primary.main' }}>{ws.priceText || '价格待定'}</Typography><Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}><IconButton size="small" onClick={() => navigate(`/admin/workshops/edit/${ws.id}`)} aria-label={`编辑 ${ws.title}`} sx={actionButtonSx('text.secondary')}><Edit /></IconButton><IconButton size="small" onClick={() => setDeleteTarget(ws)} aria-label={`删除 ${ws.title}`} sx={actionButtonSx('#E08E86')}><Delete /></IconButton></Box></Stack>
           </Box>)}
           {workshops.length === 0 && <Stack spacing={2} alignItems="center" sx={{ py: 5 }}>{emptyState}</Stack>}
         </Box>
@@ -188,12 +188,14 @@ const WorkshopsManager = () => {
                   <TableCell>{ws.title}</TableCell>
                   <TableCell>
                     <Chip label={statusMap[ws.status]} size="small" sx={{
+                      borderRadius: '2px',
                       bgcolor: ws.status === 'full' ? 'rgba(244,67,54,0.2)' : ws.status === 'registration_open' ? 'rgba(76,175,80,0.2)' : 'rgba(255,255,255,0.1)',
                       color: ws.status === 'full' ? '#f44336' : ws.status === 'registration_open' ? '#4caf50' : '#888',
                     }} />
                   </TableCell>
                   <TableCell>
                     <Chip label={ws.isPublished ? '已发布' : '草稿'} size="small" sx={{
+                      borderRadius: '2px',
                       bgcolor: ws.isPublished ? 'rgba(76,175,80,0.2)' : 'rgba(255,255,255,0.1)',
                       color: ws.isPublished ? '#4caf50' : '#888',
                     }} />
@@ -203,7 +205,7 @@ const WorkshopsManager = () => {
                   <TableCell>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <IconButton size="small" onClick={() => navigate(`/admin/workshops/edit/${ws.id}`)} aria-label={`编辑 ${ws.title}`} sx={actionButtonSx('text.secondary')}><Edit /></IconButton>
-                      <IconButton size="small" onClick={() => setDeleteTarget(ws)} aria-label={`删除 ${ws.title}`} sx={actionButtonSx('#f44336')}><Delete /></IconButton>
+                      <IconButton size="small" onClick={() => setDeleteTarget(ws)} aria-label={`删除 ${ws.title}`} sx={actionButtonSx('#E08E86')}><Delete /></IconButton>
                     </Box>
                   </TableCell>
                 </TableRow>
@@ -223,13 +225,18 @@ const WorkshopsManager = () => {
       <Stack alignItems="center" sx={{ mt: 3 }}>
         <Pagination count={totalPages} page={page} onChange={(_, value) => setPage(value)} />
       </Stack>
-      <ConfirmDialog
-        open={Boolean(deleteTarget)}
-        title="删除研学活动"
-        description={`确定删除“${deleteTarget?.title || ''}”？活动及其内容将被删除，此操作不可撤销。`}
-        onClose={() => setDeleteTarget(null)}
-        onConfirm={handleDelete}
-      />
+      <Dialog open={Boolean(deleteTarget)} onClose={() => setDeleteTarget(null)} maxWidth="xs" fullWidth>
+        <DialogTitle>删除研学活动</DialogTitle>
+        <DialogContent>
+          <Typography color="text.secondary" sx={{ lineHeight: 1.7 }}>
+            {`确定删除“${deleteTarget?.title || ''}”？活动及其内容将被删除，此操作不可撤销。`}
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button variant="text" onClick={() => setDeleteTarget(null)}>取消</Button>
+          <Button variant="contained" onClick={handleDelete} autoFocus sx={{ bgcolor: '#B85045', color: '#FFFFFF', '&:hover': { bgcolor: '#A3453B' } }}>确认删除</Button>
+        </DialogActions>
+      </Dialog>
     </Container>
   );
 };

@@ -30,8 +30,16 @@ export default function ConfirmDialog({
         </Typography>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose} disabled={loading}>取消</Button>
-        <Button onClick={onConfirm} color={confirmColor} disabled={loading} autoFocus>
+        <Button onClick={onClose} disabled={loading} variant="text" sx={{ color: 'text.secondary', borderRadius: 0 }}>取消</Button>
+        <Button
+          onClick={onConfirm}
+          variant="contained"
+          disabled={loading}
+          autoFocus
+          sx={confirmColor === 'error'
+            ? { bgcolor: '#B85045', color: '#FFFFFF', borderRadius: 0, '&:hover': { bgcolor: '#A3453B' } }
+            : { borderRadius: 0 }}
+        >
           {loading ? '处理中...' : confirmLabel}
         </Button>
       </DialogActions>

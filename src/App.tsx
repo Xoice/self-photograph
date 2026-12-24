@@ -64,7 +64,7 @@ function Footer() {
   if (location.pathname.startsWith('/admin')) return null;
 
   return (
-    <Box component="footer" sx={{ py: 6, pb: 'calc(3rem + env(safe-area-inset-bottom))', px: { xs: 2, md: 4 }, borderTop: '1px solid #222', bgcolor: '#050505' }}>
+    <Box component="footer" sx={{ py: 6, pb: 'calc(3rem + env(safe-area-inset-bottom))', px: { xs: 2, md: 4 }, borderTop: '1px solid rgba(255,255,255,0.08)', bgcolor: '#060606' }}>
       <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, justifyContent: 'space-between', alignItems: { xs: 'flex-start', md: 'center' }, gap: 3, mb: 4 }}>
         {/* 品牌 + 版权 */}
         <Box>
@@ -117,11 +117,11 @@ function Footer() {
       </Box>
 
       {/* 底部信息 */}
-      <Box sx={{ borderTop: '1px solid #1a1a1a', pt: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
-        <Typography variant="caption" sx={{ color: '#888' }}>
+      <Box sx={{ borderTop: '1px solid rgba(255,255,255,0.06)', pt: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+        <Typography variant="caption" sx={{ color: '#9E9E9E' }}>
           {config?.footerText || 'Designed with React 19'}
         </Typography>
-        <Typography variant="caption" sx={{ color: '#888' }}>
+        <Typography variant="caption" sx={{ color: '#9E9E9E' }}>
           Capturing the soul of the county & stars.
         </Typography>
       </Box>

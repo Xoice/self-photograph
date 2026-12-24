@@ -365,7 +365,7 @@ const GalleryListPage = () => {
             <Button
               variant="contained"
               onClick={() => refetch()}
-              sx={{ bgcolor: 'primary.main', color: '#000', border: 'none', borderRadius: 0, '&:hover': { bgcolor: 'rgba(224,164,88,0.85)' } }}
+              sx={{ borderRadius: 0 }}
             >
               重新加载
             </Button>
@@ -386,7 +386,7 @@ const GalleryListPage = () => {
                 <Button
                   variant="contained"
                   onClick={() => { handleCategoryFilter(''); scrollToListTop(); }}
-                  sx={{ bgcolor: 'primary.main', color: '#000', border: 'none', borderRadius: 0, fontWeight: 500, '&:hover': { bgcolor: 'rgba(224,164,88,0.85)' } }}
+                  sx={{ borderRadius: 0 }}
                 >
                   查看全部作品
                 </Button>
@@ -399,7 +399,7 @@ const GalleryListPage = () => {
                 <Button
                   variant="contained"
                   onClick={() => navigate('/')}
-                  sx={{ bgcolor: 'primary.main', color: '#000', border: 'none', borderRadius: 0, fontWeight: 500, '&:hover': { bgcolor: 'rgba(224,164,88,0.85)' } }}
+                  sx={{ borderRadius: 0 }}
                 >
                   返回首页
                 </Button>

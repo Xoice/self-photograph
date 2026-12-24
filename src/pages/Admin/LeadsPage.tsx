@@ -4,7 +4,6 @@ import type { PaginatedData } from '@/types/api';
 import { getFriendlyErrorMessage } from '@/utils/error';
 import { updateEnrollmentStatus } from '@/api/leads';
 import apiClient from '@/api/client';
-import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import {
   Alert,
   Box,
@@ -86,17 +85,17 @@ const enrollmentStatusFilterLabels: Record<string, string> = {
 
 const statusColors: Record<string, string> = {
   new: '#E0A458',
-  read: '#4da6ff',
-  replied: '#4caf50',
+  read: '#8EB4D9',
+  replied: '#8FBA94',
   archived: '#9e9e9e',
-  contacted: '#4da6ff',
-  confirmed: '#4caf50',
+  contacted: '#8EB4D9',
+  confirmed: '#8FBA94',
   cancelled: '#8a8a8a',
 };
 
 function StatusChip({ status, labelMap }: { status: string; labelMap: Record<string, string> }) {
   const color = statusColors[status] || '#888';
-  return <Chip label={labelMap[status] || status} size="small" sx={{ bgcolor: `${color}26`, color, border: `1px solid ${color}44` }} />;
+  return <Chip label={labelMap[status] || status} size="small" sx={{ borderRadius: '2px', bgcolor: `${color}26`, color, border: `1px solid ${color}44` }} />;
 }
 
 const filterControlSx = {
@@ -328,7 +327,7 @@ const LeadsPage = () => {
 
       <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" alignItems={{ xs: 'stretch', sm: 'center' }} gap={2} sx={{ mb: 3 }}>
         <Typography variant="h4" sx={{ fontWeight: 700 }}>线索管理</Typography>
-        <Button variant="contained" startIcon={<Refresh />} sx={{ minHeight: 44 }} onClick={() => {
+        <Button variant="outlined" startIcon={<Refresh />} sx={{ minHeight: 44 }} onClick={() => {
           const controller = new AbortController();
           if (tab === 0) loadLeads(leadPage, controller.signal); else loadEnrollments(enrollmentPage, controller.signal);
         }}>刷新</Button>
@@ -389,7 +388,7 @@ const LeadsPage = () => {
                   <StatusChip status={lead.status} labelMap={leadStatusMap} />
                 </Stack>
                 <Typography variant="body2" sx={{ mt: 1.5, color: 'text.secondary', whiteSpace: 'pre-wrap', display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{lead.message}</Typography>
-                <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 1.5 }}><Typography variant="caption" sx={{ color: '#666' }}>{new Date(lead.createdAt).toLocaleDateString('zh-CN')}</Typography><Stack direction="row"><Button size="small" onClick={() => viewLead(lead)} sx={{ minHeight: 44 }}>查看</Button><Button size="small" color="error" onClick={() => setDeleteTarget(lead)} sx={{ minHeight: 44 }}>删除</Button></Stack></Stack>
+                <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 1.5 }}><Typography variant="caption" sx={{ color: '#666' }}>{new Date(lead.createdAt).toLocaleDateString('zh-CN')}</Typography><Stack direction="row"><Button size="small" variant="text" onClick={() => viewLead(lead)} sx={{ minHeight: 44 }}>查看</Button><Button size="small" variant="text" color="error" onClick={() => setDeleteTarget(lead)} sx={{ minHeight: 44, color: '#E08E86', '&:hover': { color: '#D97C74', bgcolor: 'rgba(224,142,134,0.08)' } }}>删除</Button></Stack></Stack>
               </Box>
             ))}
             {leads.length === 0 && <Typography sx={{ py: 5, textAlign: 'center', color: 'text.secondary' }}>暂无联系线索</Typography>}
@@ -402,7 +401,7 @@ const LeadsPage = () => {
                 <TableCell sx={{ maxWidth: 300, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: 'pointer' }} onClick={() => viewLead(lead)}>{lead.message}</TableCell>
                 <TableCell>{lead.sourcePage || '-'}</TableCell><TableCell><StatusChip status={lead.status} labelMap={leadStatusMap} /></TableCell>
                 <TableCell sx={{ color: 'text.secondary' }}>{new Date(lead.createdAt).toLocaleDateString('zh-CN')}</TableCell>
-                <TableCell><Button size="small" onClick={() => viewLead(lead)}>查看</Button><Button size="small" color="error" onClick={() => setDeleteTarget(lead)}>删除</Button></TableCell>
+                <TableCell><Button size="small" variant="text" onClick={() => viewLead(lead)}>查看</Button><Button size="small" variant="text" color="error" onClick={() => setDeleteTarget(lead)} sx={{ color: '#E08E86', '&:hover': { color: '#D97C74', bgcolor: 'rgba(224,142,134,0.08)' } }}>删除</Button></TableCell>
               </TableRow>)}{leads.length === 0 && <TableRow><TableCell colSpan={7} sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>暂无联系线索</TableCell></TableRow>}</TableBody>
             </Table>
           </TableContainer>
@@ -453,7 +452,18 @@ const LeadsPage = () => {
           <FormControl fullWidth><InputLabel>报名状态</InputLabel><Select value={enrollmentDetail.status} label="报名状态" onChange={(event) => handleEnrollmentStatus(enrollmentDetail.id, event.target.value)}>{Object.entries(enrollmentStatusMap).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}</Select></FormControl>
         </Stack>}</DialogContent><DialogActions><Button onClick={() => setEnrollmentDetail(null)} sx={{ minHeight: 44 }}>关闭</Button></DialogActions>
       </Dialog>
-      <ConfirmDialog open={Boolean(deleteTarget)} title="删除联系线索" description={`确定删除来自“${deleteTarget?.name || ''}”的联系线索？此操作不可撤销。`} onClose={() => setDeleteTarget(null)} onConfirm={handleDelete} />
+      <Dialog open={Boolean(deleteTarget)} onClose={() => setDeleteTarget(null)} maxWidth="xs" fullWidth>
+        <DialogTitle>删除联系线索</DialogTitle>
+        <DialogContent>
+          <Typography color="text.secondary" sx={{ lineHeight: 1.7 }}>
+            {`确定删除来自“${deleteTarget?.name || ''}”的联系线索？此操作不可撤销。`}
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button variant="text" onClick={() => setDeleteTarget(null)}>取消</Button>
+          <Button variant="contained" onClick={handleDelete} sx={{ bgcolor: '#B85045', color: '#FFFFFF', '&:hover': { bgcolor: '#A3453B' } }}>确认删除</Button>
+        </DialogActions>
+      </Dialog>
       <Snackbar open={Boolean(toast)} autoHideDuration={2500} onClose={() => setToast('')} message={toast} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }} />
     </Container>
   );

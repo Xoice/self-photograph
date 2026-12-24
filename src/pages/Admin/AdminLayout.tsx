@@ -122,8 +122,8 @@ const AdminLayout = () => {
           right: 0,
           height: 'calc(56px + env(safe-area-inset-top))',
           pt: 'env(safe-area-inset-top)',
-          bgcolor: '#0a0a0a',
-          borderBottom: '1px solid #222',
+          bgcolor: '#0B0B0B',
+          borderBottom: '1px solid rgba(255,255,255,0.08)',
           alignItems: 'center',
           justifyContent: 'space-between',
           px: 2,
@@ -143,8 +143,8 @@ const AdminLayout = () => {
         sx={{
           width: sidebarWidth,
           flexShrink: 0,
-          bgcolor: '#0a0a0a',
-          borderRight: '1px solid #222',
+          bgcolor: '#0B0B0B',
+          borderRight: '1px solid rgba(255,255,255,0.08)',
           display: { xs: 'none', md: 'flex' },
           flexDirection: 'column',
           position: 'fixed',
@@ -166,9 +166,9 @@ const AdminLayout = () => {
           paper: {
             sx: {
               width: 'min(86vw, 320px)',
-              bgcolor: '#0a0a0a',
+              bgcolor: '#0B0B0B',
               color: 'text.primary',
-              borderRight: '1px solid #222',
+              borderRight: '1px solid rgba(255,255,255,0.08)',
               pb: 'env(safe-area-inset-bottom)',
               display: 'flex',
               flexDirection: 'column',
@@ -222,7 +222,7 @@ function SidebarContent({ user, location, onLogout, onNavigate }: { user: UserPr
         </Typography>
       </Box>
 
-      <Divider sx={{ borderColor: '#222' }} />
+      <Divider sx={{ borderColor: 'rgba(255,255,255,0.08)' }} />
 
       <List sx={{ flex: 1, px: 1, py: 2, overflowY: 'auto' }}>
         {menuItems.map((item) => {
@@ -237,9 +237,19 @@ function SidebarContent({ user, location, onLogout, onNavigate }: { user: UserPr
                   onNavigate(item.path);
                 }}
                 sx={{
-                  borderRadius: 1,
+                  position: 'relative',
+                  borderRadius: 0,
                   bgcolor: isActive ? 'rgba(224,164,88,0.1)' : 'transparent',
-                  '&:hover': { bgcolor: 'rgba(255,255,255,0.05)' },
+                  '&::before': isActive ? {
+                    content: '""',
+                    position: 'absolute',
+                    left: 0,
+                    top: 8,
+                    bottom: 8,
+                    width: 3,
+                    bgcolor: 'primary.main',
+                  } : undefined,
+                  '&:hover': { bgcolor: isActive ? 'rgba(224,164,88,0.14)' : 'rgba(255,255,255,0.04)' },
                 }}
               >
                 <ListItemIcon sx={{ color: isActive ? 'primary.main' : 'text.secondary', minWidth: 40 }}>
@@ -259,7 +269,7 @@ function SidebarContent({ user, location, onLogout, onNavigate }: { user: UserPr
         })}
       </List>
 
-      <Divider sx={{ borderColor: '#222' }} />
+      <Divider sx={{ borderColor: 'rgba(255,255,255,0.08)' }} />
 
       <Box sx={{ p: 2 }}>
         <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1, fontSize: '0.8rem' }}>
@@ -267,7 +277,7 @@ function SidebarContent({ user, location, onLogout, onNavigate }: { user: UserPr
         </Typography>
         <ListItemButton
           onClick={onLogout}
-          sx={{ borderRadius: 1, px: 2, minHeight: 44 }}
+          sx={{ borderRadius: 0, px: 2, minHeight: 44 }}
         >
           <ListItemIcon sx={{ color: 'text.secondary', minWidth: 40 }}>
             <Logout />

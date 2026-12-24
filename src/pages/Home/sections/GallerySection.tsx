@@ -299,7 +299,7 @@ const GallerySection = () => {
 
   if (isEmpty) {
     return (
-      <Box id="gallery" component="section" sx={{ py: { xs: 8, md: 9 }, bgcolor: '#050505' }}>
+      <Box id="gallery" component="section" sx={{ py: { xs: 8, md: 9 }, bgcolor: '#060606' }}>
         <Container maxWidth="md">
           <Box
             sx={{
@@ -309,15 +309,15 @@ const GallerySection = () => {
               textAlign: 'center',
               py: 4,
               px: 3,
-              border: '1px dashed rgba(224,164,88,0.25)',
-              borderRadius: 2,
-              bgcolor: 'rgba(255,255,255,0.02)',
+              border: '1px solid rgba(234,234,234,0.1)',
+              borderRadius: 0,
+              bgcolor: 'rgba(255,255,255,0.015)',
             }}
           >
-            <PhotoLibraryOutlined sx={{ fontSize: 48, color: 'primary.main', mb: 2 }} />
+            <PhotoLibraryOutlined sx={{ fontSize: 32, color: 'text.secondary', mb: 2 }} />
             <Typography variant="h4" sx={{ fontWeight: 500, fontSize: { xs: '1.25rem', md: '1.5rem' }, lineHeight: 1.4, mb: 1, textTransform: 'none' }}>精选作品整理中</Typography>
             <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: '0.92rem', lineHeight: 1.7, mb: 3 }}>摄影作品正在陆续上架，欢迎前往画廊浏览全部内容。</Typography>
-            <Button variant="outlined" onClick={() => navigate('/gallery')} className="interactable" sx={{ px: 4, py: 1.25, borderRadius: '50px', borderColor: 'rgba(224,164,88,0.4)', color: 'primary.main', textTransform: 'none', '&:hover': { borderColor: 'primary.main', bgcolor: 'rgba(224,164,88,0.08)' } }}>
+            <Button variant="outlined" onClick={() => navigate('/gallery')} className="interactable" sx={{ px: 4, py: 1.25, borderRadius: 0, textTransform: 'none' }}>
               前往画廊
             </Button>
           </Box>
@@ -331,7 +331,7 @@ const GallerySection = () => {
       <Box id="gallery" sx={{ height: 0 }} />
 
       {/* 移动端：原生横向 swipe + scroll-snap */}
-      <Box sx={{ display: { xs: 'block', md: 'none' }, bgcolor: '#050505', py: 6 }}>
+      <Box sx={{ display: { xs: 'block', md: 'none' }, bgcolor: '#060606', py: 6 }}>
         <Container maxWidth="xl" sx={{ mb: 4 }}>
           <Typography
             variant="h2"
@@ -419,7 +419,7 @@ const GallerySection = () => {
           sx={{
             height: '100vh',
             overflow: 'hidden',
-            bgcolor: '#050505',
+            bgcolor: '#060606',
             position: 'sticky',
             top: 0,
             pt: '88px',
@@ -530,8 +530,8 @@ const GallerySection = () => {
         </Box>
       </Box>
 
-      <Box sx={{ display: 'flex', justifyContent: 'center', py: 8, bgcolor: '#050505' }}>
-        <Button variant="outlined" onClick={() => navigate('/gallery')} className="interactable" sx={{ px: 4, py: 1.5, borderRadius: '50px', borderColor: 'rgba(255,255,255,0.2)', color: 'text.primary', textTransform: 'none', fontSize: '1rem', '&:hover': { borderColor: 'primary.main', bgcolor: 'rgba(255,255,255,0.05)' } }}>
+      <Box sx={{ display: 'flex', justifyContent: 'center', py: 8, bgcolor: '#060606' }}>
+        <Button variant="outlined" onClick={() => navigate('/gallery')} className="interactable" sx={{ px: 4, py: 1.25, borderRadius: 0, textTransform: 'none' }}>
           查看全部作品
         </Button>
       </Box>

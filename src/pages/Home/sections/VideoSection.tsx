@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Box, Typography, Container, Card, CardContent, Grid, Chip, Button } from '@mui/material';
+import { Box, Typography, Container, Card, CardContent, Grid, Button } from '@mui/material';
+import TagChip from '@/components/ui/TagChip';
 import { PlayArrow, PlayCircleOutline, OndemandVideoOutlined, OpenInNew } from '@mui/icons-material';
 import { useRef, useEffect } from 'react';
 import { useGSAP } from '@gsap/react';
@@ -156,7 +157,7 @@ const VideoSection = () => {
       id="video"
       sx={{
         py: { xs: 8, md: 11 },
-        bgcolor: '#0C0B0A',
+        bgcolor: '#060606',
         borderTop: '1px solid rgba(255,255,255,0.06)',
         scrollMarginTop: '100px',
       }}
@@ -215,12 +216,12 @@ const VideoSection = () => {
               textAlign: 'center',
               py: { xs: 4, md: 5 },
               px: 3,
-              border: '1px dashed rgba(224,164,88,0.25)',
-              borderRadius: 2,
-              bgcolor: 'rgba(255,255,255,0.02)',
+              border: '1px solid rgba(234,234,234,0.1)',
+              borderRadius: 0,
+              bgcolor: 'rgba(255,255,255,0.015)',
             }}
           >
-            <OndemandVideoOutlined sx={{ fontSize: 44, color: 'primary.main' }} />
+            <OndemandVideoOutlined sx={{ fontSize: 32, color: 'text.secondary' }} />
             <Box>
               <Typography variant="h5" sx={{ fontWeight: 600, fontSize: '1.3rem', mb: 0.5 }}>视频内容筹备中</Typography>
               <Typography variant="body2" sx={{ color: 'text.secondary' }}>摄影教学与幕后记录正在制作，敬请期待。</Typography>
@@ -231,7 +232,7 @@ const VideoSection = () => {
                 href={safeExternalUrl(config?.socialLinks?.bilibili) ?? ''}
                 target="_blank"
                 rel="noopener noreferrer"
-                sx={{ borderRadius: '50px', textTransform: 'none' }}
+                sx={{ px: 3, py: 1.25, borderRadius: 0, textTransform: 'none' }}
               >
                 访问我的 B 站空间
               </Button>
@@ -255,7 +256,7 @@ const VideoSection = () => {
                  className="video-card"
                  onClick={() => window.open(video.videoUrl, '_blank', 'noopener,noreferrer')}
                   sx={{
-                    bgcolor: '#111',
+                    bgcolor: '#101010',
                     border: '1px solid rgba(255,255,255,0.06)',
                     cursor: 'pointer',
                     height: '100%',
@@ -276,35 +277,17 @@ const VideoSection = () => {
                   <Box sx={{ position: 'relative', overflow: 'hidden' }}>
                     <VideoCover video={video} />
                     {video.category && (
-                      <Chip
+                      <TagChip
+                        variant="media"
                         label={video.category}
-                        size="small"
-                        sx={{
-                          position: 'absolute',
-                          top: 8,
-                          left: 8,
-                          bgcolor: video.category === '教学视频' ? 'rgba(255,87,34,0.9)' : 'rgba(76,175,80,0.9)',
-                          color: 'white',
-                          fontSize: '0.75rem',
-                          fontWeight: 400,
-                          letterSpacing: '0.02em',
-                        }}
+                        sx={{ position: 'absolute', top: 12, left: 12 }}
                       />
                     )}
                     {video.durationText && (
-                      <Chip
+                      <TagChip
+                        variant="media"
                         label={video.durationText}
-                        size="small"
-                        sx={{
-                          position: 'absolute',
-                          bottom: 8,
-                          right: 8,
-                          bgcolor: 'rgba(0,0,0,0.8)',
-                          color: 'white',
-                          fontSize: '0.75rem',
-                          fontWeight: 400,
-                          letterSpacing: '0.02em',
-                        }}
+                        sx={{ position: 'absolute', bottom: 12, right: 12 }}
                       />
                     )}
                   </Box>
@@ -316,21 +299,23 @@ const VideoSection = () => {
                       {video.description}
                     </Typography>
                     <Button
-                      startIcon={<OpenInNew />}
+                      variant="text"
+                      startIcon={<OpenInNew sx={{ fontSize: 16 }} />}
                       href={video.videoUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       size="small"
                       onClick={(e) => e.stopPropagation()}
                       sx={{
-                        color: 'primary.main',
+                        height: 36,
+                        minHeight: 36,
+                        fontSize: '0.85rem',
                         textTransform: 'none',
                         px: 0,
-                        py: 0.5,
+                        py: 0,
                         mt: 'auto',
-                        border: 'none',
+                        borderRadius: 0,
                         minWidth: 0,
-                        '&:hover': { bgcolor: 'transparent', color: 'primary.main' },
                       }}
                     >
                       {getPlatformLabel(video.platform)}
@@ -351,16 +336,9 @@ const VideoSection = () => {
             rel="noopener noreferrer"
             sx={{
               px: 4,
-              py: 1.5,
-              borderRadius: '50px',
-              borderColor: 'rgba(255,255,255,0.2)',
-              color: 'text.primary',
+              py: 1.25,
+              borderRadius: 0,
               textTransform: 'none',
-              fontSize: '1rem',
-              '&:hover': {
-                borderColor: 'primary.main',
-                bgcolor: 'rgba(255,255,255,0.05)',
-              },
             }}
           >
             访问我的 B 站空间

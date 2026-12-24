@@ -137,7 +137,9 @@ const Navbar = () => {
           py: 2,
           pt: 'calc(1rem + env(safe-area-inset-top))',
           zIndex: 100,
-          mixBlendMode: 'difference',
+          bgcolor: 'rgba(6,6,6,0.86)',
+          borderBottom: '1px solid rgba(255,255,255,0.06)',
+          color: '#EAEAEA',
         }}
       >
         <Box
@@ -318,9 +320,10 @@ const Navbar = () => {
                           sx={{
                             p: 3,
                             minWidth: '400px',
-                            bgcolor: 'rgba(5, 5, 5, 0.96)',
-                            border: '1px solid #222',
-                            backdropFilter: 'blur(10px)',
+                            bgcolor: '#101010',
+                            backgroundImage: 'none',
+                            border: '1px solid rgba(255,255,255,0.08)',
+                            borderRadius: 0,
                           }}
                         >
                           <Stack spacing={3}>
@@ -413,7 +416,8 @@ const Navbar = () => {
           sx: {
             width: { xs: 'min(86vw, 360px)', sm: 320 },
             maxWidth: '100%',
-            bgcolor: '#050505',
+            bgcolor: '#101010',
+            backgroundImage: 'none',
             color: '#EAEAEA',
             pt: 'env(safe-area-inset-top)',
             pb: 'env(safe-area-inset-bottom)',
@@ -429,7 +433,7 @@ const Navbar = () => {
           </IconButton>
         </Box>
 
-        <Divider sx={{ borderColor: '#222' }} />
+        <Divider sx={{ borderColor: 'rgba(255,255,255,0.08)' }} />
 
         <Stack sx={{ p: { xs: 1, sm: 2 } }}>
           {navItems.map((item) => (
