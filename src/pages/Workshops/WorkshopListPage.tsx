@@ -99,7 +99,7 @@ const WorkshopListPage = () => {
             variant="h1"
             sx={{
               fontSize: { xs: '2rem', md: '2.75rem' },
-              fontWeight: 500,
+              fontWeight: 600,
               color: '#EAEAEA',
               textTransform: 'none',
               letterSpacing: '0.01em',
@@ -225,11 +225,12 @@ const WorkshopListPage = () => {
                       <Typography
                         variant="h6"
                         sx={{
-                          fontSize: '1.05rem',
+                          fontSize: { xs: '1.05rem', md: '1.125rem' },
                           fontWeight: 500,
                           color: '#EAEAEA',
                           lineHeight: 1.45,
-                          letterSpacing: '0.01em',
+                          letterSpacing: '0',
+                          textTransform: 'none',
                         }}
                       >
                         {ws.title}
@@ -243,14 +244,14 @@ const WorkshopListPage = () => {
 
                       <Stack spacing={0.6} sx={{ pt: 0.25 }}>
                         {dateRange && (
-                          <Typography sx={{ color: '#A8A8A8', fontSize: '0.82rem', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+                          <Typography sx={{ color: '#A8A8A8', fontSize: '0.85rem', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
                             {dateRange}
                           </Typography>
                         )}
-                        <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, fontSize: '0.8rem', color: '#888' }}>
-                          <Typography component="span" sx={{ fontSize: 'inherit', color: 'inherit' }}>{ws.location || '地点待定'}</Typography>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, fontSize: '0.85rem', color: '#888' }}>
+                          <Typography component="span" sx={{ fontSize: 'inherit', color: 'inherit', textAutospace: 'normal' }}>{ws.location || '地点待定'}</Typography>
                           {ws.capacity ? (
-                            <Typography component="span" sx={{ fontSize: 'inherit', color: 'inherit', whiteSpace: 'nowrap' }}>
+                            <Typography component="span" sx={{ fontSize: 'inherit', color: 'inherit', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
                               限 {ws.capacity} 人
                             </Typography>
                           ) : null}
@@ -271,6 +272,8 @@ const WorkshopListPage = () => {
                                 border: '1px solid rgba(255,255,255,0.1)',
                                 color: '#A8A8A8',
                                 fontSize: '0.75rem',
+                                fontWeight: 400,
+                                letterSpacing: '0.02em',
                                 '& .MuiChip-label': { px: 1 },
                               }}
                             />
@@ -279,7 +282,7 @@ const WorkshopListPage = () => {
                       )}
 
                       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pt: 1.25, mt: 'auto', borderTop: '1px solid rgba(255,255,255,0.07)' }}>
-                        <Typography sx={{ color: '#E0A458', fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: '1.05rem' }}>
+                        <Typography sx={{ color: '#E0A458', fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: '0.85rem', fontVariantNumeric: 'tabular-nums' }}>
                           {ws.priceText}
                         </Typography>
                         <Chip
@@ -290,7 +293,9 @@ const WorkshopListPage = () => {
                             borderRadius: '2px',
                             bgcolor: 'rgba(255,255,255,0.04)',
                             color: '#A8A8A8',
-                            fontSize: '0.72rem',
+                            fontSize: '0.75rem',
+                            fontWeight: 400,
+                            letterSpacing: '0.02em',
                             '& .MuiChip-label': { px: 1 },
                           }}
                         />

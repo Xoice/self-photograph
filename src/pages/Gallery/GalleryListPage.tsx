@@ -113,7 +113,7 @@ const GalleryListPage = () => {
               alignItems: 'baseline',
               gap: '14px',
               fontSize: { xs: '2rem', md: '2.5rem' },
-              fontWeight: 500,
+              fontWeight: 600,
               textTransform: 'none',
               letterSpacing: 0,
               lineHeight: 1.15,
@@ -186,7 +186,8 @@ const GalleryListPage = () => {
                     paddingBottom: '6px',
                     borderBottom: active ? '1px solid #E0A458' : '1px solid transparent',
                     color: active ? '#EAEAEA' : '#8C8C8C',
-                    fontWeight: active ? 500 : 400,
+                    fontWeight: active ? 600 : 400,
+                    letterSpacing: '0.03em',
                     transition: 'color 0.25s ease, border-color 0.25s ease',
                     '&:hover': { color: '#EAEAEA', bgcolor: 'transparent' },
                     '&:focus-visible': { color: '#EAEAEA', boxShadow: 'inset 0 -2px 0 #E0A458' },
@@ -319,8 +320,8 @@ const GalleryListPage = () => {
                         title={work.title}
                         sx={{
                           fontSize: '0.95rem',
-                          fontWeight: 400,
-                          lineHeight: 1.45,
+                          fontWeight: 500,
+                          lineHeight: 1.4,
                           letterSpacing: '0.01em',
                           textTransform: 'none',
                           color: '#EAEAEA',
@@ -344,7 +345,7 @@ const GalleryListPage = () => {
                     {meta && (
                       <Typography
                         component="span"
-                        sx={{ flexShrink: 0, fontSize: '0.78rem', lineHeight: 1.45, color: '#8C8C8C', whiteSpace: 'nowrap' }}
+                        sx={{ flexShrink: 0, fontSize: '0.78rem', lineHeight: 1.45, color: '#8C8C8C', fontWeight: 400, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}
                       >
                         {meta}
                       </Typography>
@@ -358,7 +359,7 @@ const GalleryListPage = () => {
 
         {isError && !isLoading && (
           <Box sx={{ textAlign: 'center', py: 10 }}>
-            <Typography variant="h6" sx={{ color: 'text.secondary', mb: 3 }}>
+            <Typography variant="h6" sx={{ color: 'text.secondary', mb: 3, fontSize: '1rem' }}>
               {getFriendlyErrorMessage(error, '作品加载失败，请稍后重试')}
             </Typography>
             <Button
@@ -376,7 +377,7 @@ const GalleryListPage = () => {
             <PhotoLibraryOutlined sx={{ fontSize: 48, color: 'primary.main', opacity: 0.7, mb: 2 }} />
             {currentCategory ? (
               <>
-                <Typography variant="h6" sx={{ color: '#EAEAEA', mb: 1 }}>
+                <Typography variant="h6" sx={{ color: '#EAEAEA', mb: 1, fontSize: '1rem', textTransform: 'none' }}>
                   「{categories.find((cat) => cat.slug === currentCategory)?.name || currentCategory}」分类下暂无作品
                 </Typography>
                 <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3 }}>
@@ -392,7 +393,7 @@ const GalleryListPage = () => {
               </>
             ) : (
               <>
-                <Typography variant="h6" sx={{ color: '#EAEAEA', mb: 3 }}>
+                <Typography variant="h6" sx={{ color: '#EAEAEA', mb: 3, fontSize: '1rem' }}>
                   作品整理中，敬请期待
                 </Typography>
                 <Button

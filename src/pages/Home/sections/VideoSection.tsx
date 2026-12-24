@@ -16,7 +16,7 @@ const getPlatformLabel = (platform?: string) => {
   const trimmed = (platform || '').trim();
   if (!trimmed) return '观看视频';
   const normalized = trimmed.toLowerCase();
-  if (normalized === 'bilibili' || normalized === 'b站') return '在B站观看';
+  if (normalized === 'bilibili' || normalized === 'b站') return '在 B 站观看';
   return `在 ${trimmed} 观看`;
 };
 
@@ -164,11 +164,43 @@ const VideoSection = () => {
       <Container maxWidth="xl">
         <Box className="section-title" sx={{ mb: { xs: 4, md: 6 } }}>
           <Box sx={{ width: 36, height: 3, bgcolor: 'primary.main', borderRadius: '2px', mb: { xs: 2.5, md: 3 } }} />
-          <Typography variant="h2" sx={{ fontSize: { xs: '2.5rem', md: '4rem' }, fontWeight: 600, mb: 2.5 }}>
-            影视作品 VIDEO
+          <Typography
+            variant="h2"
+            sx={{
+              fontSize: { xs: '2rem', md: '3rem' },
+              fontWeight: 600,
+              lineHeight: 1.2,
+              letterSpacing: '0.02em',
+              textTransform: 'none',
+              color: '#EAEAEA',
+              display: 'flex',
+              alignItems: 'baseline',
+              flexWrap: 'wrap',
+              columnGap: '0.85rem',
+              rowGap: 1,
+              mb: 2.5,
+            }}
+          >
+            <Box component="span">影视作品</Box>
+            <Box
+              component="span"
+              className="video-en-title"
+              sx={{
+                fontFamily: "'Space Grotesk', sans-serif",
+                fontSize: { xs: '1.05rem', md: '2rem' },
+                fontWeight: 500,
+                letterSpacing: { xs: '0.14em', md: '0.12em' },
+                textTransform: 'uppercase',
+                color: '#9E9E9E',
+                lineHeight: 1.2,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              VIDEO
+            </Box>
           </Typography>
-          <Typography variant="body1" sx={{ fontSize: '1.2rem', color: 'text.secondary', maxWidth: '600px', lineHeight: 1.8 }}>
-            教学视频与摄影县城记录
+          <Typography variant="body1" sx={{ fontSize: { xs: '0.95rem', md: '1.05rem' }, fontWeight: 400, color: 'text.secondary', maxWidth: '600px', lineHeight: 1.7 }}>
+            教学视频与摄影现场记录
           </Typography>
         </Box>
 
@@ -201,7 +233,7 @@ const VideoSection = () => {
                 rel="noopener noreferrer"
                 sx={{ borderRadius: '50px', textTransform: 'none' }}
               >
-                访问我的B站空间
+                访问我的 B 站空间
               </Button>
             )}
           </Box>
@@ -254,6 +286,8 @@ const VideoSection = () => {
                           bgcolor: video.category === '教学视频' ? 'rgba(255,87,34,0.9)' : 'rgba(76,175,80,0.9)',
                           color: 'white',
                           fontSize: '0.75rem',
+                          fontWeight: 400,
+                          letterSpacing: '0.02em',
                         }}
                       />
                     )}
@@ -268,15 +302,17 @@ const VideoSection = () => {
                           bgcolor: 'rgba(0,0,0,0.8)',
                           color: 'white',
                           fontSize: '0.75rem',
+                          fontWeight: 400,
+                          letterSpacing: '0.02em',
                         }}
                       />
                     )}
                   </Box>
                   <CardContent sx={{ p: 3, pt: 2.5, flexGrow: 1, display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-                    <Typography variant="h6" sx={{ fontSize: '1.1rem', mb: 1, fontWeight: 500 }}>
+                    <Typography variant="h6" sx={{ fontSize: { xs: '1rem', md: '1.125rem' }, mb: 1, fontWeight: 500, lineHeight: 1.45, letterSpacing: '0', textTransform: 'none', color: '#EAEAEA' }}>
                       {video.title}
                     </Typography>
-                    <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2, lineHeight: 1.7 }}>
+                    <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: '0.875rem', fontWeight: 400, mb: 2, lineHeight: 1.65, textAutospace: 'normal' }}>
                       {video.description}
                     </Typography>
                     <Button
@@ -327,7 +363,7 @@ const VideoSection = () => {
               },
             }}
           >
-            访问我的B站空间
+            访问我的 B 站空间
             </Button>
             </Box>
         )}

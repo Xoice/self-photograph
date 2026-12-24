@@ -11,7 +11,7 @@ const navItems = [
   { label: '画廊', id: 'gallery', hasSubmenu: true },
   { label: '影视', id: 'video' },
   { label: '摄影研学', id: 'photographystudy' },
-  { label: '联系Xoice', id: 'connect' },
+  { label: '联系', id: 'connect' },
 ];
 
 const Navbar = () => {
@@ -156,7 +156,7 @@ const Navbar = () => {
             '&:hover .brand-name': { color: 'primary.main' },
           }}
         >
-          <Box component="span" sx={{ width: 9, height: 9, bgcolor: 'primary.main', flexShrink: 0, transition: 'transform 0.3s', '.MuiBox-root:hover &': { transform: 'rotate(45deg)' } }} />
+          <Box component="span" sx={{ width: 8, height: 8, bgcolor: 'primary.main', flexShrink: 0, transition: 'transform 0.3s', '.MuiBox-root:hover &': { transform: 'rotate(45deg)' } }} />
           <Typography
             className="brand-name"
             component="span"
@@ -194,10 +194,12 @@ const Navbar = () => {
               const isMenuOpen = Boolean(item.hasSubmenu && hoveredMenu === item.label);
               const isActive = activeId === item.id;
               const triggerSx = {
-                fontSize: '0.9rem',
+                fontFamily: "'Space Grotesk', 'Noto Sans SC', sans-serif",
+                fontSize: '0.92rem',
                 fontWeight: 500,
-                letterSpacing: '0.1em',
-                textTransform: 'uppercase',
+                lineHeight: 1.5,
+                letterSpacing: '0.04em',
+                textTransform: 'none',
                 color: isActive ? 'primary.main' : '#EAEAEA',
                 textDecoration: 'none',
                 display: 'flex',
@@ -457,7 +459,7 @@ const Navbar = () => {
                   '&:hover': { bgcolor: 'rgba(255,255,255,0.05)' },
                 }}
               >
-                <Typography sx={{ fontSize: '1rem', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                <Typography sx={{ fontSize: '1rem', fontWeight: 400, letterSpacing: '0.04em', textTransform: 'none' }}>
                   {item.label}
                 </Typography>
                 {item.hasSubmenu && (

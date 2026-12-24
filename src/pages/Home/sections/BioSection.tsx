@@ -17,6 +17,7 @@ const BioSection = () => {
   const bioImage = config?.bioImage;
 
   const bioTitle = config?.bioTitle || '关于 Xoice';
+  const bioBrandMatch = bioTitle.match(/^(.*?)\s+(Xoice)$/i);
   const bioParagraphs = config?.bioContent?.split('\n') || [
     '我是一名摄影师，专注于捕捉城市与星空的交汇点。每一张照片都是时间的切片，记录着光影的瞬间。',
     '从山川湖海到城市街角，我用镜头讲述那些被忽视的故事。摄影不仅是记录，更是对世界的重新诠释。',
@@ -96,8 +97,39 @@ const BioSection = () => {
           <Stack spacing={{ xs: 2.5, md: 3 }} sx={{ flex: 1, minWidth: 0 }}>
             <Box className="bio-content">
               <Box sx={{ width: 36, height: 3, bgcolor: 'primary.main', borderRadius: '2px', mb: { xs: 2.5, md: 3 } }} />
-              <Typography variant="h2" sx={{ fontSize: { xs: '2.6rem', md: '4rem' }, fontWeight: 600 }}>
-                {bioTitle}
+              <Typography
+                variant="h2"
+                sx={{
+                  fontSize: { xs: '2rem', md: '3rem' },
+                  fontWeight: 600,
+                  lineHeight: 1.2,
+                  letterSpacing: '0.02em',
+                  textTransform: 'none',
+                  color: '#EAEAEA',
+                  display: 'flex',
+                  alignItems: 'baseline',
+                  flexWrap: 'wrap',
+                  columnGap: '0.85rem',
+                  rowGap: 1,
+                }}
+              >
+                <Box component="span">{bioBrandMatch ? bioBrandMatch[1] : bioTitle}</Box>
+                <Box
+                  component="span"
+                  className="bio-en-title"
+                  sx={{
+                    fontFamily: "'Space Grotesk', sans-serif",
+                    fontSize: { xs: '1.05rem', md: '2rem' },
+                    fontWeight: 500,
+                    letterSpacing: bioBrandMatch ? '0.04em' : { xs: '0.14em', md: '0.12em' },
+                    textTransform: bioBrandMatch ? 'none' : 'uppercase',
+                    color: '#9E9E9E',
+                    lineHeight: 1.2,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {bioBrandMatch ? bioBrandMatch[2] : 'ABOUT'}
+                </Box>
               </Typography>
             </Box>
             {bioParagraphs.map((para, idx) => (
@@ -106,17 +138,20 @@ const BioSection = () => {
                 className="bio-content"
                 variant="body1"
                 sx={{
-                  fontSize: { xs: idx === 0 ? '1.15rem' : '1rem', md: idx === 0 ? '1.4rem' : '1.15rem' },
-                  maxWidth: '800px',
+                  fontSize: idx === 0 ? { xs: '1.05rem', md: '1.2rem' } : { xs: '1rem', md: '1.05rem' },
+                  fontWeight: 400,
+                  maxWidth: '62ch',
                   lineHeight: 1.85,
-                  color: idx === 0 ? 'text.primary' : 'text.secondary',
+                  color: idx === 0 ? '#EAEAEA' : '#B8B8B8',
+                  textAutospace: 'normal',
+                  textWrap: 'pretty',
                 }}
               >
                 {para}
               </Typography>
             ))}
             <Box className="bio-content" sx={{ pt: { xs: 1, md: 1.5 } }}>
-              <Button variant="outlined" size="large" className="interactable" href="#gallery" onClick={(event) => { event.preventDefault(); handleNavigation('gallery', navigate, location); }}>
+              <Button variant="outlined" size="large" className="interactable" href="#gallery" onClick={(event) => { event.preventDefault(); handleNavigation('gallery', navigate, location); }} sx={{ fontSize: '0.9rem', fontWeight: 500, letterSpacing: '0.04em', textTransform: 'none' }}>
                 浏览作品
               </Button>
             </Box>

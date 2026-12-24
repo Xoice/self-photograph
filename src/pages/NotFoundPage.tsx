@@ -8,10 +8,10 @@ export default function NotFoundPage() {
   return (
     <Box id="main-content" tabIndex={-1} component="main" sx={{ minHeight: '100vh', bgcolor: '#050505', display: 'flex', alignItems: 'center' }}>
       <Container maxWidth="sm" sx={{ textAlign: 'center' }}>
-        <Typography variant="h1" sx={{ fontSize: '8rem', fontWeight: 900, color: 'primary.main', lineHeight: 1 }}>
+        <Typography variant="h1" sx={{ fontSize: { xs: '5rem', md: '8rem' }, fontWeight: 900, color: 'primary.main', lineHeight: 1 }}>
           404
         </Typography>
-        <Typography variant="h5" sx={{ color: 'text.secondary', mb: 1 }}>
+        <Typography variant="h5" sx={{ fontSize: { xs: '1.25rem', md: '1.5rem' }, color: 'text.secondary', mb: 1 }}>
           页面不存在
         </Typography>
         <Typography variant="body2" sx={{ color: '#999', mb: 4 }}>

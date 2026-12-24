@@ -231,16 +231,37 @@ const HeroSection = () => {
             className="hero-title"
             sx={{
               textAlign: 'center',
-              fontSize: { xs: '10vw', md: '8vw' },
+              fontSize: { xs: '10vw', md: '7.6vw' },
               fontWeight: 700,
-              lineHeight: 0.9,
+              lineHeight: 1.05,
+              letterSpacing: { xs: '-0.02em', md: '-0.025em' },
               textShadow: '0 4px 30px rgba(0,0,0,0.8)',
               transformStyle: 'preserve-3d',
               willChange: 'transform',
             }}
           >
             {titleParts.map((part, idx) => (
-              <Box key={idx} component="span" sx={{ display: 'block' }}>{part}</Box>
+              <Box
+                key={idx}
+                component="span"
+                sx={idx === 0
+                  ? {
+                      display: 'block',
+                      fontSize: '0.72em',
+                      letterSpacing: '0.14em',
+                      lineHeight: 1.2,
+                      fontWeight: 600,
+                    }
+                  : {
+                      display: 'block',
+                      fontSize: '1em',
+                      letterSpacing: '-0.025em',
+                      lineHeight: 1.02,
+                      fontWeight: 700,
+                    }}
+              >
+                {part}
+              </Box>
             ))}
           </Typography>
         )}
@@ -250,9 +271,15 @@ const HeroSection = () => {
             sx={{
               mt: 4,
               '@media (max-height: 760px)': { mt: 2 },
+              fontFamily: "'Space Grotesk', sans-serif",
+              fontSize: { xs: '0.75rem', md: '0.92rem' },
+              fontWeight: 400,
+              lineHeight: 1.7,
               textAlign: 'center',
-              letterSpacing: { xs: '0.14em', sm: '0.2em' },
-              color: 'rgba(234,234,234,0.75)',
+              textWrap: 'balance',
+              maxWidth: '100%',
+              letterSpacing: { xs: '0.12em', md: '0.16em' },
+              color: 'rgba(234,234,234,0.8)',
               textTransform: 'uppercase',
               textShadow: '0 2px 10px rgba(0,0,0,0.8)',
               willChange: 'transform',
@@ -299,9 +326,9 @@ const HeroSection = () => {
               py: 1.25,
               minWidth: 136,
               fontWeight: 600,
-              fontSize: { xs: '0.82rem', md: '0.88rem' },
+              fontSize: { xs: '0.85rem', md: '0.88rem' },
               textTransform: 'none',
-              letterSpacing: '0.08em',
+              letterSpacing: '0.04em',
               transition: 'all 0.25s cubic-bezier(0.165, 0.84, 0.44, 1)',
               '&:hover': {
                 bgcolor: 'primary.main',
@@ -330,9 +357,9 @@ const HeroSection = () => {
               py: 1.25,
               minWidth: 136,
               fontWeight: 500,
-              fontSize: { xs: '0.82rem', md: '0.88rem' },
+              fontSize: { xs: '0.85rem', md: '0.88rem' },
               textTransform: 'none',
-              letterSpacing: '0.08em',
+              letterSpacing: '0.04em',
               transition: 'all 0.25s cubic-bezier(0.165, 0.84, 0.44, 1)',
               '&:hover': {
                 borderColor: 'primary.main',
@@ -395,12 +422,15 @@ const HeroSection = () => {
           <Box
             component="span"
             sx={{
-              fontSize: '0.68rem',
-              letterSpacing: '0.25em',
-              textTransform: 'uppercase',
+              fontSize: '0.78rem',
+              fontWeight: 400,
+              letterSpacing: '0.14em',
+              textTransform: 'none',
               lineHeight: 1.4,
+              color: 'rgba(234,234,234,0.75)',
               textShadow: '0 1px 8px rgba(0,0,0,0.7)',
-              pl: '0.25em',
+              pl: '0.14em',
+              boxSizing: 'content-box',
             }}
           >
             向下探索

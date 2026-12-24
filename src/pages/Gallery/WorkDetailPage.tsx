@@ -79,7 +79,7 @@ const WorkDetailPage = () => {
           </Stack>
           {isNotFound ? (
             <Box sx={{ py: 8, textAlign: 'center', bgcolor: '#0a0a0a', borderRadius: 2, border: '1px solid rgba(255,255,255,0.06)' }}>
-              <Typography variant="h4" sx={{ color: '#EAEAEA', mb: 2, fontWeight: 500 }}>
+              <Typography variant="h4" sx={{ color: '#EAEAEA', mb: 2, fontWeight: 500, fontSize: { xs: '1.5rem', md: '2rem' }, textTransform: 'none' }}>
                 该作品不存在或已下架
               </Typography>
               <Typography variant="body1" sx={{ color: 'text.secondary', mb: 4 }}>
@@ -268,8 +268,8 @@ const WorkDetailPage = () => {
               component="h1"
               variant="h1"
               sx={{
-                fontSize: { xs: '1.5rem', md: '1.875rem' },
-                fontWeight: 400,
+                fontSize: { xs: '1.625rem', md: '2rem' },
+                fontWeight: 500,
                 lineHeight: 1.35,
                 letterSpacing: '0.01em',
                 textTransform: 'none',
@@ -294,9 +294,10 @@ const WorkDetailPage = () => {
                 mt: 1.25,
                 fontSize: '0.8125rem',
                 lineHeight: 1.7,
-                color: '#9E9E9E',
+                color: '#A0A0A0',
                 fontVariantNumeric: 'tabular-nums',
                 letterSpacing: '0.02em',
+                textAutospace: 'normal',
                 overflowWrap: 'break-word',
               }}
             >
@@ -310,7 +311,7 @@ const WorkDetailPage = () => {
                 <Typography
                   key={tag}
                   component="span"
-                  sx={{ fontSize: '0.75rem', lineHeight: 1.5, color: '#777', letterSpacing: '0.02em' }}
+                  sx={{ fontSize: '0.78rem', lineHeight: 1.5, color: '#8C8C8C', letterSpacing: '0.02em' }}
                 >
                   #{tag}
                 </Typography>
@@ -339,6 +340,7 @@ const WorkDetailPage = () => {
                 fontSize: '1rem',
                 lineHeight: 1.9,
                 letterSpacing: '0.01em',
+                textAutospace: 'normal',
                 maxWidth: '600px',
                 whiteSpace: 'pre-line',
               }}

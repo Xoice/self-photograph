@@ -57,14 +57,17 @@ const parsePriceText = (priceText?: string | null) => {
 
 const PriceDisplay = ({ priceText, compact = false }: { priceText?: string | null; compact?: boolean }) => {
   const parsed = parsePriceText(priceText);
+  const amountFontSize = compact ? { xs: '1.25rem', md: '1.4rem' } : { xs: '1.75rem', md: '2rem' };
+  const unitFontSize = compact ? '0.75rem' : { xs: '0.8rem', md: '0.85rem' };
   if (!parsed) {
     return (
       <Typography
         component="span"
         sx={{
           fontFamily: "'Space Grotesk', sans-serif",
-          fontSize: compact ? '1.25rem' : { xs: '1.75rem', md: '2rem' },
+          fontSize: amountFontSize,
           fontWeight: 700,
+          letterSpacing: '-0.01em',
           color: '#E0A458',
           lineHeight: 1.2,
           fontVariantNumeric: 'tabular-nums',
@@ -78,10 +81,12 @@ const PriceDisplay = ({ priceText, compact = false }: { priceText?: string | nul
     <Box sx={{ display: 'inline-flex', alignItems: 'baseline', flexWrap: 'nowrap', whiteSpace: 'nowrap' }}>
       <Box
         component="span"
+        data-price-amount
         sx={{
           fontFamily: "'Space Grotesk', sans-serif",
-          fontSize: compact ? '1.3rem' : { xs: '1.75rem', md: '2rem' },
+          fontSize: amountFontSize,
           fontWeight: 700,
+          letterSpacing: '-0.01em',
           color: '#E0A458',
           lineHeight: 1.2,
           fontVariantNumeric: 'tabular-nums',
@@ -89,7 +94,18 @@ const PriceDisplay = ({ priceText, compact = false }: { priceText?: string | nul
       >
         {parsed.amount}
       </Box>
-      <Box component="span" sx={{ fontSize: compact ? '0.78rem' : '0.85rem', color: '#B8B8B8', ml: '6px', lineHeight: 1 }}>
+      <Box
+        component="span"
+        data-price-unit
+        sx={{
+          fontSize: unitFontSize,
+          fontWeight: 400,
+          letterSpacing: 0,
+          color: '#B8B8B8',
+          ml: '0.4rem',
+          lineHeight: 1.2,
+        }}
+      >
         {parsed.unit ? `/ ${parsed.unit}` : ''}
       </Box>
     </Box>
@@ -103,7 +119,7 @@ const SectionHeading = ({ children, action }: { children: ReactNode; action?: Re
       <Typography
         component="h2"
         sx={{
-          fontSize: { xs: '1rem', md: '1.125rem' },
+          fontSize: '1.125rem',
           fontWeight: 500,
           color: '#EAEAEA',
           letterSpacing: '0.06em',
@@ -360,7 +376,7 @@ const WorkshopDetailPage = () => {
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, mb: 2 }}>
             <Box sx={{ minHeight: 24 }}>
               {workshop.isFeatured ? (
-                <Typography sx={{ fontSize: '12px', letterSpacing: '0.16em', color: '#E0A458', fontWeight: 500, textTransform: 'uppercase', lineHeight: '24px' }}>
+                <Typography sx={{ fontSize: '12px', letterSpacing: '0.16em', color: '#E0A458', fontWeight: 500, textTransform: 'none', lineHeight: '24px' }}>
                   精选远征
                 </Typography>
               ) : null}
@@ -489,15 +505,18 @@ const WorkshopDetailPage = () => {
           >
             {metaItems.map((item) => (
               <Box key={item.label} sx={{ minWidth: 0 }}>
-                <Typography sx={{ fontSize: '0.72rem', color: '#888', letterSpacing: '0.08em', mb: 0.6, lineHeight: 1.3 }}>
+                <Typography sx={{ fontSize: '0.75rem', fontWeight: 400, color: '#8C8C8C', letterSpacing: '0.05em', mb: 0.6, lineHeight: 1.3 }}>
                   {item.label}
                 </Typography>
                 <Typography
                   sx={{
-                    fontSize: '0.95rem',
+                    fontFamily: "'Space Grotesk', 'Noto Sans SC', sans-serif",
+                    fontSize: { xs: '0.9rem', md: '0.95rem' },
                     color: '#EAEAEA',
-                    fontWeight: 400,
-                    lineHeight: 1.4,
+                    fontWeight: 500,
+                    lineHeight: 1.5,
+                    fontVariantNumeric: 'tabular-nums',
+                    textAutospace: 'normal',
                     whiteSpace: item.nowrap ? 'nowrap' : 'normal',
                   }}
                 >
@@ -533,7 +552,7 @@ const WorkshopDetailPage = () => {
         {workshop.content && (
           <Box className="expedition-section" sx={{ mt: { xs: 8, md: 10 } }}>
             <SectionHeading>活动介绍</SectionHeading>
-            <Typography variant="body1" sx={{ color: '#B8B8B8', fontSize: '0.95rem', lineHeight: 1.9, whiteSpace: 'pre-line', maxWidth: '860px' }}>
+            <Typography variant="body1" sx={{ color: '#B8B8B8', fontSize: '0.95rem', lineHeight: 1.9, textAutospace: 'normal', whiteSpace: 'pre-line', maxWidth: '860px' }}>
               {workshop.content}
             </Typography>
           </Box>
@@ -551,13 +570,13 @@ const WorkshopDetailPage = () => {
             >
               {workshop.highlights.map((h, idx) => (
                 <Box key={idx} sx={{ borderTop: '1px solid rgba(255,255,255,0.08)', pt: 2.5 }}>
-                  <Typography sx={{ fontFamily: "'Space Grotesk', sans-serif", color: '#666', fontSize: '0.8rem', letterSpacing: '0.12em', mb: 1.5 }}>
+                  <Typography sx={{ fontFamily: "'Space Grotesk', sans-serif", color: '#8C8C8C', fontSize: '0.78rem', letterSpacing: '0.1em', mb: 1.5 }}>
                     {String(idx + 1).padStart(2, '0')}
                   </Typography>
                   <Typography sx={{ fontSize: '1.05rem', fontWeight: 500, color: '#EAEAEA', mb: 1, lineHeight: 1.45 }}>
                     {h.title}
                   </Typography>
-                  <Typography sx={{ fontSize: '0.875rem', color: '#A8A8A8', lineHeight: 1.75 }}>
+                  <Typography sx={{ fontSize: '0.875rem', fontWeight: 400, color: '#B0B0B0', lineHeight: 1.75, textAutospace: 'normal' }}>
                     {h.content}
                   </Typography>
                 </Box>
@@ -643,7 +662,8 @@ const WorkshopDetailPage = () => {
                         sx={{
                           fontFamily: "'Space Grotesk', sans-serif",
                           fontSize: '0.8rem',
-                          letterSpacing: '0.08em',
+                          fontWeight: 500,
+                          letterSpacing: '0.1em',
                           color: '#E0A458',
                           bgcolor: 'transparent',
                           lineHeight: 1.4,
@@ -653,7 +673,18 @@ const WorkshopDetailPage = () => {
                         DAY {String(idx + 1).padStart(2, '0')}
                       </Typography>
                       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, minWidth: 0 }}>
-                        <Typography className="itinerary-day-title" sx={{ fontSize: '1rem', fontWeight: 500, color: '#EAEAEA', lineHeight: 1.5, transition: 'color 0.2s' }}>
+                        <Typography
+                          className="itinerary-day-title"
+                          sx={{
+                            fontSize: { xs: '0.95rem', md: '1rem' },
+                            fontWeight: 500,
+                            color: '#EAEAEA',
+                            lineHeight: 1.5,
+                            textTransform: 'none',
+                            textAutospace: 'normal',
+                            transition: 'color 0.2s',
+                          }}
+                        >
                           {day.title}
                         </Typography>
                         <ExpandMore
@@ -673,9 +704,11 @@ const WorkshopDetailPage = () => {
                           pl: { xs: '80px', sm: '104px' },
                           pr: 4,
                           pb: 2.75,
-                          color: '#B8B8B8',
+                          color: '#B0B0B0',
                           fontSize: '0.9rem',
-                          lineHeight: 1.85,
+                          fontWeight: 400,
+                          lineHeight: 1.8,
+                          textAutospace: 'normal',
                         }}
                       >
                         {day.content}
@@ -697,7 +730,7 @@ const WorkshopDetailPage = () => {
                   <Typography sx={{ fontSize: '0.8rem', color: '#888', letterSpacing: '0.1em', mb: 2 }}>费用包含</Typography>
                   <Stack spacing={1.25}>
                     {workshop.feeIncludes.map((item, idx) => (
-                      <Box key={idx} sx={{ display: 'flex', gap: 1.25, fontSize: '14px', color: '#B8B8B8', lineHeight: 1.8 }}>
+                      <Box key={idx} sx={{ display: 'flex', gap: 1.25, fontSize: '0.9rem', fontWeight: 400, color: '#B8B8B8', lineHeight: 1.85, textAutospace: 'normal' }}>
                         <Box component="span" sx={{ color: '#666', flexShrink: 0 }}>-</Box>
                         <Box component="span">{item}</Box>
                       </Box>
@@ -710,7 +743,7 @@ const WorkshopDetailPage = () => {
                   <Typography sx={{ fontSize: '0.8rem', color: '#888', letterSpacing: '0.1em', mb: 2 }}>费用不含</Typography>
                   <Stack spacing={1.25}>
                     {workshop.feeExcludes.map((item, idx) => (
-                      <Box key={idx} sx={{ display: 'flex', gap: 1.25, fontSize: '14px', color: '#B8B8B8', lineHeight: 1.8 }}>
+                      <Box key={idx} sx={{ display: 'flex', gap: 1.25, fontSize: '0.9rem', fontWeight: 400, color: '#B8B8B8', lineHeight: 1.85, textAutospace: 'normal' }}>
                         <Box component="span" sx={{ color: '#666', flexShrink: 0 }}>-</Box>
                         <Box component="span">{item}</Box>
                       </Box>
@@ -780,7 +813,7 @@ const WorkshopDetailPage = () => {
                   <Link
                     href={`tel:${workshop.contact.phone}`}
                     underline="none"
-                    sx={{ color: '#EAEAEA', fontSize: '0.95rem', display: 'inline-block', py: 1.5, '&:hover': { color: '#E0A458' } }}
+                    sx={{ color: '#EAEAEA', fontSize: '0.9rem', fontWeight: 400, fontVariantNumeric: 'tabular-nums', display: 'inline-block', py: 1.5, '&:hover': { color: '#E0A458' } }}
                   >
                     {workshop.contact.phone}
                   </Link>
@@ -792,7 +825,7 @@ const WorkshopDetailPage = () => {
                   <Link
                     href={`mailto:${workshop.contact.email}`}
                     underline="none"
-                    sx={{ color: '#EAEAEA', fontSize: '0.95rem', display: 'inline-block', py: 1.5, wordBreak: 'break-all', '&:hover': { color: '#E0A458' } }}
+                    sx={{ color: '#EAEAEA', fontSize: '0.9rem', fontWeight: 400, display: 'inline-block', py: 1.5, wordBreak: 'break-all', '&:hover': { color: '#E0A458' } }}
                   >
                     {workshop.contact.email}
                   </Link>
@@ -801,7 +834,7 @@ const WorkshopDetailPage = () => {
               {workshop.contact.wechat && (
                 <Box sx={{ display: 'flex', alignItems: 'center' }}>
                   <Typography sx={{ width: 56, fontSize: '0.8rem', color: '#888', flexShrink: 0 }}>微信</Typography>
-                  <Typography sx={{ color: '#EAEAEA', fontSize: '0.95rem' }}>{workshop.contact.wechat}</Typography>
+                  <Typography sx={{ color: '#EAEAEA', fontSize: '0.9rem', fontWeight: 400 }}>{workshop.contact.wechat}</Typography>
                   <IconButton
                     size="small"
                     onClick={handleCopyWechat}

@@ -65,6 +65,11 @@ npm run prisma:seed  # 非 production 默认 admin@xoice.com / admin123；produc
 - **字体加载**：Google Fonts 样式表由 `App.tsx` useEffect 动态注入（不要在 `index.html` 恢复阻塞式 `<link rel="stylesheet">`，也不要写内联 `onload`——会被 CSP `script-src 'self'` 拦截）。
 - **SEO meta 唯一来源**：`og:*`/`description`/`twitter:*` 统一由 `SEOHead`（react-helmet-async）注入，`index.html` 不重复声明静态 og/description 标签（避免客户端渲染后 meta 重复）。
 - **主题色**：暖琥珀 `#E0A458`（`src/theme/index.ts`），不要回退到荧光绿 `#CCFF00` 或 `#b3e600`。
+- **字体与标题排印规则**：
+  - 主题已去掉 `responsiveFontSizes` 包装：MUI `Typography` 带 `variant="h1~h6"` 时**必须显式写 `sx.fontSize` 响应式对象**（如 `{ xs: '2rem', md: '3rem' }`），否则会显示 MUI 默认基准字号（h1 96px、h2 60px、h6 20px）。
+  - Google Fonts 已请求 `300~700` 全字重，`fontWeight: 500/600` 均为真实字重，不要假设 600 会退化；按钮字体栈已含 `Noto Sans SC`，不要在局部 Button 覆盖掉它。
+  - 区块 H2 统一规范：中文主标 `{ xs: '2rem', md: '3rem' }` 字重 600 + 英文小副标（Space Grotesk、500、`{ xs: '1.05rem', md: '2rem' }`、色 `text.secondary`），标题文案直接写清楚大小写，**不要给中文标题套 `uppercase` 或负字距**（中文/详情标题字距用 `0~0.02em`）。
+  - 文本中的 `&` 由后端 `sanitize.ts` 直接存原文（React 文本节点自动转义），前端直接渲染字符串即可，不要手动拼 `&amp;` 实体。
 - **旧兼容入口**：`src/pages/KenyaExpedition.tsx` 文件保留不删，但路由 `/photographystudy/kenya-expedition` 在 `App.tsx` 中已改为 `<Navigate to="/workshops/kenya-wildlife-expedition" replace>`。
 - **弹层滚动锁**：所有 MUI Dialog/Drawer 打开时背景 Lenis 由 `src/components/ModalScrollLockBridge.tsx` 自动 `stop()/start()`（且 Lenis `prevent` 放行弹窗内部滚动），新增弹窗无需再手动 stop Lenis。
 - **错误提示**：面向用户的错误提示统一使用 `src/utils/error.ts` 的 `getFriendlyErrorMessage`，不要直接渲染 `err.message`（会露出 Axios 英文报错）；表单汇总用 `formValidation.ts` 的 `summarizeFieldErrors`（含中文字段名）。

@@ -122,10 +122,43 @@ const ContactSection = () => {
     <Box component="section" ref={sectionRef} id="connect" sx={{ minHeight: '100vh', '@supports (height: 100dvh)': { minHeight: '100dvh' }, py: { xs: 8, sm: 9, md: 15 }, bgcolor: '#080808', scrollMarginTop: '100px' }}>
       <Container maxWidth="xl">
         <Box className="section-title" sx={{ mb: { xs: 4.5, md: 10 } }}>
-          <Typography variant="h2" sx={{ fontSize: { xs: 'clamp(1.85rem, 8vw, 2.5rem)', md: '4rem' }, fontWeight: 600, lineHeight: 1.15, mb: { xs: 2, md: 3 }, textTransform: 'uppercase', letterSpacing: '0.02em' }}>
-            联系Xoice CONTACT
+          <Box sx={{ width: 36, height: 3, bgcolor: 'primary.main', mb: 2.5 }} />
+          <Typography
+            variant="h2"
+            sx={{
+              display: 'flex',
+              alignItems: 'baseline',
+              flexWrap: 'wrap',
+              columnGap: '0.85rem',
+              rowGap: 0.5,
+              fontSize: { xs: '2rem', md: '3rem' },
+              fontWeight: 600,
+              lineHeight: 1.2,
+              mb: { xs: 2, md: 3 },
+              textTransform: 'none',
+              letterSpacing: '0.02em',
+              color: '#EAEAEA',
+            }}
+          >
+            <Box component="span" sx={{ fontSize: { xs: '2rem', md: '3rem' }, fontWeight: 600, lineHeight: 1.2, letterSpacing: '0.02em' }}>
+              联系我们
+            </Box>
+            <Box
+              component="span"
+              sx={{
+                fontFamily: "'Space Grotesk', sans-serif",
+                fontSize: { xs: '1.05rem', md: '2rem' },
+                fontWeight: 500,
+                lineHeight: 1.2,
+                letterSpacing: '0.12em',
+                color: 'text.secondary',
+                textTransform: 'uppercase',
+              }}
+            >
+              CONTACT
+            </Box>
           </Typography>
-          <Typography variant="body1" sx={{ fontSize: { xs: '1rem', md: '1.15rem' }, color: 'text.secondary', maxWidth: '600px', lineHeight: 1.7 }}>
+          <Typography variant="body1" sx={{ fontSize: { xs: '0.95rem', md: '1.05rem' }, color: 'text.secondary', maxWidth: '600px', lineHeight: 1.7 }}>
             有合作意向或想要了解更多？欢迎随时联系我
           </Typography>
         </Box>
@@ -141,11 +174,11 @@ const ContactSection = () => {
                         {item.icon}
                       </Box>
                       <Box sx={{ flex: 1, minWidth: 0 }}>
-                        <Typography variant="body2" sx={{ color: 'text.secondary', mb: 0.5, fontSize: '0.82rem' }}>
+                        <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 400, letterSpacing: '0.04em', mb: 0.5, fontSize: '0.8rem' }}>
                           {item.label}
                         </Typography>
                         <Stack direction="row" alignItems="center" spacing={1} sx={{ minWidth: 0 }}>
-                          <Typography variant="h6" sx={{ fontSize: { xs: '1rem', sm: '1.2rem' }, fontWeight: 500, overflowWrap: 'anywhere', minWidth: 0 }}>
+                          <Typography variant="h6" sx={{ fontSize: { xs: '1rem', md: '1.125rem' }, fontWeight: 500, lineHeight: 1.5, color: '#EAEAEA', overflowWrap: 'anywhere', minWidth: 0 }}>
                             {item.value}
                           </Typography>
                           {item.copyValue && item.field && (
@@ -191,7 +224,7 @@ const ContactSection = () => {
                 {isSuccess && !error && !isPending && (
                   <Alert
                     severity="success"
-                    sx={{ mb: 3, borderRadius: '8px', border: '1px solid rgba(76,175,80,0.24)', bgcolor: 'rgba(76,175,80,0.1)', color: '#81c784', alignItems: 'center' }}
+                    sx={{ mb: 3, borderRadius: '8px', border: '1px solid rgba(76,175,80,0.24)', bgcolor: 'rgba(76,175,80,0.1)', color: '#81c784', alignItems: 'center', fontSize: '0.875rem', fontWeight: 400 }}
                   >
                     消息已发送成功！我会尽快回复你。
                   </Alert>
@@ -199,7 +232,7 @@ const ContactSection = () => {
                 {error && !isSuccess && (
                   <Alert
                     severity="error"
-                    sx={{ mb: 3, borderRadius: '8px', border: '1px solid rgba(244,67,54,0.24)', bgcolor: 'rgba(244,67,54,0.1)', color: '#e57373', alignItems: 'center' }}
+                    sx={{ mb: 3, borderRadius: '8px', border: '1px solid rgba(244,67,54,0.24)', bgcolor: 'rgba(244,67,54,0.1)', color: '#e57373', alignItems: 'center', fontSize: '0.875rem', fontWeight: 400 }}
                   >
                     {getFriendlyErrorMessage(error, '发送失败，请稍后重试或通过电话联系我们')}
                   </Alert>
@@ -273,8 +306,9 @@ const ContactSection = () => {
                       py: 1.5,
                       borderRadius: '50px',
                       textTransform: 'none',
-                      fontSize: '1rem',
+                      fontSize: '0.9rem',
                       fontWeight: 600,
+                      letterSpacing: '0.04em',
                       bgcolor: 'primary.main',
                       color: '#000000',
                       boxShadow: 'none',
@@ -294,8 +328,11 @@ const ContactSection = () => {
                     variant="body2"
                     sx={{
                       color: 'text.secondary',
-                      fontSize: { xs: '0.78rem', sm: '0.8rem' },
-                      lineHeight: 1.7,
+                      fontSize: '0.78rem',
+                      fontWeight: 400,
+                      lineHeight: 1.75,
+                      letterSpacing: '0',
+                      textAutospace: 'normal',
                       textAlign: 'center',
                       mt: -0.5,
                     }}

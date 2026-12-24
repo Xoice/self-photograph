@@ -265,9 +265,10 @@ const GallerySection = () => {
               color: '#8C8C8C',
               display: 'block',
               fontSize: '0.75rem',
+              fontWeight: 400,
               lineHeight: 1.4,
               minHeight: '1.05rem',
-              letterSpacing: '0.08em',
+              letterSpacing: '0.04em',
               whiteSpace: 'nowrap',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
@@ -278,10 +279,11 @@ const GallerySection = () => {
           <Typography
             variant="body2"
             sx={{
-              fontSize: '0.95rem',
-              fontWeight: 400,
+              fontSize: '1rem',
+              fontWeight: 500,
               color: '#EAEAEA',
               lineHeight: 1.45,
+              letterSpacing: '0',
               mt: 0.25,
               whiteSpace: 'nowrap',
               overflow: 'hidden',
@@ -313,8 +315,8 @@ const GallerySection = () => {
             }}
           >
             <PhotoLibraryOutlined sx={{ fontSize: 48, color: 'primary.main', mb: 2 }} />
-            <Typography variant="h4" sx={{ fontWeight: 600, fontSize: '1.5rem', mb: 1 }}>精选作品整理中</Typography>
-            <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3 }}>摄影作品正在陆续上架，欢迎前往画廊浏览全部内容。</Typography>
+            <Typography variant="h4" sx={{ fontWeight: 500, fontSize: { xs: '1.25rem', md: '1.5rem' }, lineHeight: 1.4, mb: 1, textTransform: 'none' }}>精选作品整理中</Typography>
+            <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: '0.92rem', lineHeight: 1.7, mb: 3 }}>摄影作品正在陆续上架，欢迎前往画廊浏览全部内容。</Typography>
             <Button variant="outlined" onClick={() => navigate('/gallery')} className="interactable" sx={{ px: 4, py: 1.25, borderRadius: '50px', borderColor: 'rgba(224,164,88,0.4)', color: 'primary.main', textTransform: 'none', '&:hover': { borderColor: 'primary.main', bgcolor: 'rgba(224,164,88,0.08)' } }}>
               前往画廊
             </Button>
@@ -331,11 +333,33 @@ const GallerySection = () => {
       {/* 移动端：原生横向 swipe + scroll-snap */}
       <Box sx={{ display: { xs: 'block', md: 'none' }, bgcolor: '#050505', py: 6 }}>
         <Container maxWidth="xl" sx={{ mb: 4 }}>
-          <Typography variant="h2" sx={{ fontSize: '2.5rem', fontWeight: 600, mb: 2 }}>画廊 Gallery</Typography>
-          <Typography variant="body1" color="text.secondary">精选作品集。在这里，光影不再是物理现象，而是叙事的语言。</Typography>
+          <Typography
+            variant="h2"
+            sx={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', columnGap: '0.85rem', rowGap: 0.5, mb: 2, textTransform: 'none' }}
+          >
+            <Box component="span" sx={{ fontSize: { xs: '2rem', md: '3rem' }, fontWeight: 600, lineHeight: 1.2, letterSpacing: '0.02em', color: '#EAEAEA' }}>
+              画廊
+            </Box>
+            <Box
+              component="span"
+              sx={{
+                fontFamily: "'Space Grotesk', sans-serif",
+                fontSize: { xs: '1.05rem', md: '2rem' },
+                fontWeight: 500,
+                lineHeight: 1.2,
+                letterSpacing: '0.12em',
+                color: 'text.secondary',
+              }}
+            >
+              GALLERY
+            </Box>
+          </Typography>
+          <Typography variant="body1" sx={{ fontSize: { xs: '0.92rem', md: '1.05rem' }, lineHeight: 1.7, color: 'text.secondary' }}>
+            精选作品集。在这里，光影不再是物理现象，而是叙事的语言。
+          </Typography>
           {!isEmpty && (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mt: 1.5 }}>
-              <Typography variant="caption" sx={{ color: 'primary.main', letterSpacing: '0.08em' }}>左右滑动浏览 →</Typography>
+              <Typography variant="caption" sx={{ color: 'primary.main', fontSize: '0.78rem', letterSpacing: '0.06em', lineHeight: 1.4 }}>左右滑动浏览 →</Typography>
               {!isLoading && workCount > 1 && (
                 <Box data-testid="mobile-gallery-progress" sx={{ width: 96, height: 2, bgcolor: 'rgba(255,255,255,0.12)', borderRadius: 1, overflow: 'hidden' }}>
                   <Box
@@ -417,12 +441,42 @@ const GallerySection = () => {
             }}
           >
             <Box>
-              <Typography variant="h2" sx={{ fontSize: { md: '4rem' }, fontWeight: 600, mb: 2, '@media (max-height: 800px)': { fontSize: '2.5rem', mb: 1.5 } }}>画廊 Gallery</Typography>
-              <Typography variant="body1" color="text.secondary">精选作品集。在这里，光影不再是物理现象，而是叙事的语言。</Typography>
+              <Typography
+                variant="h2"
+                sx={{
+                  display: 'flex',
+                  alignItems: 'baseline',
+                  columnGap: '0.85rem',
+                  mb: 2,
+                  textTransform: 'none',
+                  '@media (max-height: 800px)': { mb: 1.5 },
+                }}
+              >
+                <Box component="span" sx={{ fontSize: { xs: '2rem', md: '3rem' }, fontWeight: 600, lineHeight: 1.2, letterSpacing: '0.02em', color: '#EAEAEA', '@media (max-height: 800px)': { fontSize: '2.25rem' } }}>
+                  画廊
+                </Box>
+                <Box
+                  component="span"
+                  sx={{
+                    fontFamily: "'Space Grotesk', sans-serif",
+                    fontSize: { xs: '1.05rem', md: '2rem' },
+                    fontWeight: 500,
+                    lineHeight: 1.2,
+                    letterSpacing: '0.12em',
+                    color: 'text.secondary',
+                    '@media (max-height: 800px)': { fontSize: '1.5rem' },
+                  }}
+                >
+                  GALLERY
+                </Box>
+              </Typography>
+              <Typography variant="body1" sx={{ fontSize: { xs: '0.92rem', md: '1.05rem' }, lineHeight: 1.7, color: 'text.secondary' }}>
+                精选作品集。在这里，光影不再是物理现象，而是叙事的语言。
+              </Typography>
             </Box>
             {!isLoading && workCount > 1 && (
               <Box data-testid="gallery-progress" sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 1, pb: 0.5, flexShrink: 0 }}>
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.75rem', letterSpacing: '0.08em', lineHeight: 1.2 }}>
+                <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.75rem', letterSpacing: '0.04em', lineHeight: 1.2 }}>
                   滚动浏览作品 →
                 </Typography>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
@@ -435,9 +489,9 @@ const GallerySection = () => {
                   </Box>
                   <Typography
                     variant="caption"
-                    sx={{ color: 'text.secondary', fontSize: '0.75rem', fontVariantNumeric: 'tabular-nums', letterSpacing: '0.08em', lineHeight: 1.2 }}
+                    sx={{ fontFamily: "'Space Grotesk', sans-serif", color: 'text.secondary', fontSize: '0.75rem', fontVariantNumeric: 'tabular-nums', letterSpacing: '0.08em', lineHeight: 1.2 }}
                   >
-                    <Box component="span" ref={countLabelRef} data-testid="gallery-progress-count" sx={{ color: 'text.primary', fontWeight: 600 }}>
+                    <Box component="span" ref={countLabelRef} data-testid="gallery-progress-count" sx={{ color: 'text.primary', fontWeight: 500 }}>
                       {`01 / ${formatCount(workCount)}`}
                     </Box>
                   </Typography>
