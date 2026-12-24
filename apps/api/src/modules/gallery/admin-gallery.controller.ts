@@ -36,6 +36,11 @@ export class AdminGalleryController {
     return this.galleryService.checkSlug(slug.trim(), excludeId);
   }
 
+  @Get('works/next-sort-order')
+  async getNextWorkSortOrder() {
+    return this.galleryService.getNextWorkSortOrder();
+  }
+
   @Get('works')
   async getWorks(@Query('page') page?: string, @Query('pageSize') pageSize?: string, @Query('keyword') keyword?: string) {
     return this.galleryService.getWorks(

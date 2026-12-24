@@ -516,6 +516,17 @@
 - `pageSize`（默认 100）
 - `keyword`（可选，按标题/摘要模糊搜索）
 
+### 获取下一个默认排序序号
+
+`GET /api/v1/admin/gallery/works/next-sort-order`
+
+返回 `{ "nextSortOrder": number, "total": number }`（`nextSortOrder` 为当前最大排序号 + 1，无作品时为 `0`）。后台「新增作品」弹窗用它预填默认排序号。
+
+> **作品排序自动顺延规则（`POST` / `PATCH` / `DELETE /admin/gallery/works` 在事务内执行）：**
+> - **新建**：`sortOrder` 排到最后时按队尾追加；若指定中间位置（小于当前最大排序号），则将该位置及其后的作品 `sortOrder` 全部 +1 顺延，新作品插入该序号。
+> - **更新 `sortOrder`**：若目标位置比原位置小（往前插），目标区间 `[新位置, 原位置)` 的其他作品 `sortOrder` +1；若目标位置比原位置大（往后挪），区间 `(原位置, 新位置]` 的其他作品 `sortOrder` -1 补位。超出末尾自动收敛到最后一位。
+> - **删除**：删除指定作品后，所有排在它后面的作品 `sortOrder` 自动 -1 补位，保持序号连续无空洞。
+
 ### 检查 slug 是否可用
 
 `GET /api/v1/admin/gallery/works/check-slug`

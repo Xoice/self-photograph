@@ -62,6 +62,7 @@ const WorksManager = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [sortBounds, setSortBounds] = useState<{ nextSortOrder: number; total: number } | null>(null);
   const [editItem, setEditItem] = useState<GalleryWorkItem | null>(null);
   const [formData, setFormData] = useState<FormData>(emptyForm);
   const [saving, setSaving] = useState(false);
@@ -179,7 +180,21 @@ const WorksManager = () => {
     setFormErrors({});
     setFormSubmitError('');
     setDiscardConfirmOpen(false);
+    setSortBounds(null);
     setDialogOpen(true);
+    apiClient.get<{ nextSortOrder: number; total: number }>('/admin/gallery/works/next-sort-order')
+      .then((res) => {
+        setSortBounds(res);
+        setFormData((prev) => {
+          if (prev.sortOrder !== 0) return prev;
+          const next = { ...prev, sortOrder: res.nextSortOrder };
+          initialFormSnapshot.current = JSON.stringify(next);
+          return next;
+        });
+      })
+      .catch(() => {
+        // 获取默认排序失败时沿用 0，由后端兜底排到末尾
+      });
   };
 
   const isFormDirty = JSON.stringify(formData) !== initialFormSnapshot.current;
@@ -620,7 +635,24 @@ const WorksManager = () => {
             </Box>
           </Stack>
           <Box ref={(el: HTMLDivElement | null) => { fieldRefs.current.sortOrder = el; }} sx={{ mt: 1 }}>
-            <TextField label="排序" type="number" value={formData.sortOrder} onChange={(e) => updateFormField('sortOrder', parseInt(e.target.value) || 0)} fullWidth sx={{ mb: 1 }} error={!!formErrors.sortOrder} helperText={formErrors.sortOrder || '数值越小越靠前'} />
+            <TextField
+              label="排序（越小越靠前）"
+              type="number"
+              value={formData.sortOrder}
+              onChange={(e) => updateFormField('sortOrder', Math.max(0, parseInt(e.target.value, 10) || 0))}
+              fullWidth
+              sx={{ mb: 1 }}
+              error={!!formErrors.sortOrder}
+              inputProps={{ min: 0 }}
+              helperText={
+                formErrors.sortOrder
+                || (editItem
+                  ? `当前排序 ${editItem.sortOrder}；填新位置序号即可插入到对应位置，其他作品自动顺延让位或前移补位`
+                  : sortBounds
+                    ? `当前共 ${sortBounds.total} 件作品，默认排在最后（序号 ${sortBounds.nextSortOrder}）；也可填中间序号插队，后面的作品自动往后顺延`
+                    : '数值越小越靠前，插队或移动后其他作品自动顺延')
+              }
+            />
           </Box>
         </DialogContent>
         <DialogActions>

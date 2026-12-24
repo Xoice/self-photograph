@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Link as RouterLink, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
+import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { Box, Typography, Container, Skeleton, Link, Button, Pagination, LinearProgress } from '@mui/material';
 import { useGSAP } from '@gsap/react';
 import { gsap } from '@/utils/gsap';
@@ -11,6 +11,7 @@ import { PhotoLibraryOutlined } from '@mui/icons-material';
 import { getImageAspectRatio, getImageSource, getImageSrcSet } from '@/utils/imageVariants';
 import { prefersReducedMotion } from '@/utils/motion';
 import { getFriendlyErrorMessage } from '@/utils/error';
+import { canGoBackInApp, goBackWithFallback } from '@/utils/navigation';
 
 const PAGE_SIZE = 12;
 
@@ -85,24 +86,23 @@ const GalleryListPage = () => {
       <SEOHead title="画廊" description="精选作品集。在这里，光影不再是物理现象，而是叙事的语言。" url="/gallery" />
       <Container maxWidth="xl">
         <Link
-          component={RouterLink}
-          to="/"
-          underline="hover"
-          sx={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            height: 20,
-            mb: '12px',
-            fontSize: '0.8125rem',
-            lineHeight: 1,
-            color: '#888',
-            textDecoration: 'none',
-            border: 'none',
-            '&:hover': { color: '#EAEAEA' },
-          }}
-        >
-          ← 返回首页
-        </Link>
+            component="button"
+            type="button"
+            onClick={() => {
+              if (canGoBackInApp()) {
+                goBackWithFallback(navigate, '/');
+              } else {
+                navigate('/');
+              }
+            }}
+            sx={{
+              display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.8125rem',
+              color: '#888', textDecoration: 'none', border: 'none', bgcolor: 'transparent', p: 0, mb: '12px', height: '20px', cursor: 'pointer',
+              '&:hover': { color: '#EAEAEA', textDecoration: 'none' },
+            }}
+          >
+            {canGoBackInApp() ? '← 返回上一页' : '← 返回首页'}
+          </Link>
 
         <Box sx={{ mb: 0 }}>
           <Typography

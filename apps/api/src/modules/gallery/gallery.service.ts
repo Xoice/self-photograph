@@ -150,7 +150,7 @@ export class GalleryService {
           category: { select: { name: true, slug: true } },
           tags: { select: { name: true } },
         },
-        orderBy: { [sortBy]: sortOrder },
+        orderBy: sortBy === 'sortOrder' ? [{ sortOrder: 'asc' }, { createdAt: 'asc' }] : [{ [sortBy]: sortOrder }, { sortOrder: 'asc' }],
         skip,
         take: pageSize,
       }),
@@ -260,6 +260,18 @@ export class GalleryService {
     return { available: false, suggestion: `${slug}-${Date.now()}` };
   }
 
+  async getNextWorkSortOrder(): Promise<{ nextSortOrder: number; total: number }> {
+    const agg = await this.prisma.galleryWork.aggregate({
+      _max: { sortOrder: true },
+      _count: { _all: true },
+    });
+    const maxOrder = agg._max.sortOrder ?? -1;
+    return {
+      nextSortOrder: Math.max(0, maxOrder + 1),
+      total: agg._count._all,
+    };
+  }
+
   async createWork(data: Prisma.GalleryWorkCreateInput) {
     const existing = await this.prisma.galleryWork.findUnique({ where: { slug: data.slug } });
     if (existing) throw new ConflictException('slug 已存在');
@@ -271,7 +283,33 @@ export class GalleryService {
       location: data.location ? sanitizeHtml(data.location as string) : undefined,
       cameraInfo: data.cameraInfo ? sanitizeHtml(data.cameraInfo as string) : undefined,
     };
-    return this.prisma.galleryWork.create({ data: sanitized });
+
+    return this.prisma.$transaction(async (tx) => {
+      const agg = await tx.galleryWork.aggregate({
+        _max: { sortOrder: true },
+        _count: { _all: true },
+      });
+      const total = agg._count._all;
+      const maxOrder = agg._max.sortOrder ?? -1;
+      const requested = typeof data.sortOrder === 'number' && Number.isFinite(data.sortOrder)
+        ? Math.max(0, Math.floor(data.sortOrder))
+        : null;
+      // 未指定排序或指定值超过末尾时排到队尾；否则按指定位置插入并让后面的作品顺延
+      const targetSort = requested !== null && total > 0 && requested <= maxOrder
+        ? Math.min(requested, total)
+        : total > 0 ? maxOrder + 1 : 0;
+
+      if (total > 0 && targetSort <= maxOrder) {
+        await tx.galleryWork.updateMany({
+          where: { sortOrder: { gte: targetSort } },
+          data: { sortOrder: { increment: 1 } },
+        });
+      }
+
+      return tx.galleryWork.create({
+        data: { ...sanitized, sortOrder: targetSort },
+      });
+    });
   }
 
   async updateWork(id: string, data: Prisma.GalleryWorkUpdateInput) {
@@ -281,8 +319,53 @@ export class GalleryService {
     if (sanitized.description) sanitized.description = sanitizeHtml(sanitized.description as string);
     if (sanitized.location) sanitized.location = sanitizeHtml(sanitized.location as string);
     if (sanitized.cameraInfo) sanitized.cameraInfo = sanitizeHtml(sanitized.cameraInfo as string);
+
     try {
-      return await this.prisma.galleryWork.update({ where: { id }, data: sanitized });
+      return await this.prisma.$transaction(async (tx) => {
+        const current = await tx.galleryWork.findUnique({ where: { id } });
+        if (!current) throw new NotFoundException('作品不存在');
+
+        const targetOrderInput = data.sortOrder;
+        const hasOrderChange = targetOrderInput !== undefined && targetOrderInput !== null;
+
+        if (hasOrderChange) {
+          const count = await tx.galleryWork.count();
+          const desired = Math.max(0, Math.min(Math.floor(Number(targetOrderInput)), Math.max(0, count - 1)));
+          const oldOrder = current.sortOrder;
+
+          if (desired !== oldOrder && count > 1) {
+            if (desired > oldOrder) {
+              // 往后挪：跳过区间 (oldOrder, desired] 的其他作品整体前移 1 位补空
+              await tx.galleryWork.updateMany({
+                where: {
+                  id: { not: id },
+                  sortOrder: { gt: oldOrder, lte: desired },
+                },
+                data: { sortOrder: { decrement: 1 } },
+              });
+            } else {
+              // 往前插：目标区间 [desired, oldOrder) 的其他作品整体后移 1 位让位
+              await tx.galleryWork.updateMany({
+                where: {
+                  id: { not: id },
+                  sortOrder: { gte: desired, lt: oldOrder },
+                },
+                data: { sortOrder: { increment: 1 } },
+              });
+            }
+          }
+
+          return tx.galleryWork.update({
+            where: { id },
+            data: { ...sanitized, sortOrder: desired },
+          });
+        }
+
+        return tx.galleryWork.update({
+          where: { id },
+          data: sanitized,
+        });
+      });
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025') {
         throw new NotFoundException('作品不存在');
@@ -293,7 +376,17 @@ export class GalleryService {
 
   async deleteWork(id: string) {
     try {
-      return await this.prisma.galleryWork.delete({ where: { id } });
+      return await this.prisma.$transaction(async (tx) => {
+        const current = await tx.galleryWork.findUnique({ where: { id } });
+        if (!current) throw new NotFoundException('作品不存在');
+        const deleted = await tx.galleryWork.delete({ where: { id } });
+        // 删除后，排在后面的作品序号自动前移 1 位补位
+        await tx.galleryWork.updateMany({
+          where: { sortOrder: { gt: current.sortOrder } },
+          data: { sortOrder: { decrement: 1 } },
+        });
+        return deleted;
+      });
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025') {
         throw new NotFoundException('作品不存在');
