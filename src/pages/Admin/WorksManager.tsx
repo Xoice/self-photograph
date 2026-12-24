@@ -2,12 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Box, Typography, Container, Button, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, IconButton, Chip, Dialog, DialogTitle, DialogContent, DialogActions, TextField, CircularProgress, Alert, Switch, FormControlLabel, MenuItem, Select, InputLabel, FormControl, InputAdornment, Pagination, Stack, Snackbar } from '@mui/material';
 import { Add, Edit, Delete, Clear } from '@mui/icons-material';
 import apiClient from '@/api/client';
-import type { GalleryWorkItem, GalleryCategory, PaginatedData } from '@/types/api';
+import type { GalleryWorkItem, GalleryCategory, PaginatedData, AdminGalleryWorkDetail, WorkImageInput } from '@/types/api';
 import { getErrorMessage, getFriendlyErrorMessage } from '@/utils/error';
 import { titleToSlug } from '@/utils/slug';
 import { checkSlug } from '@/api/gallery';
-import ImageUploader from '@/components/ui/ImageUploader';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import MultiImageUploader, { type WorkImageDraftItem } from '@/components/ui/MultiImageUploader';
 import { z } from 'zod';
 import { zodFieldErrors, summarizeFieldErrors, type FieldErrors } from '@/utils/formValidation';
 
@@ -15,7 +15,7 @@ const workSchema = z.object({
   title: z.string().trim().min(1, '请输入作品标题'),
   slug: z.string().trim().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, '请输入小写英文 URL 标识'),
   summary: z.string().trim().min(1, '请输入作品摘要'),
-  coverImage: z.string().trim().min(1, '请上传封面图'),
+  coverImage: z.string().trim().min(1, '请至少上传一张作品图片或封面图'),
   sortOrder: z.number().int('排序必须是整数').min(0, '排序不能小于 0'),
   shootDate: z.string().refine((val) => !val.trim() || !Number.isNaN(Date.parse(val)), '请输入有效的拍摄日期'),
   location: z.string().max(200, '拍摄地点不能超过 200 个字符'),
@@ -29,6 +29,7 @@ interface FormData {
   summary: string;
   description: string;
   coverImage: string;
+  workImages: WorkImageDraftItem[];
   categoryId: string;
   isFeatured: boolean;
   isPublished: boolean;
@@ -39,9 +40,17 @@ interface FormData {
 }
 
 const emptyForm: FormData = {
-  title: '', slug: '', summary: '', description: '', coverImage: '', categoryId: '',
+  title: '', slug: '', summary: '', description: '', coverImage: '', workImages: [], categoryId: '',
   isFeatured: false, isPublished: false, sortOrder: 0, shootDate: '', location: '', cameraInfo: '',
 };
+
+const resolveEffectiveCover = (workImages: WorkImageDraftItem[], coverImage: string) =>
+  (coverImage && workImages.some((item) => item.url === coverImage))
+    ? coverImage
+    : (workImages[0]?.url || coverImage || '');
+
+const getGroupLabel = (work: GalleryWorkItem) =>
+  work.imageCount && work.imageCount > 1 ? `组图 · ${work.imageCount} 张` : '单图';
 
 const FIELD_LABELS: Record<string, string> = {
   title: '标题', summary: '摘要', coverImage: '封面图', slug: 'URL 标识',
@@ -64,6 +73,7 @@ const WorksManager = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [sortBounds, setSortBounds] = useState<{ nextSortOrder: number; total: number } | null>(null);
   const [editItem, setEditItem] = useState<GalleryWorkItem | null>(null);
+  const [loadingDetailId, setLoadingDetailId] = useState<string | null>(null);
   const [formData, setFormData] = useState<FormData>(emptyForm);
   const [saving, setSaving] = useState(false);
   // slug 自动化状态：是否被用户手动编辑过、查重中、查重结果提示
@@ -153,22 +163,45 @@ const WorksManager = () => {
     }, 50);
   };
 
-  const handleEdit = (item: GalleryWorkItem) => {
-    const nextForm: FormData = {
-      title: item.title, slug: item.slug, summary: item.summary, description: item.description || '',
-      coverImage: item.coverImage, categoryId: item.categoryId || '',
-      isFeatured: item.isFeatured, isPublished: item.isPublished, sortOrder: item.sortOrder,
-      shootDate: toDateInputValue(item.shootDate), location: item.location || '', cameraInfo: item.cameraInfo || '',
-    };
-    setEditItem(item);
-    setFormData(nextForm);
-    initialFormSnapshot.current = JSON.stringify(nextForm);
-    setSlugTouched(true);
-    setSlugHint(null);
-    setFormErrors({});
-    setFormSubmitError('');
-    setDiscardConfirmOpen(false);
-    setDialogOpen(true);
+  const handleEdit = async (item: GalleryWorkItem) => {
+    if (loadingDetailId) return;
+    setLoadingDetailId(item.id);
+    try {
+      const detail = await apiClient.get<AdminGalleryWorkDetail>(`/admin/gallery/works/${item.id}`);
+      const detailImages: WorkImageDraftItem[] = (detail.images || []).map((im) => ({
+        url: im.url,
+        isFeatured: Boolean(im.isFeatured),
+        inGallery: Boolean(im.inGallery),
+      }));
+      const workImages = detailImages.length > 0
+        ? detailImages
+        : detail.coverImage
+          ? [{ url: detail.coverImage, isFeatured: detail.isFeatured, inGallery: true }]
+          : [];
+      const initialCover = detail.coverImage && workImages.some((w) => w.url === detail.coverImage)
+        ? detail.coverImage
+        : '';
+      const nextForm: FormData = {
+        title: detail.title, slug: detail.slug, summary: detail.summary, description: detail.description || '',
+        coverImage: initialCover, workImages, categoryId: detail.categoryId || '',
+        isFeatured: detail.isFeatured, isPublished: detail.isPublished, sortOrder: detail.sortOrder,
+        shootDate: toDateInputValue(detail.shootDate), location: detail.location || '', cameraInfo: detail.cameraInfo || '',
+      };
+      const editMeta: GalleryWorkItem = { ...item, ...detail };
+      setEditItem(editMeta);
+      setFormData(nextForm);
+      initialFormSnapshot.current = JSON.stringify(nextForm);
+      setSlugTouched(true);
+      setSlugHint(null);
+      setFormErrors({});
+      setFormSubmitError('');
+      setDiscardConfirmOpen(false);
+      setDialogOpen(true);
+    } catch (err: unknown) {
+      setSnackbar({ open: true, message: getFriendlyErrorMessage(err, '加载作品详情失败，请重试'), severity: 'error' });
+    } finally {
+      setLoadingDetailId(null);
+    }
   };
 
   const handleNew = () => {
@@ -273,7 +306,8 @@ const WorksManager = () => {
   };
 
   const handleSave = async () => {
-    const result = workSchema.safeParse(formData);
+    const effectiveCover = resolveEffectiveCover(formData.workImages, formData.coverImage);
+    const result = workSchema.safeParse({ ...formData, coverImage: effectiveCover });
     if (!result.success) {
       const errors = zodFieldErrors(result.error);
       setFormErrors(errors);
@@ -285,16 +319,30 @@ const WorksManager = () => {
     setFormSubmitError('');
     setFormErrors({});
     try {
+      const imagesPayload: WorkImageInput[] = formData.workImages.map((im) => ({
+        url: im.url,
+        // 单图作品与旧逻辑保持一致：首页精选跟随作品总开关、固定上展墙
+        isFeatured: formData.workImages.length === 1 ? formData.isFeatured : im.isFeatured,
+        inGallery: formData.workImages.length === 1 ? true : (im.url === effectiveCover ? true : im.inGallery),
+      }));
       const payload: Record<string, unknown> = {
-        ...formData,
         title: formData.title.trim(),
         slug: formData.slug.trim(),
         summary: formData.summary.trim(),
+        description: formData.description,
+        coverImage: effectiveCover,
+        categoryId: formData.categoryId || null,
+        isFeatured: formData.isFeatured,
+        isPublished: formData.isPublished,
         location: formData.location.trim(),
         cameraInfo: formData.cameraInfo.trim(),
         shootDate: formData.shootDate.trim() ? new Date(formData.shootDate).toISOString() : (editItem ? null : undefined),
+        images: imagesPayload,
       };
-      if (!payload.categoryId) payload.categoryId = null;
+      // 后端仅在收到 sortOrder 时执行移动顺延，未改排序的编辑不携带该字段
+      if (!editItem || formData.sortOrder !== editItem.sortOrder) {
+        payload.sortOrder = formData.sortOrder;
+      }
       if (editItem) {
         await apiClient.patch(`/admin/gallery/works/${editItem.id}`, payload);
       } else {
@@ -394,8 +442,8 @@ const WorksManager = () => {
         <>
         <Box sx={{ display: { xs: 'grid', md: 'none' }, gap: 1.5 }}>
           {works.map((work) => <Box key={work.id} sx={{ p: 2, bgcolor: '#111', border: '1px solid #222', borderRadius: 1 }}>
-            <Stack direction="row" justifyContent="space-between" alignItems="flex-start" gap={2}><Box sx={{ minWidth: 0 }}><Typography sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{work.title}</Typography><Typography variant="body2" sx={{ color: 'text.secondary' }}>{work.category?.name || '未分类'}</Typography></Box><Chip label={work.isPublished ? '已发布' : '草稿'} size="small" sx={{ borderRadius: '2px', color: work.isPublished ? '#4caf50' : '#888', bgcolor: work.isPublished ? 'rgba(76,175,80,0.2)' : 'rgba(255,255,255,0.1)' }} /></Stack>
-            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 1.5 }}><Typography variant="caption" sx={{ color: 'text.secondary' }}>排序 {work.sortOrder}{work.isFeatured ? ' · 精选' : ''}</Typography><Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}><IconButton size="small" onClick={() => handleEdit(work)} aria-label={`编辑 ${work.title}`} sx={{ minWidth: { xs: 44, md: 40 }, minHeight: { xs: 44, md: 40 }, color: 'text.secondary' }}><Edit /></IconButton><IconButton size="small" onClick={() => setDeleteTarget(work)} aria-label={`删除 ${work.title}`} sx={{ minWidth: { xs: 44, md: 40 }, minHeight: { xs: 44, md: 40 }, color: '#E08E86', '&:hover': { color: '#D97C74', bgcolor: 'rgba(224,142,134,0.08)' } }}><Delete /></IconButton></Box></Stack>
+            <Stack direction="row" justifyContent="space-between" alignItems="flex-start" gap={2}><Box sx={{ minWidth: 0 }}><Typography sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{work.title}</Typography><Typography variant="body2" sx={{ color: 'text.secondary' }}>{work.category?.name || '未分类'}</Typography><Typography variant="caption" sx={{ color: 'text.secondary' }}>{getGroupLabel(work)}</Typography></Box><Chip label={work.isPublished ? '已发布' : '草稿'} size="small" sx={{ borderRadius: '2px', color: work.isPublished ? '#4caf50' : '#888', bgcolor: work.isPublished ? 'rgba(76,175,80,0.2)' : 'rgba(255,255,255,0.1)' }} /></Stack>
+            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 1.5 }}><Typography variant="caption" sx={{ color: 'text.secondary' }}>排序 {work.sortOrder}{work.isFeatured ? ' · 精选' : ''}</Typography><Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}><IconButton size="small" onClick={() => handleEdit(work)} disabled={Boolean(loadingDetailId)} aria-label={`编辑 ${work.title}`} sx={{ minWidth: { xs: 44, md: 40 }, minHeight: { xs: 44, md: 40 }, color: 'text.secondary' }}>{loadingDetailId === work.id ? <CircularProgress size={18} /> : <Edit />}</IconButton><IconButton size="small" onClick={() => setDeleteTarget(work)} aria-label={`删除 ${work.title}`} sx={{ minWidth: { xs: 44, md: 40 }, minHeight: { xs: 44, md: 40 }, color: '#E08E86', '&:hover': { color: '#D97C74', bgcolor: 'rgba(224,142,134,0.08)' } }}><Delete /></IconButton></Box></Stack>
           </Box>)}
           {works.length === 0 && (
             <Stack spacing={2} alignItems="center" sx={{ py: 5 }}>
@@ -426,7 +474,10 @@ const WorksManager = () => {
             <TableBody>
               {works.map((work) => (
                 <TableRow key={work.id} sx={{ '&:hover': { bgcolor: 'rgba(255,255,255,0.03)' } }}>
-                  <TableCell>{work.title}</TableCell>
+                  <TableCell>
+                    <Typography variant="body2">{work.title}</Typography>
+                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>{getGroupLabel(work)}</Typography>
+                  </TableCell>
                   <TableCell>{work.category?.name || '-'}</TableCell>
                   <TableCell>
                     {work.isFeatured ? <Chip label="精选" size="small" sx={{ borderRadius: '2px', bgcolor: 'rgba(224,164,88,0.1)', color: 'primary.main' }} /> : '-'}
@@ -441,7 +492,7 @@ const WorksManager = () => {
                   <TableCell>{work.sortOrder}</TableCell>
                   <TableCell>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <IconButton size="small" onClick={() => handleEdit(work)} aria-label={`编辑 ${work.title}`} sx={{ minWidth: { xs: 44, md: 40 }, minHeight: { xs: 44, md: 40 }, color: 'text.secondary' }}><Edit /></IconButton>
+                      <IconButton size="small" onClick={() => handleEdit(work)} disabled={Boolean(loadingDetailId)} aria-label={`编辑 ${work.title}`} sx={{ minWidth: { xs: 44, md: 40 }, minHeight: { xs: 44, md: 40 }, color: 'text.secondary' }}>{loadingDetailId === work.id ? <CircularProgress size={18} /> : <Edit />}</IconButton>
                       <IconButton size="small" onClick={() => setDeleteTarget(work)} aria-label={`删除 ${work.title}`} sx={{ minWidth: { xs: 44, md: 40 }, minHeight: { xs: 44, md: 40 }, color: '#E08E86', '&:hover': { color: '#D97C74', bgcolor: 'rgba(224,142,134,0.08)' } }}><Delete /></IconButton>
                     </Box>
                   </TableCell>
@@ -470,7 +521,7 @@ const WorksManager = () => {
         </>
       )}
 
-      <Dialog open={dialogOpen} onClose={requestCloseDialog} maxWidth="sm" fullWidth >
+      <Dialog open={dialogOpen} onClose={requestCloseDialog} maxWidth="md" fullWidth >
         <DialogTitle>{editItem ? '编辑作品' : '新增作品'}</DialogTitle>
         <DialogContent data-lenis-prevent sx={{ maxHeight: '80vh', overflowY: 'auto' }}>
           {formSubmitError && (
@@ -602,15 +653,24 @@ const WorksManager = () => {
             />
           </Box>
 
-          <Typography variant="subtitle2" sx={{ color: 'primary.main', fontWeight: 600, mb: 1.5, pt: 1, borderTop: '1px solid rgba(255,255,255,0.08)' }}>封面图</Typography>
+          <Typography variant="subtitle2" sx={{ color: 'primary.main', fontWeight: 600, mb: 1.5, pt: 1, borderTop: '1px solid rgba(255,255,255,0.08)' }}>封面与组图</Typography>
           <Box sx={{ mb: 3 }} ref={(el: HTMLDivElement | null) => { fieldRefs.current.coverImage = el; }}>
-            <ImageUploader
-              value={formData.coverImage}
-              onChange={(url) => updateFormField('coverImage', url)}
-              label="封面图"
-              aspectRatio={4 / 3}
+            <MultiImageUploader
+              items={formData.workImages}
+              coverImage={formData.coverImage}
+              workIsFeatured={formData.isFeatured}
+              onChange={({ workImages, coverImage }) => {
+                setFormData((prev) => ({ ...prev, workImages, coverImage }));
+                setFormErrors((prev) => {
+                  if (!prev.coverImage) return prev;
+                  const next = { ...prev };
+                  delete next.coverImage;
+                  return next;
+                });
+                if (formSubmitError) setFormSubmitError('');
+              }}
+              error={formErrors.coverImage}
             />
-            {formErrors.coverImage && <Typography variant="caption" sx={{ color: 'error.main', display: 'block', mt: 0.5 }}>{formErrors.coverImage}</Typography>}
           </Box>
 
           <Typography variant="subtitle2" sx={{ color: 'primary.main', fontWeight: 600, mb: 1.5, pt: 1, borderTop: '1px solid rgba(255,255,255,0.08)' }}>发布设置</Typography>
@@ -621,7 +681,7 @@ const WorksManager = () => {
                 label="精选"
               />
               <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', ml: 2 }}>
-                精选作品会优先出现在首页画廊精选推荐中
+                开启后，下方勾选「首页精选」的图片才会出现在首页精选画廊；未单独建组图时此作品封面作为精选展示
               </Typography>
             </Box>
             <Box sx={{ flex: 1 }}>

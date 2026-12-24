@@ -64,6 +64,12 @@ export interface FlatGalleryCategory extends GalleryCategory {
   _parent?: string;
 }
 
+export interface WorkDisplayImage {
+  url: string;
+  variants: ImageVariants | null;
+  position: number;
+}
+
 export interface GalleryWorkItem {
   id: string;
   title: string;
@@ -82,6 +88,10 @@ export interface GalleryWorkItem {
   shootDate?: string | null;
   location?: string | null;
   cameraInfo?: string | null;
+  imageCount?: number;
+  featuredImageCount?: number;
+  wallImageCount?: number;
+  displayImages?: WorkDisplayImage[];
 }
 
 export interface GalleryWorkDetail extends GalleryWorkItem {
@@ -92,6 +102,48 @@ export interface GalleryWorkDetail extends GalleryWorkItem {
   shootDate: string;
   cameraInfo: string;
 }
+
+export interface WorkImageInput {
+  url: string;
+  sortOrder?: number;
+  isFeatured?: boolean;
+  inGallery?: boolean;
+}
+
+export interface AdminWorkImageItem extends WorkImageInput {
+  id: string;
+  sortOrder: number;
+  isFeatured: boolean;
+  inGallery: boolean;
+}
+
+export interface AdminGalleryWorkDetail extends GalleryWorkItem {
+  images: AdminWorkImageItem[];
+  shootDate: string | null;
+  location: string | null;
+  cameraInfo: string | null;
+}
+
+export interface CreateGalleryWorkPayload {
+  title: string;
+  slug: string;
+  summary: string;
+  coverImage: string;
+  description?: string;
+  categoryId?: string | null;
+  thumbnailImage?: string;
+  shootDate?: string;
+  location?: string;
+  cameraInfo?: string;
+  isFeatured?: boolean;
+  isPublished?: boolean;
+  sortOrder?: number;
+  images?: WorkImageInput[];
+}
+
+export type UpdateGalleryWorkPayload = Partial<CreateGalleryWorkPayload> & {
+  shootDate?: string | null;
+};
 
 export interface VideoItem {
   id: string;

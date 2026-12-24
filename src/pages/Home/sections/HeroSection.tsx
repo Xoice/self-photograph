@@ -5,6 +5,9 @@ import { lazy, Suspense, useRef, useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useSiteConfig } from '@/hooks/useSiteConfig';
 import { useGalleryWorks } from '@/hooks/useGalleryWorks';
+import { useQuery } from '@tanstack/react-query';
+import apiClient from '@/api/client';
+import type { ImageVariants } from '@/types/api';
 import ResponsiveImage from '@/components/ui/ResponsiveImage';
 import SEOHead from '@/components/ui/SEOHead';
 import { getImageSource, getImageSrcSet } from '@/utils/imageVariants';
@@ -57,15 +60,27 @@ const HeroSection = () => {
     { featured: true, pageSize: 1 },
     { enabled: !useGalaxy },
   );
-  const { data: previewGalleryData, isLoading: previewLoading } = useGalleryWorks(
-    { featured: true, pageSize: 1 },
-    { enabled: useGalaxy },
-  );
+  const { data: previewGalleryData, isLoading: previewLoading } = useQuery({
+    queryKey: ['gallery-featured-images', 1],
+    queryFn: () =>
+      apiClient.get<{
+        items: {
+          key: string;
+          slug: string;
+          title: string;
+          category: { name: string; slug: string } | null;
+          imageCount: number;
+          displayImages: { url: string; variants: ImageVariants | null; position: number }[];
+        }[];
+      }>('/gallery/works/featured-images', { params: { limit: 1 } }),
+    enabled: useGalaxy,
+  });
   const heroWork = !useGalaxy ? fallbackGalleryData?.items?.[0] : undefined;
   const heroImage = heroWork ? getImageSource(heroWork.coverImage, heroWork.coverImageVariants, 'medium') : undefined;
   const featuredWork = useGalaxy && !previewLoading ? previewGalleryData?.items?.[0] : undefined;
-  const featuredThumb = featuredWork
-    ? getImageSource(featuredWork.coverImage, featuredWork.coverImageVariants, 'thumbnail')
+  const featuredPreviewImage = featuredWork?.displayImages?.[0];
+  const featuredThumb = featuredPreviewImage
+    ? getImageSource(featuredPreviewImage.url, featuredPreviewImage.variants, 'thumbnail')
     : undefined;
 
   const titleParts = config?.heroTitle?.trim().split(/\s+/) ?? [];
@@ -373,7 +388,7 @@ const HeroSection = () => {
         </Stack>
       </Stack>
 
-      {featuredWork && featuredThumb && (
+      {featuredWork && featuredThumb && featuredPreviewImage && (
         <Box
           component="button"
           type="button"
@@ -430,7 +445,9 @@ const HeroSection = () => {
             onLoad={() => setPreviewImageLoaded(true)}
             sx={{
               width: '100%',
-              aspectRatio: '4 / 3',
+              aspectRatio: featuredPreviewImage.variants?.width && featuredPreviewImage.variants?.height
+              ? `${featuredPreviewImage.variants.width} / ${featuredPreviewImage.variants.height}`
+              : '4 / 3',
               objectFit: 'cover',
               objectPosition: 'center 25%',
               display: 'block',

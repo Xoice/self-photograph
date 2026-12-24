@@ -19,7 +19,7 @@
 ## 目录与关键文件
 
 - `/src` — 前端：`pages/`（公开页与 `/admin` 后台）、`components/`、`hooks/`（TanStack Query）、`api/`（8 个模块 + `client.ts`）、`types/api.ts`（全部业务类型）、`theme/index.ts`、`mocks/`
-- `/apps/api` — 后端 NestJS：`src/modules/`（auth / site / gallery / videos / workshops / leads / media / health）、`src/common/`、`prisma/`（schema、5 个迁移、seed、dev.db）
+- `/apps/api` — 后端 NestJS：`src/modules/`（auth / site / gallery / videos / workshops / leads / media / health）、`src/common/`、`prisma/`（schema、6 个迁移、seed、dev.db）
 - 媒体目录由 `apps/api/src/common/utils/uploads.ts` 的 `uploadsDir` 统一定义（默认 `apps/api/uploads`，支持环境变量 `UPLOADS_DIR` 覆盖）
 - 部署手册：`云服务.md`（当前为备用参考，非近期执行计划）
 
@@ -77,7 +77,8 @@ npm run prisma:seed  # 非 production 默认 admin@xoice.com / admin123；produc
 - **旧兼容入口**：`src/pages/KenyaExpedition.tsx` 文件保留不删，但路由 `/photographystudy/kenya-expedition` 在 `App.tsx` 中已改为 `<Navigate to="/workshops/kenya-wildlife-expedition" replace>`。
 - **弹层滚动锁**：所有 MUI Dialog/Drawer 打开时背景 Lenis 由 `src/components/ModalScrollLockBridge.tsx` 自动 `stop()/start()`（且 Lenis `prevent` 放行弹窗内部滚动），新增弹窗无需再手动 stop Lenis。
 - **错误提示**：面向用户的错误提示统一使用 `src/utils/error.ts` 的 `getFriendlyErrorMessage`，不要直接渲染 `err.message`（会露出 Axios 英文报错）；表单汇总用 `formValidation.ts` 的 `summarizeFieldErrors`（含中文字段名）。
-- **媒体删除保护**：后端 `deleteMedia` 会检查作品封面/缩略图、研学封面、简介肖像引用，有引用返回 409，前端删除确认弹窗内展示原因。
+- **媒体删除保护**：后端 `deleteMedia` 会检查作品封面/缩略图、作品组图子表（`GalleryWorkImage.url`）、研学封面、简介肖像引用，有引用返回 409，前端删除确认弹窗内展示原因。
+- **作品组图规则**：`GalleryWork.images`（`GalleryWorkImage` 子表，按 `sortOrder` 排序，`url` 组内去重）非空时为组图；封面取组内指定图（`coverImage`），未指定或不在组内自动回退第 1 张；旧作品无子表记录时按单图封面兼容。作品级 `isFeatured` 是首页精选总开关，组内逐张 `isFeatured` 控制上首页精选横滚（接口 `GET /gallery/works/featured-images`），`inGallery` 控制上 `/gallery` 展墙且封面必在（接口 `GET /gallery/works/wall-items`，分页按作品口径）。后台编辑走 `GET /admin/gallery/works/:id` 拉取完整组图，批量上传跳过逐张裁剪保留原画幅，媒体库 `MediaBrowser` 通过 `multiple` 开启多选。详情页灯箱翻整组用的是 `detail` 变体，勿回退预加载 `original`。
 - **后台 watch 陷阱**：本机 `nest start --watch` 曾出现只编译 `dist` 却不重启子进程的情况（改后端代码后接口仍是旧逻辑）。验证后端改动前若发现接口行为没变，检查 `dist/main` 子进程启动时间或重启后端，不要用真实数据破坏性接口在未确认新代码已生效时做验证。
 
 ### 后端
@@ -101,7 +102,7 @@ npm run prisma:seed  # 非 production 默认 admin@xoice.com / admin123；produc
 - 统一前缀 `/api/v1`（`/health` 除外）
 - 成功响应 `{ code: 0, message: "ok", data }`，错误响应 `{ code, message, data: null }`
 - JWT 策略每次查库校验用户存在且 `status === 'active'`；注意当前改密/改邮箱后旧 JWT 仍可继续使用至过期（`问题.md` O29 已知未决项）
-- 作品保存 DTO（`CreateWorkDto`/`UpdateWorkDto`）目前不含 `tags`（标签仅在查询与返回中读取），前端作品表单也不要传未声明字段（会被 `forbidNonWhitelisted` 拒为 400）
+- 作品保存 DTO（`CreateWorkDto`/`UpdateWorkDto`）目前不含 `tags`（标签仅在查询与返回中读取），前端作品表单也不要传未声明字段（会被 `forbidNonWhitelisted` 拒为 400）；支持 `images` 组图数组（元素仅含 `url`/`sortOrder`/`isFeatured`/`inGallery`，最多 100 张），PATCH 不传 `sortOrder` 时不触发排序顺延
 
 ## 文档职责与协作规则
 

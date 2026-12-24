@@ -16,6 +16,16 @@ export class GalleryController {
     return this.galleryService.getWorks(query);
   }
 
+  @Get('works/featured-images')
+  async getFeaturedImages(@Query() query: Record<string, string>) {
+    return this.galleryService.getFeaturedImages(query);
+  }
+
+  @Get('works/wall-items')
+  async getWallItems(@Query() query: Record<string, string>) {
+    return this.galleryService.getWallItems(query);
+  }
+
   @Get('works/:slug')
   async getWorkBySlug(@Param('slug') slug: string) {
     return this.galleryService.getWorkBySlug(slug);

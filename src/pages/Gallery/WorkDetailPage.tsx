@@ -10,6 +10,7 @@ import ResponsiveImage from '@/components/ui/ResponsiveImage';
 import { getImageSource, getImageSrcSet, getImageAspectRatio } from '@/utils/imageVariants';
 import { goBackWithFallback } from '@/utils/navigation';
 import { getFriendlyErrorMessage } from '@/utils/error';
+import type { ImageVariants } from '@/types/api';
 
 const formatShootDate = (value?: string | null) => {
   if (!value) return '';
@@ -39,21 +40,30 @@ const WorkDetailPage = () => {
     );
   }
 
-  const images = Array.from(
-    new Set([work?.coverImage, ...(work?.images || [])].filter((url): url is string => Boolean(url))),
+  const variantsByUrl = new Map<string, ImageVariants | null>();
+  (work?.images || []).forEach((url, i) => {
+    if (!variantsByUrl.has(url)) variantsByUrl.set(url, work?.imageVariants?.[i] ?? null);
+  });
+  if (work?.coverImage) {
+    variantsByUrl.set(work.coverImage, work.coverImageVariants ?? variantsByUrl.get(work.coverImage) ?? null);
+  }
+  const galleryImages = Array.from(
+    new Set(
+      [
+        work?.coverImage,
+        ...(work?.images || []).filter((url) => url !== work?.coverImage),
+      ].filter((url): url is string => Boolean(url)),
+    ),
   );
-  const variantsForImage = (url: string, index: number) =>
-    (index === 0 || url === work?.coverImage ? work?.coverImageVariants : undefined)
-    ?? work?.imageVariants?.[index];
-  const lightboxVariants = images.map((url, index) => variantsForImage(url, index) ?? {
+  const galleryVariants = galleryImages.map((url) => variantsByUrl.get(url) ?? {
     original: url,
     thumbnail: null,
     medium: null,
     detail: null,
   });
-  const extraImageEntries = images
-    .map((url, index) => ({ url, index, variants: variantsForImage(url, index) }))
-    .slice(1);
+  const extraImageEntries = galleryImages
+    .slice(1)
+    .map((url, i) => ({ url, index: i + 1, variants: variantsByUrl.get(url) }));
 
   if (isError || error || !work) {
     const status = (error as { status?: number; response?: { status?: number } } | null)?.status
@@ -114,7 +124,11 @@ const WorkDetailPage = () => {
 
   const formattedDate = formatShootDate(work.shootDate);
   const galleryCaption = [formattedDate, work.location, work.cameraInfo].filter(Boolean).join(' · ');
-  const metaText = [work.category?.name, galleryCaption].filter(Boolean).join(' · ');
+  const metaText = [
+    work.category?.name,
+    galleryCaption,
+    galleryImages.length > 1 ? `共 ${galleryImages.length} 张` : '',
+  ].filter(Boolean).join(' · ');
   const coverVariants = work.coverImageVariants;
   const coverWidth = coverVariants?.width;
   const coverHeight = coverVariants?.height;
@@ -417,8 +431,8 @@ const WorkDetailPage = () => {
 
       <Lightbox
         open={lightboxOpen}
-        images={images}
-        imageVariants={lightboxVariants}
+        images={galleryImages}
+        imageVariants={galleryVariants}
         currentIndex={lightboxIndex}
         onClose={() => setLightboxOpen(false)}
         onNavigate={setLightboxIndex}

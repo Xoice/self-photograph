@@ -79,10 +79,25 @@ model GalleryWork {
   categoryId     String?  @map("category_id")
   category       GalleryCategory? @relation(fields: [categoryId], references: [id])
   tags           GalleryTag[]
+  images         GalleryWorkImage[]
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
 
   @@map("gallery_works")
+}
+
+model GalleryWorkImage {
+  id         String      @id @default(uuid())
+  workId     String      @map("work_id")
+  work       GalleryWork @relation(fields: [workId], references: [id], onDelete: Cascade)
+  url        String
+  sortOrder  Int         @default(0) @map("sort_order")
+  isFeatured Boolean     @default(false) @map("is_featured")
+  inGallery  Boolean     @default(true) @map("in_gallery")
+  createdAt  DateTime    @default(now()) @map("created_at")
+
+  @@index([workId, sortOrder])
+  @@map("gallery_work_images")
 }
 
 model Video {

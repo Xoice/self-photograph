@@ -1,4 +1,25 @@
-import { IsString, IsOptional, IsBoolean, IsNumber, IsNotEmpty, IsISO8601, IsUUID } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsString, IsOptional, IsBoolean, IsNumber, IsNotEmpty, IsISO8601, IsUUID, IsArray, ArrayMaxSize, ValidateNested, Matches, IsInt, Min } from 'class-validator';
+
+export class WorkImageDto {
+  @IsString({ message: '图片地址必须是字符串' })
+  @IsNotEmpty({ message: '图片地址不能为空' })
+  @Matches(/^(\/uploads\/|https?:\/\/)/, { message: '图片地址必须以 /uploads/、http:// 或 https:// 开头' })
+  url: string;
+
+  @IsInt({ message: '图片排序必须是整数' })
+  @Min(0, { message: '图片排序不能小于0' })
+  @IsOptional()
+  sortOrder?: number;
+
+  @IsBoolean({ message: '精选状态必须是布尔值' })
+  @IsOptional()
+  isFeatured?: boolean;
+
+  @IsBoolean({ message: '展墙显示必须是布尔值' })
+  @IsOptional()
+  inGallery?: boolean;
+}
 
 export class CreateCategoryDto {
   @IsString({ message: '名称必须是字符串' })
@@ -96,6 +117,13 @@ export class CreateWorkDto {
   @IsNumber({}, { message: '排序必须是数字' })
   @IsOptional()
   sortOrder?: number;
+
+  @IsArray({ message: '组图必须是数组' })
+  @ArrayMaxSize(100, { message: '单组最多100张图片' })
+  @ValidateNested({ each: true })
+  @Type(() => WorkImageDto)
+  @IsOptional()
+  images?: WorkImageDto[];
 }
 
 export class UpdateWorkDto {
@@ -150,4 +178,11 @@ export class UpdateWorkDto {
   @IsNumber({}, { message: '排序必须是数字' })
   @IsOptional()
   sortOrder?: number;
+
+  @IsArray({ message: '组图必须是数组' })
+  @ArrayMaxSize(100, { message: '单组最多100张图片' })
+  @ValidateNested({ each: true })
+  @Type(() => WorkImageDto)
+  @IsOptional()
+  images?: WorkImageDto[];
 }

@@ -159,7 +159,7 @@ export class MediaService {
       throw new NotFoundException('文件不存在');
     }
 
-    const [works, workCount, workshops, siteConfig] = await Promise.all([
+    const [works, workCount, groupImages, workshops, siteConfig] = await Promise.all([
       this.prisma.galleryWork.findMany({
         where: { OR: [{ coverImage: media.url }, { thumbnailImage: media.url }] },
         select: { id: true, title: true },
@@ -167,6 +167,11 @@ export class MediaService {
       }),
       this.prisma.galleryWork.count({
         where: { OR: [{ coverImage: media.url }, { thumbnailImage: media.url }] },
+      }),
+      this.prisma.galleryWorkImage.findMany({
+        where: { url: media.url },
+        select: { work: { select: { id: true, title: true } } },
+        take: 20,
       }),
       this.prisma.workshop.findMany({
         where: { coverImage: media.url },
@@ -179,12 +184,13 @@ export class MediaService {
       }),
     ]);
 
+    const groupTitles = Array.from(new Set(groupImages.map((g) => g.work.title)));
     const workshopCount = workshops.length;
-    if (workCount > 0 || workshopCount > 0 || siteConfig) {
+    if (workCount > 0 || groupTitles.length > 0 || workshopCount > 0 || siteConfig) {
       const parts: string[] = [];
-      if (workCount > 0) {
-        const titles = works.map((w) => w.title).join('、');
-        parts.push(`作品：${titles}${workCount > works.length ? ` 等 ${workCount} 个` : ''}`);
+      const workTitles = Array.from(new Set([...works.map((w) => w.title), ...groupTitles]));
+      if (workTitles.length > 0) {
+        parts.push(`作品（含组图）：${workTitles.join('、')}`);
       }
       if (workshopCount > 0) {
         parts.push(`研学：${workshops.map((w) => w.title).join('、')}`);

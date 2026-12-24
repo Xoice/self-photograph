@@ -2,12 +2,24 @@ import { useRef, useEffect, useLayoutEffect, useCallback, useMemo } from 'react'
 import type { FocusEvent } from 'react';
 import { Box, Typography, Container, Button } from '@mui/material';
 import { PhotoLibraryOutlined } from '@mui/icons-material';
-import { useGalleryWorks } from '@/hooks/useGalleryWorks';
+import { useQuery } from '@tanstack/react-query';
+import apiClient from '@/api/client';
+import type { ImageVariants } from '@/types/api';
 import { useNavigate, useLocation } from 'react-router-dom';
 import ResponsiveImage from '@/components/ui/ResponsiveImage';
 import { getImageSource, getImageSrcSet, getImageAspectRatio } from '@/utils/imageVariants';
 import SectionSkeleton from '@/components/ui/SectionSkeleton';
 import { scrollToPositionImmediate } from '@/utils/navigation';
+
+interface FeaturedImageItem {
+  key: string;
+  slug: string;
+  title: string;
+  category: { name: string; slug: string } | null;
+  imageCount: number;
+  position?: number;
+  displayImages: { url: string; variants: ImageVariants | null; position: number }[];
+}
 
 const formatCount = (value: number) => String(value).padStart(2, '0');
 
@@ -24,7 +36,10 @@ const GallerySection = () => {
   const focusRaf2Ref = useRef<number>(0);
   const navigate = useNavigate();
   const location = useLocation();
-  const { data, isLoading } = useGalleryWorks({ featured: true, pageSize: 8 });
+  const { data, isLoading } = useQuery({
+    queryKey: ['gallery-featured-images', 8],
+    queryFn: () => apiClient.get<{ items: FeaturedImageItem[] }>('/gallery/works/featured-images', { params: { limit: 8 } }),
+  });
   const works = useMemo(() => data?.items ?? [], [data]);
   const workCount = works.length;
   const rafRef = useRef<number>(0);
@@ -225,8 +240,12 @@ const GallerySection = () => {
     '&:hover img': { opacity: 1, transform: 'none' },
   };
 
-  const renderCardBody = (work: (typeof works)[number]) => {
-    const isLandscape = getImageAspectRatio(work.coverImageVariants, 4 / 5) >= 1.2;
+  const renderCardBody = (work: FeaturedImageItem) => {
+    const displayImage = work.displayImages[0];
+    const imageUrl = displayImage?.url || '';
+    const imageVariants = displayImage?.variants ?? null;
+    const position = displayImage?.position ?? work.position ?? 1;
+    const isLandscape = getImageAspectRatio(imageVariants, 4 / 5) >= 1.2;
     return (
       <>
         <Box
@@ -244,10 +263,10 @@ const GallerySection = () => {
           }}
         >
           <ResponsiveImage
-            src={getImageSource(work.coverImage, work.coverImageVariants, 'thumbnail')}
-            fallbackSrc={work.coverImage}
-            srcSet={getImageSrcSet(work.coverImageVariants, 'thumbnail')}
-            alt={work.title}
+            src={getImageSource(imageUrl, imageVariants, 'thumbnail')}
+            fallbackSrc={imageUrl}
+            srcSet={getImageSrcSet(imageVariants, 'thumbnail')}
+            alt={`${work.title} ${position}`}
             sizes={isLandscape ? '(min-width: 900px) 691px, 88vw' : '(min-width: 900px) 365px, 76vw'}
             sx={{
               width: '100%',
@@ -260,23 +279,45 @@ const GallerySection = () => {
           />
         </Box>
         <Box className="gallery-caption" sx={{ pt: 1.5, minHeight: 68, bgcolor: 'transparent' }}>
-          <Typography
-            variant="caption"
-            sx={{
-              color: '#8C8C8C',
-              display: 'block',
-              fontSize: '0.75rem',
-              fontWeight: 400,
-              lineHeight: 1.4,
-              minHeight: '1.05rem',
-              letterSpacing: '0.04em',
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-            }}
-          >
-            {work.category?.name || ''}
-          </Typography>
+          <Box sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 1 }}>
+            <Typography
+              variant="caption"
+              sx={{
+                color: '#8C8C8C',
+                display: 'block',
+                fontSize: '0.75rem',
+                fontWeight: 400,
+                lineHeight: 1.4,
+                minHeight: '1.05rem',
+                letterSpacing: '0.04em',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                minWidth: 0,
+              }}
+            >
+              {work.category?.name || ''}
+            </Typography>
+            {work.imageCount > 1 && (
+              <Typography
+                variant="caption"
+                component="span"
+                className="gallery-image-index"
+                sx={{
+                  color: '#8C8C8C',
+                  flexShrink: 0,
+                  fontSize: '0.72rem',
+                  fontWeight: 400,
+                  lineHeight: 1.4,
+                  fontVariantNumeric: 'tabular-nums',
+                  letterSpacing: '0.04em',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {position}/{work.imageCount}
+              </Typography>
+            )}
+          </Box>
           <Typography
             variant="body2"
             sx={{
@@ -400,13 +441,13 @@ const GallerySection = () => {
               />
             : works.map((work) => (
                 <Box
-                  key={work.id}
+                  key={work.key}
                   className="interactable gallery-item"
                   role="button"
                   tabIndex={0}
                   onClick={() => handleWorkClick(work.slug)}
                   onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleWorkClick(work.slug); } }}
-                  sx={getCardSx(getImageAspectRatio(work.coverImageVariants, 4 / 5) >= 1.2)}
+                  sx={getCardSx(getImageAspectRatio(work.displayImages[0]?.variants, 4 / 5) >= 1.2)}
                 >
                   {renderCardBody(work)}
                 </Box>
@@ -516,13 +557,13 @@ const GallerySection = () => {
                 />
               : works.map((work) => (
                   <Box
-                    key={work.id}
+                    key={work.key}
                     className="interactable gallery-item"
                     role="button"
                     tabIndex={0}
                     onClick={() => handleWorkClick(work.slug)}
                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleWorkClick(work.slug); } }}
-                    sx={getCardSx(getImageAspectRatio(work.coverImageVariants, 4 / 5) >= 1.2)}
+                    sx={getCardSx(getImageAspectRatio(work.displayImages[0]?.variants, 4 / 5) >= 1.2)}
                   >
                     {renderCardBody(work)}
                   </Box>

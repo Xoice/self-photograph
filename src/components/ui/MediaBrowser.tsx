@@ -11,9 +11,12 @@ interface MediaBrowserProps {
   open: boolean;
   onClose: () => void;
   onSelect: (url: string) => void;
+  multiple?: boolean;
+  excludeUrls?: string[];
+  onSelectMultiple?: (urls: string[]) => void;
 }
 
-const MediaBrowser = ({ open, onClose, onSelect }: MediaBrowserProps) => {
+const MediaBrowser = ({ open, onClose, onSelect, multiple = false, excludeUrls, onSelectMultiple }: MediaBrowserProps) => {
   const [items, setItems] = useState<MediaItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -23,8 +26,18 @@ const MediaBrowser = ({ open, onClose, onSelect }: MediaBrowserProps) => {
   const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedUrls, setSelectedUrls] = useState<string[]>([]);
+  const [prevOpen, setPrevOpen] = useState(open);
   const [reloadKey, setReloadKey] = useState(0);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) {
+      setSelectedId(null);
+      setSelectedUrls([]);
+    }
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -84,7 +97,18 @@ const MediaBrowser = ({ open, onClose, onSelect }: MediaBrowserProps) => {
     } catch { /* 剪贴板不可用时静默 */ }
   };
 
+  const toggleMultipleUrl = useCallback((url: string) => {
+    setSelectedUrls((prev) => (prev.includes(url) ? prev.filter((u) => u !== url) : [...prev, url]));
+  }, []);
+
+  const confirmMultipleSelect = useCallback(() => {
+    if (selectedUrls.length === 0) return;
+    onSelectMultiple?.(selectedUrls);
+    onClose();
+  }, [onClose, onSelectMultiple, selectedUrls]);
+
   const selectedItem = items.find((it) => it.id === selectedId) || null;
+  const excludedSet = new Set(excludeUrls || []);
   const isSearchActive = Boolean(searchQuery || searchInput.trim());
 
   return (
@@ -164,21 +188,29 @@ const MediaBrowser = ({ open, onClose, onSelect }: MediaBrowserProps) => {
           <>
             <Grid container spacing={2}>
               {items.map((item) => {
-                const isSelected = item.id === selectedId;
+                const isExcluded = multiple && excludedSet.has(item.url);
+                const multipleIndex = multiple ? selectedUrls.indexOf(item.url) : -1;
+                const isSelected = multiple ? multipleIndex >= 0 : item.id === selectedId;
+                const handleCardSelect = () => {
+                  if (isExcluded) return;
+                  if (multiple) toggleMultipleUrl(item.url);
+                  else setSelectedId(item.id);
+                };
                 return (
                   <Grid key={item.id} size={{ xs: 6, sm: 4, md: 3 }}>
                     <Box
                       role="button"
-                      tabIndex={0}
-                      aria-label={`选择图片 ${item.fileName}`}
+                      tabIndex={isExcluded ? -1 : 0}
+                      aria-label={isExcluded ? `${item.fileName} 已在组内` : `选择图片 ${item.fileName}`}
+                      aria-disabled={isExcluded || undefined}
                       aria-pressed={isSelected}
                       data-selected={isSelected ? 'true' : 'false'}
-                      onClick={() => setSelectedId(item.id)}
-                      onDoubleClick={() => confirmSelect(item)}
+                      onClick={handleCardSelect}
+                      onDoubleClick={() => { if (!multiple) confirmSelect(item); }}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') {
                           e.preventDefault();
-                          setSelectedId(item.id);
+                          handleCardSelect();
                         }
                       }}
                       sx={{
@@ -186,12 +218,12 @@ const MediaBrowser = ({ open, onClose, onSelect }: MediaBrowserProps) => {
                         aspectRatio: '1',
                         borderRadius: 1,
                         overflow: 'hidden',
-                        cursor: 'pointer',
+                        cursor: isExcluded ? 'not-allowed' : 'pointer',
                         border: isSelected ? '2px solid #E0A458' : '2px solid transparent',
                         boxSizing: 'border-box',
                         transition: 'all 0.2s',
                         '&:hover': {
-                          borderColor: '#E0A458',
+                          borderColor: isExcluded ? 'transparent' : '#E0A458',
                         },
                       }}
                     >
@@ -206,7 +238,7 @@ const MediaBrowser = ({ open, onClose, onSelect }: MediaBrowserProps) => {
                         srcSet={getImageSrcSet({ original: item.url, thumbnail: item.thumbnailUrl, medium: item.mediumUrl, detail: item.detailUrl }, 'thumbnail')}
                         alt={item.fileName}
                         sizes="(min-width: 900px) 220px, 45vw"
-                        sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                        sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', opacity: isExcluded ? 0.45 : 1 }}
                       />
                       <Box
                         sx={{
@@ -235,7 +267,44 @@ const MediaBrowser = ({ open, onClose, onSelect }: MediaBrowserProps) => {
                             pointerEvents: 'none',
                           }}
                         >
-                          <CheckCircle sx={{ color: '#E0A458', bgcolor: 'rgba(0,0,0,0.6)', borderRadius: '50%' }} />
+                          {multiple ? (
+                            <Box
+                              sx={{
+                                minWidth: 26,
+                                height: 26,
+                                px: 0.5,
+                                borderRadius: '50%',
+                                bgcolor: '#E0A458',
+                                color: '#000',
+                                fontSize: '0.8rem',
+                                fontWeight: 700,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                              }}
+                            >
+                              {multipleIndex + 1}
+                            </Box>
+                          ) : (
+                            <CheckCircle sx={{ color: '#E0A458', bgcolor: 'rgba(0,0,0,0.6)', borderRadius: '50%' }} />
+                          )}
+                        </Box>
+                      )}
+                      {isExcluded && (
+                        <Box
+                          sx={{
+                            position: 'absolute',
+                            inset: 0,
+                            bgcolor: 'rgba(0,0,0,0.4)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            pointerEvents: 'none',
+                          }}
+                        >
+                          <Typography variant="caption" sx={{ bgcolor: 'rgba(0,0,0,0.75)', color: 'text.secondary', px: 1, py: 0.25, borderRadius: '2px' }}>
+                            已在组内
+                          </Typography>
                         </Box>
                       )}
                       <IconButton
@@ -248,7 +317,7 @@ const MediaBrowser = ({ open, onClose, onSelect }: MediaBrowserProps) => {
                         sx={{
                           position: 'absolute',
                           top: 4,
-                          right: 4,
+                          right: multiple && isSelected ? 32 : 4,
                           bgcolor: 'rgba(0,0,0,0.7)',
                           color: 'white',
                           '&:hover': { bgcolor: 'rgba(0,0,0,0.9)' },
@@ -266,7 +335,7 @@ const MediaBrowser = ({ open, onClose, onSelect }: MediaBrowserProps) => {
                 <Pagination
                   count={totalPages}
                   page={page}
-                  onChange={(_, p) => { setPage(p); setSelectedId(null); }}
+                  onChange={(_, p) => { setPage(p); if (!multiple) setSelectedId(null); }}
                   sx={{ '& .MuiPaginationItem-root': { color: 'text.secondary' } }}
                 />
               </Stack>
@@ -275,20 +344,35 @@ const MediaBrowser = ({ open, onClose, onSelect }: MediaBrowserProps) => {
         )}
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
-        {selectedItem && (
+        {multiple ? (
+          <Typography variant="caption" sx={{ color: 'text.secondary', mr: 'auto' }}>
+            {selectedUrls.length > 0 ? `已勾选 ${selectedUrls.length} 张（跨页保留）` : '点击卡片勾选图片，可跨页多选'}
+          </Typography>
+        ) : selectedItem ? (
           <Typography variant="caption" sx={{ color: 'text.secondary', mr: 'auto', maxWidth: '55%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             已选：{selectedItem.fileName}
           </Typography>
-        )}
+        ) : null}
         <Button onClick={onClose} sx={{ textTransform: 'none' }}>取消</Button>
-        <Button
-          variant="contained"
-          disabled={!selectedItem}
-          onClick={() => confirmSelect(selectedItem || undefined)}
-          sx={{ textTransform: 'none', bgcolor: 'primary.main', color: '#000', '&:hover': { bgcolor: 'primary.dark' } }}
-        >
-          选择此图片
-        </Button>
+        {multiple ? (
+          <Button
+            variant="contained"
+            disabled={selectedUrls.length === 0}
+            onClick={confirmMultipleSelect}
+            sx={{ textTransform: 'none', bgcolor: 'primary.main', color: '#000', '&:hover': { bgcolor: 'primary.dark' } }}
+          >
+            {`添加所选 (${selectedUrls.length})`}
+          </Button>
+        ) : (
+          <Button
+            variant="contained"
+            disabled={!selectedItem}
+            onClick={() => confirmSelect(selectedItem || undefined)}
+            sx={{ textTransform: 'none', bgcolor: 'primary.main', color: '#000', '&:hover': { bgcolor: 'primary.dark' } }}
+          >
+            选择此图片
+          </Button>
+        )}
       </DialogActions>
     </Dialog>
   );

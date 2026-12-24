@@ -127,6 +127,7 @@
 说明：
 
 - 公开接口只返回 `isPublished=true` 的作品
+- 返回结构不变（分页按作品），每项仍返回作品封面 `coverImage` / `coverImageVariants`（封面按最终封面规则解析）；首页 Hero 降级背景继续使用该接口
 
 响应示例：
 
@@ -161,9 +162,135 @@
 }
 ```
 
+### 获取首页精选展开图片
+
+`GET /api/v1/gallery/works/featured-images`
+
+公开接口，无需鉴权。返回已发布且作品级 `isFeatured=true`（整组精选总开关开启）作品中勾选了的精选图片展开卡。
+
+查询参数：
+
+| 参数 | 必填 | 默认 | 说明 |
+|------|------|------|------|
+| `limit` | 否 | `8` | 返回展开卡最大数量，范围 `1~50` |
+
+说明：
+
+- 同一组内被选中的多张精选图按组内顺序**相邻排在一起**，组之间按作品 `sortOrder` 排序；总返回卡片数不超过 `limit`。
+- `displayImages` 每项固定含 1 个元素；`position` 为该图在组内 1-based 序号，`imageCount` 为组内图片总数。
+- 旧单图作品（无组图子表记录）在 `isFeatured=true` 时直接以其封面作为唯一精选图返回。
+
+响应示例：
+
+```json
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "items": [
+      {
+        "key": "work-uuid-0",
+        "slug": "silent-ridge",
+        "title": "寂静的山脊",
+        "category": {
+          "name": "风景",
+          "slug": "landscape"
+        },
+        "imageCount": 2,
+        "displayImages": [
+          {
+            "url": "https://example.com/featured-1.jpg",
+            "variants": {
+              "original": "https://example.com/featured-1.jpg",
+              "thumbnail": "https://example.com/featured-1--thumb.webp",
+              "medium": "https://example.com/featured-1--medium.webp",
+              "detail": "https://example.com/featured-1--detail.webp",
+              "width": 1600,
+              "height": 1067
+            },
+            "position": 1
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+### 获取画廊展墙展开项
+
+`GET /api/v1/gallery/works/wall-items`
+
+公开接口，无需鉴权。返回 `/gallery` 展墙使用的作品展开图片卡。
+
+查询参数：
+
+| 参数 | 必填 | 默认 | 说明 |
+|------|------|------|------|
+| `page` | 否 | `1` | 页码 |
+| `pageSize` | 否 | `12` | 每页**作品数**，最大 `50` |
+| `category` | 否 | - | 分类 slug |
+| `tag` | 否 | - | 标签 |
+
+说明：
+
+- **分页按作品数计算**：`pagination.total` / `pagination.totalPages` 是作品维度的值；`totalImages` 为当前筛选条件下展开后的总图片格数。
+- `items` 展开为该页作品要展示的图片卡：封面必出且仅出现 1 次（封面那一格 `inGallery` 固定视为 `true`），加上组内 `inGallery=true` 的其他图片，按组内顺序相邻排列。
+- 此处每项的 `coverImage` / `coverImageVariants` 装的是**这一格那张图**的 URL 与变体，不一定是作品最终封面。
+- `position` 为该图在组内 1-based 序号，`imageCount` 为组内图片总数；`slug` 指向作品详情，同组所有卡片进入同一个详情 URL。
+
+响应示例：
+
+```json
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "items": [
+      {
+        "key": "work-uuid-0",
+        "slug": "silent-ridge",
+        "title": "寂静的山脊",
+        "category": {
+          "name": "风景",
+          "slug": "landscape"
+        },
+        "isFeatured": true,
+        "coverImage": "https://example.com/cover.jpg",
+        "coverImageVariants": {
+          "original": "https://example.com/cover.jpg",
+          "thumbnail": "https://example.com/cover--thumb.webp",
+          "medium": "https://example.com/cover--medium.webp",
+          "detail": "https://example.com/cover--detail.webp",
+          "width": 1600,
+          "height": 1067
+        },
+        "imageCount": 2,
+        "position": 1,
+        "shootDate": "2026-06-01"
+      }
+    ],
+    "pagination": {
+      "page": 1,
+      "pageSize": 12,
+      "total": 1,
+      "totalPages": 1
+    },
+    "totalImages": 2
+  }
+}
+```
+
 ### 获取作品详情
 
 `GET /api/v1/gallery/works/:slug`
+
+字段与组图规则说明：
+
+- `coverImage` / `coverImageVariants`：最终封面。组内封面取指定封面图，未指定或指定图已被移出组时自动回退为组内排序第 1 张。
+- `images`：组内全部图片 URL（按组内 `sortOrder` 顺序）；无组图子表记录的旧单图作品返回 `[coverImage]`。
+- `imageVariants`：与 `images` 按下标一一对应的变体数组（每项含 `original/thumbnail/medium/detail` 与 `width/height`）。
+- `imageCount`：图片总数（无子表记录的旧单图作品为 `1`）。
 
 响应示例：
 
@@ -178,9 +305,37 @@
     "summary": "精选风景作品",
     "description": null,
     "coverImage": "https://picsum.photos/seed/mountains/600/900.jpg",
+    "coverImageVariants": {
+      "original": "https://picsum.photos/seed/mountains/600/900.jpg",
+      "thumbnail": null,
+      "medium": null,
+      "detail": null,
+      "width": null,
+      "height": null
+    },
     "images": [
-      "https://picsum.photos/seed/mountains/600/900.jpg"
+      "https://picsum.photos/seed/mountains/600/900.jpg",
+      "https://picsum.photos/seed/mountains-2/600/900.jpg"
     ],
+    "imageVariants": [
+      {
+        "original": "https://picsum.photos/seed/mountains/600/900.jpg",
+        "thumbnail": null,
+        "medium": null,
+        "detail": null,
+        "width": null,
+        "height": null
+      },
+      {
+        "original": "https://picsum.photos/seed/mountains-2/600/900.jpg",
+        "thumbnail": null,
+        "medium": null,
+        "detail": null,
+        "width": null,
+        "height": null
+      }
+    ],
+    "imageCount": 2,
     "category": {
       "name": "风景",
       "slug": "landscape"
@@ -516,6 +671,8 @@
 - `pageSize`（默认 100）
 - `keyword`（可选，按标题/摘要模糊搜索）
 
+返回项新增 `imageCount`（子表 `GalleryWorkImage` 图片数，`0` 表示未建组的单图作品）。
+
 ### 获取下一个默认排序序号
 
 `GET /api/v1/admin/gallery/works/next-sort-order`
@@ -536,6 +693,17 @@
 - `slug`：待检查的 slug
 - `excludeId`：可选，编辑时排除当前作品自身的 ID
 
+### 获取单个作品详情（后台）
+
+`GET /api/v1/admin/gallery/works/:id`
+
+需 JWT 鉴权。返回单条作品完整字段：
+
+- `id, title, slug, summary, description, coverImage, categoryId, category, tags`（标签名字数组）、`isFeatured, isPublished, sortOrder, publishedAt, shootDate, location, cameraInfo, imageCount`
+- `images: Array<{ id, url, sortOrder, isFeatured, inGallery }>`（按组内 `sortOrder` 排列；未建组时为 `[]`）
+
+> 路由顺序说明：`:id` 详情路由注册在 `works/next-sort-order` 与 `works/check-slug` 之后，不会抢占这两个固定路径。
+
 ### 创建作品
 
 `POST /api/v1/admin/gallery/works`
@@ -545,13 +713,27 @@
 - `title`（必填）、`slug`（必填，唯一）、`summary`（必填）、`coverImage`（必填）
 - `description`（可选）、`thumbnailImage`（可选）、`categoryId`（可选）
 - `shootDate`（可选日期字符串）、`location`（可选）、`cameraInfo`（可选）
-- `isFeatured`（可选布尔）、`isPublished`（可选布尔）、`sortOrder`（可选数字）
+- `isFeatured`（可选布尔，整组精选总开关）、`isPublished`（可选布尔）、`sortOrder`（可选数字）
+- `images`（可选数组，最多 **100** 项）：
+  - `url`（必填字符串，须以 `/uploads/...` 或 `http(s)://` 开头）
+  - `sortOrder`（可选数字）、`isFeatured`（可选布尔，是否上首页精选）、`inGallery`（可选布尔，是否上画廊展墙，默认 `true`）
 
-注意：DTO 未声明 `tags` 字段，传入会被 `forbidNonWhitelisted` 拒绝返回 400。
+组图写入与封面规则：
+
+- 后端按 `images` 数组顺序规范化 `sortOrder = 0..N-1`，并对相同 `url` 去重。
+- 传非空 `images` 时，若 `coverImage` 不在组内则自动改用 `images[0].url` 作为封面；若未显式指定封面或被移出组，封面回退为组内第 1 张。
+- 封面图必定在 `/gallery` 展墙展示（封面对应项的 `inGallery` 固定为 `true`）。
+- 传空数组 `images: []` 表示清空组图、回退为纯单图作品（展示 `coverImage`）。
+
+注意：DTO 未声明 `tags` 字段，传入 `tags` 或任何未声明字段会被 `forbidNonWhitelisted` 拒绝返回 400。
 
 ### 更新作品
 
 `PATCH /api/v1/admin/gallery/works/:id`
+
+字段同 `CreateWorkDto`（全部可选），`images` 结构与校验规则同上（最多 100 项、URL 限 `/uploads/...` 或 `http(s)://`、空数组清空组图回退单图）。
+
+> 排序顺延规则不变：PATCH 未传 `sortOrder` 时作品保持原位置不移动。
 
 ### 删除作品
 
@@ -863,7 +1045,7 @@
 
 说明：
 
-- **引用保护**：删除前会检查该图片 `url` 是否被以下位置引用——作品封面或缩略图（`GalleryWork.coverImage` / `thumbnailImage`）、研学封面（`Workshop.coverImage`）、站点简介肖像（`SiteConfig.bioImage`）
+- **引用保护**：删除前会检查该图片 `url` 是否被以下位置引用——作品封面或缩略图（`GalleryWork.coverImage` / `thumbnailImage`）、作品组图图片（`gallery_work_images.url`，即使不是封面，只要被组图引用即拦截）、研学封面（`Workshop.coverImage`）、站点简介肖像（`SiteConfig.bioImage`）
 - 若存在引用，返回 `409 Conflict`（`code: 40901`），`message` 列出具体引用位置（如“该图片正被引用（作品：xxx）…”），**不会删除数据库记录或磁盘文件**
 - 仅当无任何引用时才删除记录，并同步清理磁盘原图与 `--thumb.webp` / `--medium.webp` / `--detail.webp` 变体文件
 
@@ -900,40 +1082,43 @@
 
 1. `GET /api/v1/site/config`
 2. `GET /api/v1/gallery/categories`
-3. `GET /api/v1/gallery/works`
-4. `GET /api/v1/gallery/works/:slug`
-5. `GET /api/v1/videos`
-6. `GET /api/v1/workshops`
-7. `GET /api/v1/workshops/:slug`
-8. `POST /api/v1/leads/contact`
-9. `POST /api/v1/leads/workshop-enrollments`
+3. `GET /api/v1/gallery/works`（Hero 降级背景等作品级列表）
+4. `GET /api/v1/gallery/works/featured-images`（首页精选画廊横滚）
+5. `GET /api/v1/gallery/works/wall-items`（`/gallery` 展墙）
+6. `GET /api/v1/gallery/works/:slug`
+7. `GET /api/v1/videos`
+8. `GET /api/v1/workshops`
+9. `GET /api/v1/workshops/:slug`
+10. `POST /api/v1/leads/contact`
+11. `POST /api/v1/leads/workshop-enrollments`
 
 ### 后台
 
-10. `POST /api/v1/admin/auth/login`
-11. `GET /api/v1/admin/auth/me`
-12. `GET /api/v1/admin/gallery/works`
-13. `POST /api/v1/admin/gallery/works`
-14. `PATCH /api/v1/admin/gallery/works/:id`
-15. `DELETE /api/v1/admin/gallery/works/:id`
-16. `GET /api/v1/admin/gallery/categories`
-17. `POST /api/v1/admin/gallery/categories`
-18. `PATCH /api/v1/admin/gallery/categories/:id`
-19. `DELETE /api/v1/admin/gallery/categories/:id`
-20. `GET /api/v1/admin/videos`
-21. `POST /api/v1/admin/videos`
-22. `PATCH /api/v1/admin/videos/:id`
-23. `DELETE /api/v1/admin/videos/:id`
-24. `GET /api/v1/admin/workshops`
-25. `POST /api/v1/admin/workshops`
-26. `PATCH /api/v1/admin/workshops/:id`
-27. `DELETE /api/v1/admin/workshops/:id`
-28. `GET /api/v1/admin/leads/contact`
-29. `PATCH /api/v1/admin/leads/contact/:id/status`
-30. `GET /api/v1/admin/leads/workshop-enrollments`
-31. `PATCH /api/v1/admin/leads/workshop-enrollments/:id/status`
-32. `GET /api/v1/admin/media`
-33. `POST /api/v1/admin/media/upload`
-34. `PATCH /api/v1/admin/media/:id`
-35. `DELETE /api/v1/admin/media/:id`
-36. `POST /api/v1/admin/media/generate-variants`
+12. `POST /api/v1/admin/auth/login`
+13. `GET /api/v1/admin/auth/me`
+14. `GET /api/v1/admin/gallery/works`
+15. `GET /api/v1/admin/gallery/works/:id`
+16. `POST /api/v1/admin/gallery/works`
+17. `PATCH /api/v1/admin/gallery/works/:id`
+18. `DELETE /api/v1/admin/gallery/works/:id`
+19. `GET /api/v1/admin/gallery/categories`
+20. `POST /api/v1/admin/gallery/categories`
+21. `PATCH /api/v1/admin/gallery/categories/:id`
+22. `DELETE /api/v1/admin/gallery/categories/:id`
+23. `GET /api/v1/admin/videos`
+24. `POST /api/v1/admin/videos`
+25. `PATCH /api/v1/admin/videos/:id`
+26. `DELETE /api/v1/admin/videos/:id`
+27. `GET /api/v1/admin/workshops`
+28. `POST /api/v1/admin/workshops`
+29. `PATCH /api/v1/admin/workshops/:id`
+30. `DELETE /api/v1/admin/workshops/:id`
+31. `GET /api/v1/admin/leads/contact`
+32. `PATCH /api/v1/admin/leads/contact/:id/status`
+33. `GET /api/v1/admin/leads/workshop-enrollments`
+34. `PATCH /api/v1/admin/leads/workshop-enrollments/:id/status`
+35. `GET /api/v1/admin/media`
+36. `POST /api/v1/admin/media/upload`
+37. `PATCH /api/v1/admin/media/:id`
+38. `DELETE /api/v1/admin/media/:id`
+39. `POST /api/v1/admin/media/generate-variants`

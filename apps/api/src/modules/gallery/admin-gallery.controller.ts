@@ -41,6 +41,11 @@ export class AdminGalleryController {
     return this.galleryService.getNextWorkSortOrder();
   }
 
+  @Get('works/:id')
+  async getWorkById(@Param('id', ParseUUIDPipe) id: string) {
+    return this.galleryService.getAdminWorkById(id);
+  }
+
   @Get('works')
   async getWorks(@Query('page') page?: string, @Query('pageSize') pageSize?: string, @Query('keyword') keyword?: string) {
     return this.galleryService.getWorks(

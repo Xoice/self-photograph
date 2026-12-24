@@ -2,8 +2,10 @@ import { useRef } from 'react';
 import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { Box, Typography, Container, Skeleton, Link, Button, Pagination, LinearProgress } from '@mui/material';
 import { useGSAP } from '@gsap/react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { gsap } from '@/utils/gsap';
-import { useGalleryWorks } from '@/hooks/useGalleryWorks';
+import apiClient from '@/api/client';
+import type { ImageVariants } from '@/types/api';
 import { useGalleryCategories } from '@/hooks/useGalleryCategories';
 import SEOHead from '@/components/ui/SEOHead';
 import ResponsiveImage from '@/components/ui/ResponsiveImage';
@@ -12,6 +14,26 @@ import { getImageAspectRatio, getImageSource, getImageSrcSet } from '@/utils/ima
 import { prefersReducedMotion } from '@/utils/motion';
 import { getFriendlyErrorMessage } from '@/utils/error';
 import { canGoBackInApp, goBackWithFallback } from '@/utils/navigation';
+
+interface GalleryWallItem {
+  key: string;
+  slug: string;
+  title: string;
+  category: { name: string; slug: string } | null;
+  isFeatured: boolean;
+  coverImage: string;
+  coverImageVariants: ImageVariants | null;
+  imageCount: number;
+  position: number;
+  shootDate?: string | null;
+  publishedAt?: string | null;
+}
+
+interface GalleryWallResponse {
+  items: GalleryWallItem[];
+  pagination: { page: number; pageSize: number; total: number; totalPages: number };
+  totalImages: number;
+}
 
 const PAGE_SIZE = 12;
 
@@ -25,10 +47,17 @@ const GalleryListPage = () => {
   const rawPage = Number.parseInt(searchParams.get('page') || '1', 10);
   const currentPage = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1;
   const { data: categories = [] } = useGalleryCategories();
-  const { data, isLoading, isFetching, isError, error, refetch } = useGalleryWorks({
-    page: currentPage,
-    pageSize: PAGE_SIZE,
-    category: currentCategory || undefined,
+  const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
+    queryKey: ['gallery-wall-items', { page: currentPage, pageSize: PAGE_SIZE, category: currentCategory }],
+    queryFn: () =>
+      apiClient.get<GalleryWallResponse>('/gallery/works/wall-items', {
+        params: {
+          page: currentPage,
+          pageSize: PAGE_SIZE,
+          ...(currentCategory ? { category: currentCategory } : {}),
+        },
+      }),
+    placeholderData: keepPreviousData,
   });
   const works = data?.items ?? [];
   const pagination = data?.pagination;
@@ -248,13 +277,18 @@ const GalleryListPage = () => {
             {works.map((work, index) => {
               const ratio = Math.min(3, Math.max(0.65, getImageAspectRatio(work.coverImageVariants, 4 / 5)));
               const year = (work.shootDate || work.publishedAt || '').slice(0, 4);
-              const meta = [work.category?.name, /^\d{4}$/.test(year) ? year : ''].filter(Boolean).join(' · ');
+              const meta = [
+                work.category?.name,
+                /^\d{4}$/.test(year) ? year : '',
+                work.imageCount > 1 ? `${work.position}/${work.imageCount}` : '',
+              ].filter(Boolean).join(' · ');
 
               return (
                 <Box
-                  key={work.id}
+                  key={work.key}
                   className="gallery-grid-item interactable"
                   data-work-slug={work.slug}
+                  data-image-key={work.key}
                   role="link"
                   tabIndex={0}
                   aria-label={`查看作品：${work.title}`}
