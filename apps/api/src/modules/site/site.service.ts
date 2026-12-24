@@ -15,7 +15,7 @@ export class SiteService {
     const bioMedia = config.bioImage
       ? await this.prisma.mediaAsset.findFirst({
           where: { url: config.bioImage },
-          select: { url: true, thumbnailUrl: true, mediumUrl: true, detailUrl: true },
+          select: { url: true, thumbnailUrl: true, mediumUrl: true, detailUrl: true, width: true, height: true },
         })
       : null;
     return {
@@ -29,6 +29,8 @@ export class SiteService {
         thumbnail: bioMedia.thumbnailUrl,
         medium: bioMedia.mediumUrl,
         detail: bioMedia.detailUrl,
+        width: bioMedia.width,
+        height: bioMedia.height,
       }]] : [])),
       contact: {
         phone: config.contactPhone,

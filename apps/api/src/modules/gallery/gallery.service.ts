@@ -1,4 +1,4 @@
-﻿import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 
 import { sanitizeHtml } from '../../common/utils/sanitize';
@@ -158,12 +158,14 @@ export class GalleryService {
     ]);
     const media = await this.prisma.mediaAsset.findMany({
       where: { url: { in: items.map((w) => w.coverImage) } },
-      select: { url: true, thumbnailUrl: true, mediumUrl: true, detailUrl: true },
+      select: { url: true, thumbnailUrl: true, mediumUrl: true, detailUrl: true, width: true, height: true },
     });
     const variantsByOriginal = new Map(media.map((m) => [m.url, {
       thumbnail: m.thumbnailUrl,
       medium: m.mediumUrl,
       detail: m.detailUrl,
+      width: m.width,
+      height: m.height,
     }]));
 
     return {
@@ -205,12 +207,14 @@ export class GalleryService {
     const imageUrls = [work.coverImage].filter((url): url is string => Boolean(url));
     const media = await this.prisma.mediaAsset.findMany({
       where: { url: { in: imageUrls } },
-      select: { url: true, thumbnailUrl: true, mediumUrl: true, detailUrl: true },
+      select: { url: true, thumbnailUrl: true, mediumUrl: true, detailUrl: true, width: true, height: true },
     });
     const variantsByOriginal = new Map(media.map((m) => [m.url, {
       thumbnail: m.thumbnailUrl,
       medium: m.mediumUrl,
       detail: m.detailUrl,
+      width: m.width,
+      height: m.height,
     }]));
     return {
       id: work.id,

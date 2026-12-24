@@ -55,3 +55,19 @@ export function getImageSrcSet(
     ? candidates.map((item) => ({ url: item.url!, width: item.width }))
     : undefined;
 }
+
+/**
+ * 从变体元数据或作品信息中获取原图宽高比（width / height）。
+ * 优先读 variants.width / variants.height，未提供时返回 fallback（默认 4/5 竖幅）。
+ */
+export function getImageAspectRatio(
+  variants?: ImageVariants | null,
+  fallback = 4 / 5,
+): number {
+  const w = variants?.width;
+  const h = variants?.height;
+  if (typeof w === 'number' && w > 0 && typeof h === 'number' && h > 0) {
+    return w / h;
+  }
+  return fallback;
+}

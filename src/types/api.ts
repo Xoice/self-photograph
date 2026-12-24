@@ -46,6 +46,8 @@ export interface ImageVariants {
   thumbnail: string | null;
   medium: string | null;
   detail: string | null;
+  width?: number | null;
+  height?: number | null;
 }
 
 export interface GalleryCategory {

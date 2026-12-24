@@ -42,12 +42,14 @@ export class VideosService {
     ]);
     const media = await this.prisma.mediaAsset.findMany({
       where: { url: { in: items.map((v) => v.coverImage).filter((url): url is string => Boolean(url)) } },
-      select: { url: true, thumbnailUrl: true, mediumUrl: true, detailUrl: true },
+      select: { url: true, thumbnailUrl: true, mediumUrl: true, detailUrl: true, width: true, height: true },
     });
     const variantsByOriginal = new Map(media.map((m) => [m.url, {
       thumbnail: m.thumbnailUrl,
       medium: m.mediumUrl,
       detail: m.detailUrl,
+      width: m.width,
+      height: m.height,
     }]));
 
     return {

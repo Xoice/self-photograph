@@ -64,12 +64,14 @@ export class WorkshopsService {
     ]);
     const media = await this.prisma.mediaAsset.findMany({
       where: { url: { in: items.map((w) => w.coverImage).filter((url): url is string => Boolean(url)) } },
-      select: { url: true, thumbnailUrl: true, mediumUrl: true, detailUrl: true },
+      select: { url: true, thumbnailUrl: true, mediumUrl: true, detailUrl: true, width: true, height: true },
     });
     const variantsByOriginal = new Map(media.map((m) => [m.url, {
       thumbnail: m.thumbnailUrl,
       medium: m.mediumUrl,
       detail: m.detailUrl,
+      width: m.width,
+      height: m.height,
     }]));
 
     return {
@@ -119,12 +121,14 @@ export class WorkshopsService {
 
     const media = workshop.coverImage ? await this.prisma.mediaAsset.findFirst({
       where: { url: workshop.coverImage },
-      select: { url: true, thumbnailUrl: true, mediumUrl: true, detailUrl: true },
+      select: { url: true, thumbnailUrl: true, mediumUrl: true, detailUrl: true, width: true, height: true },
     }) : null;
     const variantsByOriginal = new Map(media ? [[media.url, {
       thumbnail: media.thumbnailUrl,
       medium: media.mediumUrl,
       detail: media.detailUrl,
+      width: media.width,
+      height: media.height,
     }]] : []);
 
     const siteConfig = await this.prisma.siteConfig.findFirst();
