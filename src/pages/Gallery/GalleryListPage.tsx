@@ -82,7 +82,7 @@ const GalleryListPage = () => {
   ];
 
   return (
-    <Box ref={containerRef} sx={{ minHeight: '100vh', bgcolor: '#050505', pt: { xs: 8.5, md: 9 }, pb: { xs: 8, md: 10 } }}>
+    <Box ref={containerRef} sx={{ minHeight: '100vh', bgcolor: '#050505', pt: { xs: 13, md: 14 }, pb: { xs: 8, md: 10 } }}>
       <SEOHead title="画廊" description="精选作品集。在这里，光影不再是物理现象，而是叙事的语言。" url="/gallery" />
       <Container maxWidth="xl">
         <Link

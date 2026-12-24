@@ -350,7 +350,7 @@ const WorkshopDetailPage = () => {
   ];
 
   return (
-    <Box ref={containerRef} sx={{ bgcolor: 'background.default', minHeight: '100vh', pt: { xs: 9.5, md: 10.5 }, pb: { xs: 8, md: 10 } }}>
+    <Box ref={containerRef} sx={{ bgcolor: 'background.default', minHeight: '100vh', pt: { xs: 13, md: 14 }, pb: { xs: 8, md: 10 } }}>
       <SEOHead
         title={workshop.title}
         description={workshop.summary}

@@ -128,7 +128,7 @@ const WorkDetailPage = () => {
   };
 
   return (
-    <Box sx={{ bgcolor: '#050505', minHeight: '100vh', pt: { xs: '72px', md: '80px' }, pb: { xs: 10, md: 14 }, overflowX: 'clip' }}>
+    <Box sx={{ bgcolor: '#050505', minHeight: '100vh', pt: { xs: 13, md: 14 }, pb: { xs: 10, md: 14 }, overflowX: 'clip' }}>
       <SEOHead
         title={work.title}
         description={work.summary}

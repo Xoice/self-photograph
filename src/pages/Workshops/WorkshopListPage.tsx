@@ -64,7 +64,7 @@ const WorkshopListPage = () => {
   }, { scope: containerRef, dependencies: [workshops.length] });
 
   return (
-    <Box ref={containerRef} sx={{ minHeight: '100vh', bgcolor: 'background.default', pt: { xs: 9.5, md: 11 }, pb: { xs: 8, md: 10 } }}>
+    <Box ref={containerRef} sx={{ minHeight: '100vh', bgcolor: 'background.default', pt: { xs: 13, md: 14 }, pb: { xs: 8, md: 10 } }}>
       <SEOHead title="摄影研学" description="深入自然与文化的摄影研学之旅。" url="/workshops" />
       <Container maxWidth="xl">
         <Button
