@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Box, Typography, Container, Grid, Skeleton, Stack, Button } from '@mui/material';
 import { ArrowBack, PhotoCamera } from '@mui/icons-material';
 import { useGSAP } from '@gsap/react';
@@ -41,6 +41,7 @@ const formatListDateRange = (startDate?: string | null, endDate?: string | null)
 const WorkshopListPage = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+  const location = useLocation();
   const { data, isLoading, isError, refetch } = useWorkshops({ pageSize: 100 });
   const workshops = data?.items ?? [];
 
@@ -134,8 +135,8 @@ const WorkshopListPage = () => {
                     className="workshop-grid-item interactable"
                     role="button"
                     tabIndex={0}
-                    onClick={() => navigate(`/workshops/${ws.slug}`)}
-                    onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate(`/workshops/${ws.slug}`); } }}
+                    onClick={() => navigate(`/workshops/${ws.slug}`, { state: { from: `${location.pathname}${location.search}` } })}
+                    onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate(`/workshops/${ws.slug}`, { state: { from: `${location.pathname}${location.search}` } }); } }}
                     sx={{
                       bgcolor: '#101010',
                       border: '1px solid rgba(234,234,234,0.08)',

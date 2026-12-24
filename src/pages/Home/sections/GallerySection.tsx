@@ -3,7 +3,7 @@ import type { FocusEvent } from 'react';
 import { Box, Typography, Container, Button } from '@mui/material';
 import { PhotoLibraryOutlined } from '@mui/icons-material';
 import { useGalleryWorks } from '@/hooks/useGalleryWorks';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import ResponsiveImage from '@/components/ui/ResponsiveImage';
 import { getImageSource, getImageSrcSet, getImageAspectRatio } from '@/utils/imageVariants';
 import SectionSkeleton from '@/components/ui/SectionSkeleton';
@@ -23,6 +23,7 @@ const GallerySection = () => {
   const focusRafRef = useRef<number>(0);
   const focusRaf2Ref = useRef<number>(0);
   const navigate = useNavigate();
+  const location = useLocation();
   const { data, isLoading } = useGalleryWorks({ featured: true, pageSize: 8 });
   const works = useMemo(() => data?.items ?? [], [data]);
   const workCount = works.length;
@@ -187,7 +188,7 @@ const GallerySection = () => {
   }, [works, isLoading, updateHorizontalScroll, handleMobileScroll]);
 
   const handleWorkClick = (slug: string) => {
-    navigate(`/gallery/${slug}`);
+    navigate(`/gallery/${slug}`, { state: { from: location.pathname + location.search + location.hash } });
   };
 
   const cardFrameSx = {

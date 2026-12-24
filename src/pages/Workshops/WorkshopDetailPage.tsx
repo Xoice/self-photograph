@@ -1,4 +1,5 @@
-import { useParams, useNavigate } from 'react-router-dom';
+import { goBackWithFallback } from '@/utils/navigation';
+import { useParams, useNavigate , useLocation } from 'react-router-dom';
 import { Box, Typography, Container, Grid, Button, Skeleton, Alert, Stack, Link, IconButton, Snackbar, Collapse } from '@mui/material';
 import { ArrowBack, ExpandMore, ContentCopy, Check } from '@mui/icons-material';
 import { useRef, useState, useCallback, useEffect, useMemo, type ReactNode } from 'react';
@@ -157,6 +158,7 @@ const WorkshopDetailPage = () => {
   const { slug } = useParams<{ slug: string }>();
   const containerRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+  const location = useLocation();
   const { data: workshop, isLoading, isError, error, refetch } = useWorkshop(slug || '');
   const [enrollOpen, setEnrollOpen] = useState(false);
   const [wechatCopied, setWechatCopied] = useState(false);
@@ -239,6 +241,10 @@ const WorkshopDetailPage = () => {
     );
   }, { scope: containerRef, dependencies: [workshop] });
 
+  const fromState = (location.state as { from?: unknown } | null)?.from;
+  const fromUrl = typeof fromState === 'string' && (fromState.startsWith('/workshops') || fromState.startsWith('/#') || fromState === '/') ? fromState : '/workshops';
+  const handleBackToOrigin = () => goBackWithFallback(navigate, fromUrl);
+
   if (isLoading) {
     return (
       <Box sx={{ bgcolor: 'background.default', minHeight: '100vh', pt: { xs: 10, md: 12 }, pb: { xs: 8, md: 10 } }}>
@@ -262,7 +268,7 @@ const WorkshopDetailPage = () => {
           <Stack direction="row" spacing={3} sx={{ mb: 5 }}>
             <Button
               variant="text"
-              onClick={() => navigate('/workshops')}
+              onClick={() => goBackWithFallback(navigate, fromUrl)}
               startIcon={<ArrowBack sx={{ fontSize: 16 }} />}
               sx={{ ...plainTextButtonSx, color: '#9E9E9E', fontSize: '0.85rem', p: 0, minWidth: 0, '&:hover': { ...plainTextButtonSx['&:hover'], color: '#EAEAEA' } }}
             >
@@ -355,7 +361,7 @@ const WorkshopDetailPage = () => {
       <Container maxWidth="lg">
         <Button
           variant="text"
-          onClick={() => navigate('/workshops')}
+          onClick={handleBackToOrigin}
           startIcon={<ArrowBack sx={{ fontSize: 16 }} />}
           sx={{
             ...plainTextButtonSx,

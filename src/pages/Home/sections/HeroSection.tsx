@@ -379,7 +379,7 @@ const HeroSection = () => {
           type="button"
           className="hero-featured-preview"
           aria-label={`查看精选作品：${featuredWork.title}`}
-          onClick={() => navigate(`/gallery/${featuredWork.slug}`)}
+          onClick={() => navigate(`/gallery/${featuredWork.slug}`, { state: { from: `${location.pathname}${location.search}${location.hash || '#hero'}` } })}
           sx={{
             display: { xs: 'none', lg: 'block' },
             position: 'absolute',

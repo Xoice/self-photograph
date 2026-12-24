@@ -8,6 +8,7 @@ import ShareButton from '@/components/ui/ShareButton';
 import Lightbox from '@/components/ui/Lightbox';
 import ResponsiveImage from '@/components/ui/ResponsiveImage';
 import { getImageSource, getImageSrcSet, getImageAspectRatio } from '@/utils/imageVariants';
+import { goBackWithFallback } from '@/utils/navigation';
 import { getFriendlyErrorMessage } from '@/utils/error';
 
 const formatShootDate = (value?: string | null) => {
@@ -21,7 +22,7 @@ const WorkDetailPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const fromState = (location.state as { from?: unknown } | null)?.from;
-  const fromGallery = typeof fromState === 'string' && fromState.startsWith('/gallery') ? fromState : '/gallery';
+  const fromGallery = typeof fromState === 'string' && (fromState.startsWith('/gallery') || fromState.startsWith('/#') || fromState === '/') ? fromState : '/gallery';
   const { data: work, isLoading, isError, error, refetch } = useGalleryWork(slug || '');
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
@@ -64,7 +65,7 @@ const WorkDetailPage = () => {
           <Stack direction="row" spacing={2} sx={{ mb: 4 }}>
             <Button
               variant="text"
-              onClick={() => navigate(fromGallery)}
+              onClick={() => goBackWithFallback(navigate, fromGallery)}
               startIcon={<ArrowBack />}
               sx={{ color: 'text.secondary', borderRadius: 0 }}
             >
@@ -144,7 +145,7 @@ const WorkDetailPage = () => {
           <Box
             component="button"
             type="button"
-            onClick={() => navigate(fromGallery)}
+            onClick={() => goBackWithFallback(navigate, fromGallery)}
             sx={{
               display: 'inline-flex',
               alignItems: 'center',

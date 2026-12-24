@@ -7,6 +7,7 @@ import {
   getElementScrollTop,
   scrollToPositionImmediate,
   scrollToElement,
+  markAppHistoryEntry,
 } from '../utils/navigation';
 
 const storageKeyFor = (key: string) => `scroll-pos:${key}`;
@@ -51,6 +52,7 @@ const ScrollToTop = () => {
 
   useEffect(() => {
     currentKeyRef.current = key;
+    markAppHistoryEntry();
     const prevPathname = prevPathnameRef.current;
     prevPathnameRef.current = pathname;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -59,7 +61,51 @@ const ScrollToTop = () => {
     let rafId = 0;
     const timers: number[] = [];
 
-    if (hash) {
+    // 历史回退（POP，含浏览器后退与详情页「返回」按钮触发的 navigate(-1)）：
+    // 优先按原 history key 精确恢复离开前的滚动位置——即便 URL 带 #hash（例如首页横滚中段 /#gallery），
+    // 也应回到点进去时的位置而非锚点起点。
+    let storedPosRaw: string | null = null;
+    try {
+      storedPosRaw = navigationType === 'POP' ? sessionStorage.getItem(storageKeyFor(key)) : null;
+    } catch {
+      storedPosRaw = null;
+    }
+    const hasStoredPos = storedPosRaw !== null && Number.isFinite(Number(storedPosRaw));
+
+    if (navigationType === 'POP' && hasStoredPos) {
+      const targetY = Math.max(0, Number(storedPosRaw));
+      let userInterrupted = false;
+      const markUserInterrupt = () => { userInterrupted = true; };
+      window.addEventListener('wheel', markUserInterrupt, { passive: true });
+      window.addEventListener('touchstart', markUserInterrupt, { passive: true });
+
+      // 在持续校准窗口内，只要位置偏离目标超过容差就拉回（防止异步数据/DOM 撑开或路由过渡挤偏），
+      // 一旦用户主动滚轮/触摸滑动立即停止干预，把控制权还给用户。
+      const attemptRestore = () => {
+        if (cancelled || userInterrupted) return;
+        if (Math.abs(window.scrollY - targetY) <= 5) return;
+        scrollToPositionImmediate(targetY);
+      };
+
+      attemptRestore();
+      rafId = requestAnimationFrame(() => {
+        attemptRestore();
+        rafId = requestAnimationFrame(attemptRestore);
+      });
+      [40, 100, 180, 300, 450, 650, 900].forEach((delay) => {
+        timers.push(window.setTimeout(attemptRestore, delay));
+      });
+      let resizeObserver: ResizeObserver | undefined;
+      if (typeof ResizeObserver !== 'undefined' && targetY > 0) {
+        resizeObserver = new ResizeObserver(attemptRestore);
+        resizeObserver.observe(document.documentElement);
+      }
+      timers.push(window.setTimeout(() => {
+        resizeObserver?.disconnect();
+        window.removeEventListener('wheel', markUserInterrupt);
+        window.removeEventListener('touchstart', markUserInterrupt);
+      }, 2000));
+    } else if (hash) {
       const id = decodeURIComponent(hash.replace(/^#/, ''));
       const startTime = performance.now();
       const isCrossPage = prevPathname !== pathname;

@@ -2,7 +2,7 @@ import { Box, Typography, Container, Button, Stack, Grid, Link } from '@mui/mate
 import { CalendarToday, LocationOn, PhotoCameraOutlined, SchoolOutlined } from '@mui/icons-material';
 import TagChip from '@/components/ui/TagChip';
 import { useRef, useEffect } from 'react';
-import { useNavigate, Link as RouterLink } from 'react-router-dom';
+import { useNavigate, useLocation, Link as RouterLink } from 'react-router-dom';
 import { useGSAP } from '@gsap/react';
 import { gsap, ScrollTrigger } from '@/utils/gsap';
 import { useWorkshops } from '@/hooks/useWorkshops';
@@ -80,6 +80,7 @@ const PriceLabel = ({ priceText, compact = false }: { priceText: string; compact
 const PhotographyStudy = () => {
   const sectionRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+  const location = useLocation();
   const { data, isLoading } = useWorkshops({ featured: true, pageSize: 2 });
   const workshops = data?.items ?? [];
   const heroWorkshop = workshops[0];
@@ -145,7 +146,7 @@ const PhotographyStudy = () => {
   }, []);
 
   const handleCardClick = (slug: string) => {
-    navigate(`/workshops/${slug}`);
+    navigate(`/workshops/${slug}`, { state: { from: location.pathname + location.search + location.hash || '/#photographystudy' } });
   };
 
   const isOpen = (status: WorkshopStatus) => status === 'registration_open';
