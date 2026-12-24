@@ -7,8 +7,8 @@ const xoiceTheme = createTheme({
       main: '#E0A458',
     },
     background: {
-      default: '#050505',
-      paper: '#080808',
+      default: '#060606',
+      paper: '#101010',
     },
     text: {
       primary: '#EAEAEA',
@@ -59,10 +59,32 @@ const xoiceTheme = createTheme({
         },
       },
     },
+    MuiPaper: {
+      styleOverrides: {
+        root: {
+          backgroundImage: 'none',
+        },
+      },
+    },
+    MuiCard: {
+      defaultProps: {
+        elevation: 0,
+      },
+      styleOverrides: {
+        root: {
+          backgroundImage: 'none',
+          borderRadius: 0,
+        },
+      },
+    },
     MuiDialog: {
       styleOverrides: {
         paper: {
           cursor: 'auto',
+          backgroundImage: 'none',
+          bgcolor: '#101010',
+          border: '1px solid rgba(255,255,255,0.1)',
+          borderRadius: 0,
         },
       },
     },
@@ -110,37 +132,47 @@ const xoiceTheme = createTheme({
           textTransform: 'none',
           fontWeight: 500,
           letterSpacing: '0.04em',
-          padding: '0.75rem 1.75rem',
-          border: '1px solid #EAEAEA',
-          color: '#EAEAEA',
-          fontSize: '0.85rem',
-          transition: 'all 0.25s cubic-bezier(0.165, 0.84, 0.44, 1)',
-          '&:hover': {
-            backgroundColor: '#EAEAEA',
-            color: '#050505',
-            borderColor: '#EAEAEA',
-          },
+          fontSize: '0.875rem',
+          padding: '0.625rem 1.5rem',
+          transition: 'background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease',
         },
         contained: {
-          border: 'none',
+          border: '1px solid transparent',
           bgcolor: 'primary.main',
-          color: '#050505',
+          color: '#0A0A0A',
           '&:hover': {
-            bgcolor: 'primary.main',
-            filter: 'brightness(1.1)',
-            boxShadow: '0 0 20px rgba(224,164,88,0.3)',
+            bgcolor: '#E8B269',
+            boxShadow: 'none',
           },
           '&.Mui-disabled': {
-            bgcolor: 'rgba(224,164,88,0.3)',
-            color: 'rgba(0,0,0,0.5)',
+            bgcolor: 'rgba(224,164,88,0.25)',
+            color: 'rgba(255,255,255,0.5)',
+            border: '1px solid transparent',
           },
         },
         outlined: {
-          borderColor: 'rgba(234,234,234,0.2)',
+          border: '1px solid rgba(234,234,234,0.24)',
+          color: '#EAEAEA',
+          bgcolor: 'transparent',
           '&:hover': {
             borderColor: 'primary.main',
-            bgcolor: 'rgba(224,164,88,0.08)',
+            bgcolor: 'rgba(224,164,88,0.06)',
             color: 'primary.main',
+          },
+        },
+        text: {
+          border: 'none',
+          bgcolor: 'transparent',
+          color: 'text.secondary',
+          padding: '0.5rem 0.75rem',
+          '&:hover': {
+            bgcolor: 'rgba(255,255,255,0.05)',
+            color: 'primary.main',
+            border: 'none',
+          },
+          '&.MuiButton-colorError, &.MuiButton-colorError:hover': {
+            color: '#E08E86',
+            bgcolor: 'transparent',
           },
         },
       },
