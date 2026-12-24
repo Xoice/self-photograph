@@ -1,32 +1,131 @@
 import { useParams, useNavigate } from 'react-router-dom';
-import { Box, Typography, Container, Card, CardContent, Grid, Button, Chip, Skeleton, Alert, Stack, Link, IconButton, Snackbar } from '@mui/material';
-import { CalendarToday, LocationOn, People, CheckCircle, ArrowBack, Phone, Email, Chat, ExpandMore, ExpandLess, ContentCopy, Check } from '@mui/icons-material';
-import { LinearProgress, Collapse } from '@mui/material';
-import { useRef, useState, useCallback, useEffect, useMemo } from 'react';
+import { Box, Typography, Container, Grid, Button, Skeleton, Alert, Stack, Link, IconButton, Snackbar, Collapse } from '@mui/material';
+import { ArrowBack, ExpandMore, ContentCopy, Check } from '@mui/icons-material';
+import { useRef, useState, useCallback, useEffect, useMemo, type ReactNode } from 'react';
 import { useGSAP } from '@gsap/react';
 import { gsap } from '@/utils/gsap';
 import { useWorkshop } from '@/hooks/useWorkshop';
 import SEOHead from '@/components/ui/SEOHead';
 import ShareButton from '@/components/ui/ShareButton';
 import EnrollmentDialog from '@/components/ui/EnrollmentDialog';
-import { getImageSource } from '@/utils/imageVariants';
+import { getImageSource, getImageSrcSet, getImageAspectRatio, isPlaceholderImage } from '@/utils/imageVariants';
 import { prefersReducedMotion } from '@/utils/motion';
 import { getFriendlyErrorMessage } from '@/utils/error';
 
-const formatDate = (dateStr?: string | null) => {
+const formatCompactDate = (dateStr?: string | null) => {
   if (!dateStr) return '';
   const d = new Date(dateStr);
   if (isNaN(d.getTime())) return '';
-  return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}.${mm}.${dd}`;
 };
 
 const formatDateRange = (startDate?: string | null, endDate?: string | null) => {
-  const start = formatDate(startDate);
-  const end = formatDate(endDate);
-  if (start && end) return `${start} - ${end}`;
+  const start = formatCompactDate(startDate);
+  const end = formatCompactDate(endDate);
+  if (start && end) {
+    if (start.slice(0, 4) === end.slice(0, 4)) return `${start} – ${end.slice(5)}`;
+    return `${start} – ${end}`;
+  }
   if (start) return `${start} 起`;
   if (end) return `截至 ${end}`;
   return '日期待定';
+};
+
+const renderProtectedTitle = (title: string): ReactNode[] => {
+  const parts = title.split(/("[^"]+"|“[^”]+”)/g);
+  return parts.filter(Boolean).map((part, idx) => {
+    const isQuoted = /^["“][\s\S]+["”]$/.test(part);
+    if (!isQuoted) return part;
+    const inner = part.replace(/^["“]|["”]$/g, '');
+    return (
+      <Box component="span" key={idx} sx={{ whiteSpace: 'nowrap' }}>
+        {`“${inner}”`}
+      </Box>
+    );
+  });
+};
+
+const parsePriceText = (priceText?: string | null) => {
+  if (!priceText) return null;
+  const match = priceText.match(/^\s*([¥￥]?\s*[\d,]+(?:\.\d+)?)\s*(.*)$/);
+  if (!match) return null;
+  const unit = match[2].replace(/^\s*\/\s*/, '').trim();
+  return { amount: match[1].replace(/\s+/g, ''), unit };
+};
+
+const PriceDisplay = ({ priceText, compact = false }: { priceText?: string | null; compact?: boolean }) => {
+  const parsed = parsePriceText(priceText);
+  if (!parsed) {
+    return (
+      <Typography
+        component="span"
+        sx={{
+          fontFamily: "'Space Grotesk', sans-serif",
+          fontSize: compact ? '1.25rem' : { xs: '1.75rem', md: '2rem' },
+          fontWeight: 700,
+          color: '#E0A458',
+          lineHeight: 1.2,
+          fontVariantNumeric: 'tabular-nums',
+        }}
+      >
+        {priceText}
+      </Typography>
+    );
+  }
+  return (
+    <Box sx={{ display: 'inline-flex', alignItems: 'baseline', flexWrap: 'nowrap', whiteSpace: 'nowrap' }}>
+      <Box
+        component="span"
+        sx={{
+          fontFamily: "'Space Grotesk', sans-serif",
+          fontSize: compact ? '1.3rem' : { xs: '1.75rem', md: '2rem' },
+          fontWeight: 700,
+          color: '#E0A458',
+          lineHeight: 1.2,
+          fontVariantNumeric: 'tabular-nums',
+        }}
+      >
+        {parsed.amount}
+      </Box>
+      <Box component="span" sx={{ fontSize: compact ? '0.78rem' : '0.85rem', color: '#B8B8B8', ml: '6px', lineHeight: 1 }}>
+        {parsed.unit ? `/ ${parsed.unit}` : ''}
+      </Box>
+    </Box>
+  );
+};
+
+const SectionHeading = ({ children, action }: { children: ReactNode; action?: ReactNode }) => (
+  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, mb: { xs: 3.5, md: 4 } }}>
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+      <Box aria-hidden sx={{ width: 20, height: 2, bgcolor: '#E0A458', flexShrink: 0 }} />
+      <Typography
+        component="h2"
+        sx={{
+          fontSize: { xs: '1rem', md: '1.125rem' },
+          fontWeight: 500,
+          color: '#EAEAEA',
+          letterSpacing: '0.06em',
+          lineHeight: 1.4,
+          textTransform: 'none',
+          m: 0,
+        }}
+      >
+        {children}
+      </Typography>
+    </Box>
+    {action}
+  </Box>
+);
+
+const plainTextButtonSx = {
+  border: 'none',
+  boxShadow: 'none',
+  bgcolor: 'transparent',
+  backgroundImage: 'none',
+  textTransform: 'none',
+  '&:hover': { border: 'none', bgcolor: 'transparent', backgroundImage: 'none', boxShadow: 'none' },
 };
 
 const workshopStatusText: Record<string, string> = {
@@ -76,6 +175,7 @@ const WorkshopDetailPage = () => {
       setSnackbarMsg('复制失败，请手动复制微信号');
     }
   };
+
   const itinerary = useMemo(
     () => [...(workshop?.itinerary ?? [])].sort((a, b) => a.dayIndex - b.dayIndex),
     [workshop?.itinerary],
@@ -85,10 +185,10 @@ const WorkshopDetailPage = () => {
   useEffect(() => {
     if (itinerary.length > 0 && initializedItineraryRef.current !== slug) {
       initializedItineraryRef.current = slug || '';
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- 数据首次到达时默认展开第一天，用户手动操作后不覆盖
-      setExpandedDays(new Set([0]));
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- 数据首次到达时默认全部展开，用户手动操作后不覆盖
+      setExpandedDays(new Set(itinerary.map((_, idx) => idx)));
     }
-  }, [slug, itinerary.length]);
+  }, [slug, itinerary]);
 
   const toggleDay = useCallback((index: number) => {
     setExpandedDays((prev) => {
@@ -103,16 +203,16 @@ const WorkshopDetailPage = () => {
     if (prefersReducedMotion()) return;
     if (!workshop) return;
     gsap.fromTo('.expedition-header',
-      { y: 50, opacity: 0 },
-      { y: 0, opacity: 1, duration: 1, ease: 'power3.out' },
+      { y: 24, opacity: 0 },
+      { y: 0, opacity: 1, duration: 0.9, ease: 'power3.out' },
     );
     gsap.fromTo('.expedition-section',
-      { y: 50, opacity: 0 },
+      { y: 32, opacity: 0 },
       {
         y: 0,
         opacity: 1,
         duration: 0.8,
-        stagger: 0.2,
+        stagger: 0.12,
         ease: 'power3.out',
         scrollTrigger: {
           trigger: containerRef.current,
@@ -124,18 +224,12 @@ const WorkshopDetailPage = () => {
 
   if (isLoading) {
     return (
-      <Box sx={{ bgcolor: '#050505', minHeight: '100vh', pt: { xs: 10, md: 15 }, pb: { xs: 8, md: 10 } }}>
+      <Box sx={{ bgcolor: '#050505', minHeight: '100vh', pt: { xs: 10, md: 12 }, pb: { xs: 8, md: 10 } }}>
         <Container maxWidth="lg">
-          <Skeleton variant="text" width={200} height={40} sx={{ mb: 4, bgcolor: '#1a1a1a' }} />
-          <Skeleton variant="text" width="70%" height={60} sx={{ mb: 2, bgcolor: '#1a1a1a' }} />
-          <Skeleton variant="text" width="50%" height={40} sx={{ mb: 6, bgcolor: '#1a1a1a' }} />
-          <Grid container spacing={3}>
-            {[1, 2, 3].map((i) => (
-              <Grid key={i} size={{ xs: 12, md: 4 }}>
-                <Skeleton variant="rectangular" height={100} sx={{ bgcolor: '#1a1a1a' }} />
-              </Grid>
-            ))}
-          </Grid>
+          <Skeleton variant="text" width={120} height={24} sx={{ mb: 4, bgcolor: '#1a1a1a' }} />
+          <Skeleton variant="text" width="70%" height={64} sx={{ mb: 2, bgcolor: '#1a1a1a' }} />
+          <Skeleton variant="text" width="40%" height={28} sx={{ mb: 4, bgcolor: '#1a1a1a' }} />
+          <Skeleton variant="rectangular" height={420} sx={{ bgcolor: '#111' }} />
         </Container>
       </Box>
     );
@@ -148,41 +242,58 @@ const WorkshopDetailPage = () => {
     return (
       <Box sx={{ bgcolor: '#050505', minHeight: '100vh', pt: { xs: 10, md: 15 }, pb: { xs: 8, md: 10 } }}>
         <Container maxWidth="lg">
-          <Stack direction="row" spacing={2} sx={{ mb: 4 }}>
+          <Stack direction="row" spacing={3} sx={{ mb: 5 }}>
             <Button
+              variant="text"
               onClick={() => navigate('/workshops')}
-              startIcon={<ArrowBack />}
-              sx={{ color: '#EAEAEA', textTransform: 'none' }}
+              startIcon={<ArrowBack sx={{ fontSize: 16 }} />}
+              sx={{ ...plainTextButtonSx, color: '#9E9E9E', fontSize: '0.85rem', p: 0, minWidth: 0, '&:hover': { ...plainTextButtonSx['&:hover'], color: '#EAEAEA' } }}
             >
-              返回摄影研学
+              返回研学列表
             </Button>
-            <Button onClick={() => navigate('/')} sx={{ color: '#EAEAEA', textTransform: 'none' }}>
+            <Button
+              variant="text"
+              onClick={() => navigate('/')}
+              sx={{ ...plainTextButtonSx, color: '#9E9E9E', fontSize: '0.85rem', p: 0, minWidth: 0, '&:hover': { ...plainTextButtonSx['&:hover'], color: '#EAEAEA' } }}
+            >
               返回首页
             </Button>
           </Stack>
           {isNotFound ? (
-            <Box sx={{ py: 8, textAlign: 'center', bgcolor: '#0a0a0a', borderRadius: 2, border: '1px solid rgba(255,255,255,0.06)' }}>
-              <Typography variant="h4" sx={{ color: '#EAEAEA', mb: 2, fontWeight: 500 }}>
+            <Box sx={{ py: { xs: 8, md: 12 }, textAlign: 'center', borderTop: '1px solid rgba(255,255,255,0.08)', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+              <Typography variant="h4" sx={{ color: '#EAEAEA', mb: 2, fontWeight: 500, fontSize: { xs: '1.5rem', md: '1.85rem' }, textTransform: 'none' }}>
                 该活动不存在或已下架
               </Typography>
-              <Typography variant="body1" sx={{ color: 'text.secondary', mb: 4 }}>
+              <Typography variant="body1" sx={{ color: 'text.secondary', mb: 5, fontSize: '0.95rem' }}>
                 您可以查看其他正在开放的摄影研学活动
               </Typography>
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} justifyContent="center">
-                <Button variant="contained" onClick={() => navigate('/workshops')} sx={{ bgcolor: 'primary.main', color: '#000', fontWeight: 600 }}>
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} justifyContent="center" alignItems="center">
+                <Button
+                  variant="contained"
+                  onClick={() => navigate('/workshops')}
+                  sx={{ bgcolor: '#E0A458', color: '#050505', fontWeight: 600, height: 46, px: 4, borderRadius: '2px', border: 'none', '&:hover': { bgcolor: '#E0A458', filter: 'brightness(1.06)', boxShadow: 'none' } }}
+                >
                   查看全部研学
                 </Button>
-                <Button variant="outlined" onClick={() => navigate('/')} sx={{ color: '#EAEAEA' }}>
+                <Button
+                  variant="text"
+                  onClick={() => navigate('/')}
+                  sx={{ ...plainTextButtonSx, color: '#B8B8B8', height: 44, '&:hover': { ...plainTextButtonSx['&:hover'], color: '#E0A458' } }}
+                >
                   返回首页
                 </Button>
               </Stack>
             </Box>
           ) : (
             <Box>
-              <Alert severity="error" sx={{ bgcolor: '#1a1a1a', color: '#EAEAEA', mb: 3 }}>
+              <Alert severity="error" sx={{ bgcolor: '#141414', color: '#EAEAEA', mb: 3, border: '1px solid rgba(255,255,255,0.08)' }}>
                 {getFriendlyErrorMessage(error, '活动加载失败，请稍后重试')}
               </Alert>
-              <Button variant="outlined" onClick={() => refetch()} sx={{ color: 'primary.main', borderColor: 'primary.main' }}>
+              <Button
+                variant="outlined"
+                onClick={() => refetch()}
+                sx={{ color: '#E0A458', borderColor: 'rgba(224,164,88,0.4)', borderRadius: '2px', height: 44, '&:hover': { borderColor: '#E0A458', bgcolor: 'transparent' } }}
+              >
                 重新加载
               </Button>
             </Box>
@@ -192,8 +303,31 @@ const WorkshopDetailPage = () => {
     );
   }
 
+  const hasCover = Boolean(workshop.coverImage) && !isPlaceholderImage(workshop.coverImage);
+  const coverRatio = getImageAspectRatio(workshop.coverImageVariants, 16 / 9);
+  const isPortraitCover = coverRatio < 1.2;
+  const coverSrcSet = getImageSrcSet(workshop.coverImageVariants, 'medium')
+    ?.map((item) => `${item.url} ${item.width}w`)
+    .join(', ');
+  const allDaysExpanded = itinerary.length > 0 && itinerary.every((_, idx) => expandedDays.has(idx));
+  const statusText = workshopStatusText[workshop.status] || '即将开放';
+  const isRegistrationOpen = workshop.status === 'registration_open';
+  const remainingSeats = workshop.capacity ? Math.max(workshop.capacity - workshop.enrolledCount, 0) : null;
+  const quotaText = workshop.status === 'full'
+    ? '名额已满'
+    : workshop.capacity
+      ? (remainingSeats === 0 ? '名额已满' : `余 ${remainingSeats} / ${workshop.capacity} 人`)
+      : `已报 ${workshop.enrolledCount} 人`;
+
+  const metaItems = [
+    { label: '出行时间', value: formatDateRange(workshop.startDate, workshop.endDate), nowrap: true },
+    { label: '拍摄地点', value: workshop.location || '待定', nowrap: false },
+    { label: '行程天数', value: workshop.durationText || (itinerary.length ? `${itinerary.length} 天` : '待定'), nowrap: true },
+    { label: '剩余名额', value: quotaText, nowrap: true },
+  ];
+
   return (
-    <Box ref={containerRef} sx={{ bgcolor: '#050505', minHeight: '100vh', pt: { xs: 10, md: 15 }, pb: { xs: 8, md: 10 } }}>
+    <Box ref={containerRef} sx={{ bgcolor: '#050505', minHeight: '100vh', pt: { xs: 9.5, md: 10.5 }, pb: { xs: 8, md: 10 } }}>
       <SEOHead
         title={workshop.title}
         description={workshop.summary}
@@ -203,169 +337,287 @@ const WorkshopDetailPage = () => {
       />
       <Container maxWidth="lg">
         <Button
+          variant="text"
           onClick={() => navigate('/workshops')}
-          startIcon={<ArrowBack />}
+          startIcon={<ArrowBack sx={{ fontSize: 16 }} />}
           sx={{
-            mb: 4,
-            color: '#EAEAEA',
-            textTransform: 'none',
-            fontSize: '1rem',
-            '&:hover': { color: 'primary.main' },
+            ...plainTextButtonSx,
+            mb: { xs: 3, md: 3.5 },
+            p: 0,
+            minWidth: 0,
+            minHeight: 24,
+            color: '#9E9E9E',
+            fontSize: '13.6px',
+            lineHeight: 1.4,
+            '& .MuiButton-startIcon': { mr: 0.75 },
+            '&:hover': { ...plainTextButtonSx['&:hover'], color: '#FFFFFF' },
           }}
         >
-          返回课程列表
+          返回研学
         </Button>
 
-        <Box className="expedition-header" sx={{ mb: 8 }}>
-          {workshop.isFeatured && (
-            <Chip
-              label="重磅推出"
+        <Box className="expedition-header">
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, mb: 2 }}>
+            <Box sx={{ minHeight: 24 }}>
+              {workshop.isFeatured ? (
+                <Typography sx={{ fontSize: '12px', letterSpacing: '0.16em', color: '#E0A458', fontWeight: 500, textTransform: 'uppercase', lineHeight: '24px' }}>
+                  精选远征
+                </Typography>
+              ) : null}
+            </Box>
+            <Box
               sx={{
-                mb: 3,
-                bgcolor: 'rgba(224, 164, 88, 0.1)',
-                color: 'primary.main',
-                fontSize: '0.875rem',
-                fontWeight: 500,
-                px: 2,
+                display: 'inline-flex',
+                alignItems: 'center',
+                height: 26,
+                px: '10px',
+                borderRadius: '2px',
+                border: isRegistrationOpen ? '1px solid rgba(224,164,88,0.3)' : '1px solid rgba(255,255,255,0.14)',
+                color: isRegistrationOpen ? '#E0A458' : '#B8B8B8',
+                fontSize: '0.75rem',
+                lineHeight: 1,
+                letterSpacing: '0.06em',
               }}
-            />
-          )}
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, gap: 2 }}>
-            <Typography variant="h1" sx={{ fontSize: { xs: '2.25rem', sm: '2.75rem', md: '4rem' }, fontWeight: 300, mb: 4, lineHeight: 1.2, minWidth: 0, overflowWrap: 'anywhere' }}>
-              {workshop.title}
-            </Typography>
-            <Box sx={{ flexShrink: 0, mt: { xs: 0.5, sm: 1 } }}><ShareButton title={workshop.title} url={`/workshops/${workshop.slug}`} /></Box>
+            >
+              {statusText}
+            </Box>
           </Box>
+
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, gap: { xs: 1.5, sm: 3 } }}>
+            <Typography
+              component="h1"
+              variant="h1"
+              sx={{
+                fontSize: { xs: '1.75rem', md: '3rem' },
+                fontWeight: 500,
+                color: '#EAEAEA',
+                lineHeight: 1.35,
+                letterSpacing: '0.01em',
+                textTransform: 'none',
+                overflowWrap: 'break-word',
+                wordBreak: 'normal',
+                textWrap: 'balance',
+                m: 0,
+                minWidth: 0,
+              }}
+            >
+              {renderProtectedTitle(workshop.title)}
+            </Typography>
+            <Box sx={{ flexShrink: 0, mt: { xs: 0.5, sm: 0 } }}><ShareButton title={workshop.title} url={`/workshops/${workshop.slug}`} /></Box>
+          </Box>
+
           {workshop.subtitle && (
-            <Typography variant="h2" sx={{ fontSize: { xs: '1.5rem', md: '2rem' }, fontWeight: 300, mb: 6, color: 'primary.main' }}>
+            <Typography
+              variant="h2"
+              component="p"
+              sx={{
+                fontSize: { xs: '0.8rem', md: '0.95rem' },
+                fontWeight: 400,
+                letterSpacing: '0.14em',
+                color: '#9E9E9E',
+                textTransform: 'uppercase',
+                lineHeight: 1.5,
+                mt: 1.75,
+                mb: 0,
+              }}
+            >
               {workshop.subtitle}
             </Typography>
           )}
 
-          <Grid container spacing={3} sx={{ mb: 6 }}>
-            <Grid size={{ xs: 12, md: 4 }}>
-              <Card sx={{ bgcolor: '#0a0a0a', border: '1px solid rgba(234, 234, 234, 0.1)' }}>
-                <CardContent sx={{ p: 3 }}>
-                  <Stack direction="row" spacing={2} alignItems="center">
-                    <CalendarToday sx={{ color: 'primary.main' }} />
-                    <Box>
-                      <Typography variant="body2" sx={{ color: '#888' }}>出行时间</Typography>
-                      <Typography variant="h6" sx={{ color: '#EAEAEA' }}>
-                        {formatDateRange(workshop.startDate, workshop.endDate)}
-                      </Typography>
-                    </Box>
-                  </Stack>
-                </CardContent>
-              </Card>
-            </Grid>
-            <Grid size={{ xs: 12, md: 4 }}>
-              <Card sx={{ bgcolor: '#0a0a0a', border: '1px solid rgba(234, 234, 234, 0.1)' }}>
-                <CardContent sx={{ p: 3 }}>
-                  <Stack direction="row" spacing={2} alignItems="center">
-                    <LocationOn sx={{ color: 'primary.main' }} />
-                    <Box>
-                      <Typography variant="body2" sx={{ color: '#888' }}>拍摄地点</Typography>
-                      <Typography variant="h6" sx={{ color: '#EAEAEA' }}>{workshop.location}</Typography>
-                    </Box>
-                  </Stack>
-                </CardContent>
-              </Card>
-            </Grid>
-            <Grid size={{ xs: 12, md: 4 }}>
-              <Card sx={{ bgcolor: '#0a0a0a', border: '1px solid rgba(234, 234, 234, 0.1)' }}>
-                <CardContent sx={{ p: 3 }}>
-                  <Stack direction="row" spacing={2} alignItems="center">
-                    <People sx={{ color: 'primary.main' }} />
-                    <Box sx={{ flex: 1 }}>
-                      <Typography variant="body2" sx={{ color: '#888' }}>名额</Typography>
-                      <Typography variant="h6" sx={{ color: '#EAEAEA', mb: 1 }}>
-                        {workshop.capacity ? `仅限${workshop.capacity}人精品小团（已报名${workshop.enrolledCount}人）` : `已报名${workshop.enrolledCount}人`}
-                      </Typography>
-                      <LinearProgress
-                        variant="determinate"
-                        value={workshop.capacity ? Math.min((workshop.enrolledCount / workshop.capacity) * 100, 100) : 0}
-                        sx={{
-                          height: 6,
-                          borderRadius: 3,
-                          bgcolor: 'rgba(255,255,255,0.1)',
-                          '& .MuiLinearProgress-bar': {
-                            bgcolor: 'primary.main',
-                            borderRadius: 3,
-                          },
-                        }}
-                      />
-                    </Box>
-                  </Stack>
-                </CardContent>
-              </Card>
-            </Grid>
-          </Grid>
+          {hasCover && (
+            <Box component="figure" sx={{ m: 0, mt: { xs: 3, md: 3.5 } }}>
+              <Box
+                sx={{
+                  display: 'flex',
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  bgcolor: '#080808',
+                  width: '100%',
+                  ...(isPortraitCover ? {} : { aspectRatio: `${Math.min(Math.max(coverRatio, 1.4), 2.4)}` }),
+                  maxHeight: isPortraitCover ? 'none' : { xs: '52svh', md: '62vh' },
+                  overflow: 'hidden',
+                }}
+              >
+                <Box
+                  component="img"
+                  src={getImageSource(workshop.coverImage, workshop.coverImageVariants, 'medium')}
+                  srcSet={coverSrcSet}
+                  sizes={isPortraitCover ? '(min-width: 900px) 520px, 90vw' : '(min-width: 1200px) 1200px, 100vw'}
+                  alt={workshop.title}
+                  fetchPriority="high"
+                  sx={isPortraitCover
+                    ? {
+                        display: 'block',
+                        width: 'auto',
+                        maxWidth: '100%',
+                        height: { xs: '50svh', md: '56vh' },
+                        objectFit: 'contain',
+                        objectPosition: 'center 25%',
+                        borderRadius: 0,
+                      }
+                    : {
+                        display: 'block',
+                        width: '100%',
+                        height: '100%',
+                        maxHeight: { xs: '52svh', md: '62vh' },
+                        objectFit: 'cover',
+                        objectPosition: 'center 25%',
+                        borderRadius: 0,
+                      }}
+                />
+              </Box>
+              {workshop.location && (
+                <Box component="figcaption" sx={{ fontSize: '0.78rem', color: '#888', mt: 1.5, letterSpacing: '0.04em' }}>
+                  {workshop.location}{workshop.subtitle ? ` · ${workshop.subtitle}` : ''}
+                </Box>
+              )}
+            </Box>
+          )}
 
-          <Stack direction="row" spacing={2} sx={{ flexWrap: 'wrap', gap: 1 }}>
-            {workshop.tags.map((tag) => (
-              <Chip key={tag} label={tag} sx={{ bgcolor: '#1a1a1a', color: '#888' }} />
+          <Box
+            sx={{
+              mt: { xs: 3.5, md: 4.5 },
+              py: { xs: 2.25, md: 2.75 },
+              borderTop: '1px solid rgba(255,255,255,0.08)',
+              borderBottom: '1px solid rgba(255,255,255,0.08)',
+              display: 'grid',
+              gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' },
+              rowGap: 2.5,
+              columnGap: 2,
+            }}
+          >
+            {metaItems.map((item) => (
+              <Box key={item.label} sx={{ minWidth: 0 }}>
+                <Typography sx={{ fontSize: '0.72rem', color: '#888', letterSpacing: '0.08em', mb: 0.6, lineHeight: 1.3 }}>
+                  {item.label}
+                </Typography>
+                <Typography
+                  sx={{
+                    fontSize: '0.95rem',
+                    color: '#EAEAEA',
+                    fontWeight: 400,
+                    lineHeight: 1.4,
+                    whiteSpace: item.nowrap ? 'nowrap' : 'normal',
+                  }}
+                >
+                  {item.value}
+                </Typography>
+              </Box>
             ))}
-          </Stack>
+          </Box>
+
+          {workshop.tags.length > 0 && (
+            <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 1, mt: 2.5 }}>
+              {workshop.tags.map((tag) => (
+                <Box
+                  key={tag}
+                  sx={{
+                    px: 1.25,
+                    height: 24,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    fontSize: '0.75rem',
+                    color: '#A8A8A8',
+                    border: '1px solid rgba(255,255,255,0.1)',
+                    borderRadius: '2px',
+                  }}
+                >
+                  {tag}
+                </Box>
+              ))}
+            </Stack>
+          )}
         </Box>
 
         {workshop.content && (
-          <Box className="expedition-section" sx={{ mb: 8 }}>
-            <Typography variant="h2" sx={{ fontSize: '1.5rem', fontWeight: 600, mb: 3, color: 'primary.main' }}>
-              活动介绍
-            </Typography>
-            <Typography variant="body1" sx={{ color: '#aaa', lineHeight: 1.8, whiteSpace: 'pre-line' }}>
+          <Box className="expedition-section" sx={{ mt: { xs: 8, md: 10 } }}>
+            <SectionHeading>活动介绍</SectionHeading>
+            <Typography variant="body1" sx={{ color: '#B8B8B8', fontSize: '0.95rem', lineHeight: 1.9, whiteSpace: 'pre-line', maxWidth: '860px' }}>
               {workshop.content}
             </Typography>
           </Box>
         )}
 
         {workshop.highlights && workshop.highlights.length > 0 && (
-          <Box className="expedition-section" sx={{ mb: 8 }}>
-            <Typography variant="h2" sx={{ fontSize: '1.5rem', fontWeight: 600, mb: 3, color: 'primary.main' }}>
-              活动亮点
-            </Typography>
-            <Stack spacing={2}>
+          <Box className="expedition-section" sx={{ mt: { xs: 8, md: 10 } }}>
+            <SectionHeading>活动亮点</SectionHeading>
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', md: 'repeat(3, minmax(0, 1fr))' },
+                gap: { xs: 4, md: 4.5 },
+              }}
+            >
               {workshop.highlights.map((h, idx) => (
-                <Card key={idx} sx={{ bgcolor: '#0a0a0a', border: '1px solid rgba(234, 234, 234, 0.1)' }}>
-                  <CardContent>
-                    <Typography variant="h6" sx={{ color: 'primary.main', mb: 1 }}>{h.title}</Typography>
-                    <Typography variant="body1" sx={{ color: '#aaa' }}>{h.content}</Typography>
-                  </CardContent>
-                </Card>
+                <Box key={idx} sx={{ borderTop: '1px solid rgba(255,255,255,0.08)', pt: 2.5 }}>
+                  <Typography sx={{ fontFamily: "'Space Grotesk', sans-serif", color: '#666', fontSize: '0.8rem', letterSpacing: '0.12em', mb: 1.5 }}>
+                    {String(idx + 1).padStart(2, '0')}
+                  </Typography>
+                  <Typography sx={{ fontSize: '1.05rem', fontWeight: 500, color: '#EAEAEA', mb: 1, lineHeight: 1.45 }}>
+                    {h.title}
+                  </Typography>
+                  <Typography sx={{ fontSize: '0.875rem', color: '#A8A8A8', lineHeight: 1.75 }}>
+                    {h.content}
+                  </Typography>
+                </Box>
               ))}
-            </Stack>
+            </Box>
           </Box>
         )}
 
         {itinerary.length > 0 && (
-          <Box className="expedition-section" sx={{ mb: 8 }}>
-            <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 3 }}>
-              <Typography variant="h2" sx={{ fontSize: '1.5rem', fontWeight: 600, color: 'primary.main' }}>
-                行程安排
-              </Typography>
-              <Stack direction="row" spacing={1}>
-                <Button
-                  size="small"
-                  onClick={() => setExpandedDays(new Set(itinerary.map((_, idx) => idx)))}
-                  sx={{ color: 'text.secondary', textTransform: 'none' }}
-                >
-                  全部展开
-                </Button>
-                <Button
-                  size="small"
-                  onClick={() => setExpandedDays(new Set())}
-                  sx={{ color: 'text.secondary', textTransform: 'none' }}
-                >
-                  全部收起
-                </Button>
-              </Stack>
-            </Stack>
-            <Stack spacing={2}>
+          <Box className="expedition-section" sx={{ mt: { xs: 8, md: 10 } }}>
+            <SectionHeading
+              action={
+                <Stack direction="row" spacing={1}>
+                  <Button
+                    variant="text"
+                    size="small"
+                    onClick={() => setExpandedDays(new Set(itinerary.map((_, idx) => idx)))}
+                    disabled={allDaysExpanded}
+                    sx={{
+                      ...plainTextButtonSx,
+                      height: 32,
+                      minHeight: 32,
+                      px: 1,
+                      fontSize: '13px',
+                      color: '#9E9E9E',
+                      '&:hover': { ...plainTextButtonSx['&:hover'], color: '#E0A458' },
+                      '&.Mui-disabled': { color: '#555', bgcolor: 'transparent' },
+                    }}
+                  >
+                    全部展开
+                  </Button>
+                  <Button
+                    variant="text"
+                    size="small"
+                    onClick={() => setExpandedDays(new Set())}
+                    disabled={expandedDays.size === 0}
+                    sx={{
+                      ...plainTextButtonSx,
+                      height: 32,
+                      minHeight: 32,
+                      px: 1,
+                      fontSize: '13px',
+                      color: '#9E9E9E',
+                      '&:hover': { ...plainTextButtonSx['&:hover'], color: '#E0A458' },
+                      '&.Mui-disabled': { color: '#555', bgcolor: 'transparent' },
+                    }}
+                  >
+                    全部收起
+                  </Button>
+                </Stack>
+              }
+            >
+              行程安排
+            </SectionHeading>
+            <Box sx={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
               {itinerary.map((day, idx) => {
                 const isExpanded = expandedDays.has(idx);
                 return (
-                  <Card key={day.dayIndex || idx} sx={{ bgcolor: '#0a0a0a', border: '1px solid rgba(234, 234, 234, 0.1)' }}>
-                    <CardContent
+                  <Box key={day.dayIndex || idx} sx={{ borderTop: '1px solid rgba(255,255,255,0.07)' }}>
+                    <Box
                       role="button"
                       tabIndex={0}
                       aria-expanded={isExpanded}
@@ -377,155 +629,208 @@ const WorkshopDetailPage = () => {
                         }
                       }}
                       sx={{
+                        display: 'grid',
+                        gridTemplateColumns: { xs: '64px minmax(0, 1fr)', sm: '88px minmax(0, 1fr)' },
+                        alignItems: 'center',
+                        columnGap: 2,
+                        py: 2.25,
                         cursor: 'pointer',
-                        '&:hover': { bgcolor: 'rgba(255,255,255,0.02)' },
-                        '&:focus-visible': { outline: '2px solid #E0A458', outlineOffset: '-2px' },
+                        '&:hover .itinerary-day-title': { color: '#E0A458' },
+                        '&:focus-visible': { outline: '1px solid rgba(224,164,88,0.6)', outlineOffset: '-1px' },
                       }}
                     >
-                      <Stack direction="row" spacing={2} alignItems="center" justifyContent="space-between">
-                        <Stack direction="row" spacing={2} alignItems="center" sx={{ flexWrap: 'wrap' }}>
-                          <Chip label={`Day ${idx + 1}`} size="small" sx={{ bgcolor: 'rgba(224,164,88,0.15)', color: 'primary.main', fontWeight: 600 }} />
-                          <Typography variant="h6" sx={{ color: '#EAEAEA' }}>{day.title}</Typography>
-                        </Stack>
-                        {isExpanded ? <ExpandLess sx={{ color: 'text.secondary' }} /> : <ExpandMore sx={{ color: 'text.secondary' }} />}
-                      </Stack>
-                      <Collapse in={isExpanded}>
-                        <Typography variant="body1" sx={{ color: '#aaa', mt: 2 }}>{day.content}</Typography>
-                      </Collapse>
-                    </CardContent>
-                  </Card>
+                      <Typography
+                        sx={{
+                          fontFamily: "'Space Grotesk', sans-serif",
+                          fontSize: '0.8rem',
+                          letterSpacing: '0.08em',
+                          color: '#E0A458',
+                          bgcolor: 'transparent',
+                          lineHeight: 1.4,
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        DAY {String(idx + 1).padStart(2, '0')}
+                      </Typography>
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, minWidth: 0 }}>
+                        <Typography className="itinerary-day-title" sx={{ fontSize: '1rem', fontWeight: 500, color: '#EAEAEA', lineHeight: 1.5, transition: 'color 0.2s' }}>
+                          {day.title}
+                        </Typography>
+                        <ExpandMore
+                          sx={{
+                            color: '#777',
+                            fontSize: 20,
+                            flexShrink: 0,
+                            transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
+                            transition: 'transform 0.25s ease',
+                          }}
+                        />
+                      </Box>
+                    </Box>
+                    <Collapse in={isExpanded}>
+                      <Typography
+                        sx={{
+                          pl: { xs: '80px', sm: '104px' },
+                          pr: 4,
+                          pb: 2.75,
+                          color: '#B8B8B8',
+                          fontSize: '0.9rem',
+                          lineHeight: 1.85,
+                        }}
+                      >
+                        {day.content}
+                      </Typography>
+                    </Collapse>
+                  </Box>
                 );
               })}
-            </Stack>
+            </Box>
           </Box>
         )}
 
         {(workshop.feeIncludes?.length > 0 || workshop.feeExcludes?.length > 0) && (
-          <Box className="expedition-section" sx={{ mb: 8 }}>
-            <Typography variant="h2" sx={{ fontSize: '1.5rem', fontWeight: 600, mb: 3, color: 'primary.main' }}>
-              费用说明
-            </Typography>
-            <Grid container spacing={3}>
+          <Box className="expedition-section" sx={{ mt: { xs: 8, md: 10 } }}>
+            <SectionHeading>费用说明</SectionHeading>
+            <Grid container spacing={{ xs: 4, md: 6 }}>
               {workshop.feeIncludes?.length > 0 && (
                 <Grid size={{ xs: 12, md: 6 }}>
-                  <Card sx={{ bgcolor: '#0a0a0a', border: '1px solid rgba(224, 164, 88, 0.25)' }}>
-                    <CardContent>
-                      <Typography variant="h6" sx={{ color: 'primary.main', mb: 2 }}>费用包含</Typography>
-                      <Stack spacing={1}>
-                        {workshop.feeIncludes.map((item, idx) => (
-                          <Stack key={idx} direction="row" spacing={1} alignItems="center">
-                            <CheckCircle sx={{ color: 'primary.main', fontSize: 18 }} />
-                            <Typography variant="body2" sx={{ color: '#aaa' }}>{item}</Typography>
-                          </Stack>
-                        ))}
-                      </Stack>
-                    </CardContent>
-                  </Card>
+                  <Typography sx={{ fontSize: '0.8rem', color: '#888', letterSpacing: '0.1em', mb: 2 }}>费用包含</Typography>
+                  <Stack spacing={1.25}>
+                    {workshop.feeIncludes.map((item, idx) => (
+                      <Box key={idx} sx={{ display: 'flex', gap: 1.25, fontSize: '14px', color: '#B8B8B8', lineHeight: 1.8 }}>
+                        <Box component="span" sx={{ color: '#666', flexShrink: 0 }}>-</Box>
+                        <Box component="span">{item}</Box>
+                      </Box>
+                    ))}
+                  </Stack>
                 </Grid>
               )}
               {workshop.feeExcludes?.length > 0 && (
                 <Grid size={{ xs: 12, md: 6 }}>
-                  <Card sx={{ bgcolor: '#0a0a0a', border: '1px solid rgba(234, 234, 234, 0.1)' }}>
-                    <CardContent>
-                      <Typography variant="h6" sx={{ color: '#888', mb: 2 }}>费用不含</Typography>
-                      <Stack spacing={1}>
-                        {workshop.feeExcludes.map((item, idx) => (
-                          <Typography key={idx} variant="body2" sx={{ color: '#888' }}>- {item}</Typography>
-                        ))}
-                      </Stack>
-                    </CardContent>
-                  </Card>
+                  <Typography sx={{ fontSize: '0.8rem', color: '#888', letterSpacing: '0.1em', mb: 2 }}>费用不含</Typography>
+                  <Stack spacing={1.25}>
+                    {workshop.feeExcludes.map((item, idx) => (
+                      <Box key={idx} sx={{ display: 'flex', gap: 1.25, fontSize: '14px', color: '#B8B8B8', lineHeight: 1.8 }}>
+                        <Box component="span" sx={{ color: '#666', flexShrink: 0 }}>-</Box>
+                        <Box component="span">{item}</Box>
+                      </Box>
+                    ))}
+                  </Stack>
                 </Grid>
               )}
             </Grid>
           </Box>
         )}
 
-        <Box className="expedition-section" sx={{ mb: 8 }}>
-          <Card sx={{ bgcolor: '#0a0a0a', border: '1px solid rgba(224, 164, 88, 0.25)' }}>
-            <CardContent sx={{ p: 4 }}>
-              <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" alignItems={{ xs: 'flex-start', md: 'center' }} spacing={3}>
-                <Box>
-                  <Typography variant="h3" sx={{ color: 'primary.main', fontSize: '2rem', fontWeight: 600, mb: 1 }}>
-                    {workshop.priceText}
-                  </Typography>
-                  <Typography variant="body2" sx={{ color: '#888' }}>
-                    {workshop.level} · {workshop.durationText} · {workshopStatusText[workshop.status] || '即将开放'}
-                  </Typography>
-                </Box>
-                <Button
-                  variant="contained"
-                  disabled={workshop.status !== 'registration_open'}
-                  onClick={() => setEnrollOpen(true)}
-                  sx={{
-                    bgcolor: 'primary.main',
-                    color: '#000',
-                    px: 4,
-                    py: 1.5,
-                    fontWeight: 600,
-                    '&:hover': { bgcolor: 'rgba(224, 164, 88, 0.85)' },
-                    '&.Mui-disabled': { bgcolor: '#333', color: '#666' },
-                  }}
-                >
-                  {workshop.status === 'registration_open' ? '立即报名' : '暂不可报名'}
-                </Button>
-              </Stack>
-            </CardContent>
-          </Card>
+        <Box
+          className="expedition-section"
+          sx={{
+            mt: { xs: 8, md: 10 },
+            py: { xs: 3.5, md: 4 },
+            borderTop: '1px solid rgba(255,255,255,0.12)',
+            borderBottom: '1px solid rgba(255,255,255,0.12)',
+          }}
+        >
+          <Stack direction={{ xs: 'column', md: 'row' }} justifyContent="space-between" alignItems={{ xs: 'flex-start', md: 'center' }} spacing={3}>
+            <Box>
+              <Typography sx={{ fontSize: '0.78rem', color: '#888', letterSpacing: '0.08em', mb: 1 }}>研学费用</Typography>
+              <PriceDisplay priceText={workshop.priceText} />
+              <Typography sx={{ fontSize: '0.8rem', color: '#888', mt: 1.25 }}>
+                {[workshop.level, workshop.durationText].filter(Boolean).join(' · ')}{workshop.level || workshop.durationText ? ' · ' : ''}{statusText}
+              </Typography>
+            </Box>
+            <Stack spacing={1.25} alignItems={{ xs: 'flex-start', md: 'flex-end' }}>
+              <Button
+                variant="contained"
+                disabled={!isRegistrationOpen}
+                onClick={() => setEnrollOpen(true)}
+                sx={{
+                  bgcolor: '#E0A458',
+                  color: '#050505',
+                  border: 'none',
+                  borderRadius: '2px',
+                  height: 48,
+                  minWidth: 160,
+                  px: 4,
+                  fontSize: '0.95rem',
+                  fontWeight: 600,
+                  textTransform: 'none',
+                  letterSpacing: '0.04em',
+                  boxShadow: 'none',
+                  '&:hover': { bgcolor: '#E0A458', filter: 'brightness(1.06)', boxShadow: 'none' },
+                  '&.Mui-disabled': { bgcolor: 'rgba(255,255,255,0.08)', color: '#777' },
+                }}
+              >
+                {isRegistrationOpen ? '立即报名' : '暂不可报名'}
+              </Button>
+              <Typography sx={{ fontSize: '0.78rem', color: '#777' }}>
+                {isRegistrationOpen ? '提交意向后，领队将与您确认行程细节' : '当前场次已满员或截止，可联系咨询其他团期'}
+              </Typography>
+            </Stack>
+          </Stack>
         </Box>
 
         {workshop.contact && (
-          <Box className="expedition-section" sx={{ mb: 4 }}>
-            <Typography variant="h2" sx={{ fontSize: '1.5rem', fontWeight: 600, mb: 3, color: 'primary.main' }}>
-              联系方式
-            </Typography>
-            <Stack spacing={1}>
-              <Stack direction="row" spacing={1} alignItems="center">
-                <Phone sx={{ color: 'primary.main', fontSize: 20 }} />
-                <Link
-                  href={`tel:${workshop.contact.phone}`}
-                  underline="none"
-                  variant="body1"
-                  sx={{ color: '#aaa', display: 'inline-block', py: { xs: 1.5, md: 0 } }}
-                >
-                  {workshop.contact.phone}
-                </Link>
-              </Stack>
-              <Stack direction="row" spacing={1} alignItems="center">
-                <Email sx={{ color: 'primary.main', fontSize: 20 }} />
-                <Link
-                  href={`mailto:${workshop.contact.email}`}
-                  underline="none"
-                  variant="body1"
-                  sx={{ color: '#aaa', display: 'inline-block', py: { xs: 1.5, md: 0 } }}
-                >
-                  {workshop.contact.email}
-                </Link>
-              </Stack>
+          <Box className="expedition-section" sx={{ mt: { xs: 8, md: 10 }, mb: 2 }}>
+            <SectionHeading>联系方式</SectionHeading>
+            <Stack spacing={0.5} sx={{ maxWidth: 560 }}>
+              {workshop.contact.phone && (
+                <Box sx={{ display: 'flex', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+                  <Typography sx={{ width: 56, fontSize: '0.8rem', color: '#888', flexShrink: 0 }}>电话</Typography>
+                  <Link
+                    href={`tel:${workshop.contact.phone}`}
+                    underline="none"
+                    sx={{ color: '#EAEAEA', fontSize: '0.95rem', display: 'inline-block', py: 1.5, '&:hover': { color: '#E0A458' } }}
+                  >
+                    {workshop.contact.phone}
+                  </Link>
+                </Box>
+              )}
+              {workshop.contact.email && (
+                <Box sx={{ display: 'flex', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+                  <Typography sx={{ width: 56, fontSize: '0.8rem', color: '#888', flexShrink: 0 }}>邮箱</Typography>
+                  <Link
+                    href={`mailto:${workshop.contact.email}`}
+                    underline="none"
+                    sx={{ color: '#EAEAEA', fontSize: '0.95rem', display: 'inline-block', py: 1.5, wordBreak: 'break-all', '&:hover': { color: '#E0A458' } }}
+                  >
+                    {workshop.contact.email}
+                  </Link>
+                </Box>
+              )}
               {workshop.contact.wechat && (
-                <Stack direction="row" spacing={0.5} alignItems="center">
-                  <Chat sx={{ color: 'primary.main', fontSize: 20, mr: 0.5 }} />
-                  <Typography variant="body1" sx={{ color: '#aaa' }}>{workshop.contact.wechat}</Typography>
+                <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                  <Typography sx={{ width: 56, fontSize: '0.8rem', color: '#888', flexShrink: 0 }}>微信</Typography>
+                  <Typography sx={{ color: '#EAEAEA', fontSize: '0.95rem' }}>{workshop.contact.wechat}</Typography>
                   <IconButton
                     size="small"
                     onClick={handleCopyWechat}
                     aria-label="复制微信号"
-                    sx={{ color: wechatCopied ? 'primary.main' : 'text.secondary' }}
+                    sx={{
+                      ml: 1,
+                      width: 36,
+                      height: 36,
+                      border: 'none',
+                      bgcolor: 'transparent',
+                      color: wechatCopied ? '#E0A458' : '#9E9E9E',
+                      '&:hover': { bgcolor: 'rgba(255,255,255,0.05)', color: '#E0A458' },
+                    }}
                   >
-                    {wechatCopied ? <Check fontSize="small" /> : <ContentCopy fontSize="small" />}
+                    {wechatCopied ? <Check fontSize="small" /> : <ContentCopy sx={{ fontSize: 16 }} />}
                   </IconButton>
                   <Box component="span" aria-live="polite" sx={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>
                     {wechatCopied ? '已复制微信号' : ''}
                   </Box>
-                </Stack>
+                </Box>
               )}
             </Stack>
           </Box>
         )}
       </Container>
 
-      {workshop.status === 'registration_open' && (
+      {isRegistrationOpen && (
         <Box
+          data-testid="mobile-enroll-bar"
           sx={{
             display: { xs: 'flex', md: 'none' },
             position: 'fixed',
@@ -539,28 +844,31 @@ const WorkshopDetailPage = () => {
             px: 2,
             pt: 1.5,
             pb: 'calc(12px + env(safe-area-inset-bottom))',
-            bgcolor: 'rgba(10,10,10,0.92)',
-            backdropFilter: 'blur(12px)',
-            borderTop: '1px solid rgba(224,164,88,0.25)',
+            bgcolor: 'rgba(6,6,6,0.94)',
+            backdropFilter: 'blur(8px)',
+            borderTop: '1px solid rgba(255,255,255,0.1)',
           }}
         >
           <Box sx={{ minWidth: 0 }}>
-            <Typography variant="caption" sx={{ color: '#888', display: 'block' }}>研学费用</Typography>
-            <Typography variant="h6" sx={{ color: 'primary.main', fontWeight: 700, lineHeight: 1.3 }}>
-              {workshop.priceText}
-            </Typography>
+            <PriceDisplay priceText={workshop.priceText} compact />
           </Box>
           <Button
             variant="contained"
             onClick={() => setEnrollOpen(true)}
             sx={{
-              bgcolor: 'primary.main',
-              color: '#000',
+              bgcolor: '#E0A458',
+              color: '#050505',
               fontWeight: 600,
-              px: 4,
-              py: 1,
+              border: 'none',
+              borderRadius: '2px',
+              px: 3.5,
+              height: 48,
+              minHeight: 44,
+              fontSize: '0.9rem',
+              textTransform: 'none',
               flexShrink: 0,
-              '&:hover': { bgcolor: 'rgba(224, 164, 88, 0.85)' },
+              boxShadow: 'none',
+              '&:hover': { bgcolor: '#E0A458', filter: 'brightness(1.06)', boxShadow: 'none' },
             }}
           >
             立即报名
@@ -568,7 +876,7 @@ const WorkshopDetailPage = () => {
         </Box>
       )}
 
-      <Box aria-hidden sx={{ display: workshop.status === 'registration_open' ? { xs: 'block', md: 'none' } : 'none', height: 76 }} />
+      <Box aria-hidden data-testid="mobile-bar-spacer" sx={{ display: isRegistrationOpen ? { xs: 'block', md: 'none' } : 'none', height: 84 }} />
 
       <Snackbar
         open={Boolean(snackbarMsg)}
@@ -576,17 +884,15 @@ const WorkshopDetailPage = () => {
         onClose={() => setSnackbarMsg('')}
         message={snackbarMsg}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-        sx={{ bottom: { xs: workshop.status === 'registration_open' ? 96 : 24, md: 24 } }}
+        sx={{ bottom: { xs: isRegistrationOpen ? 100 : 24, md: 24 } }}
       />
 
-      {workshop && (
-        <EnrollmentDialog
-          open={enrollOpen}
-          onClose={() => setEnrollOpen(false)}
-          workshopSlug={workshop.slug}
-          workshopTitle={workshop.title}
-        />
-      )}
+      <EnrollmentDialog
+        open={enrollOpen}
+        onClose={() => setEnrollOpen(false)}
+        workshopSlug={workshop.slug}
+        workshopTitle={workshop.title}
+      />
     </Box>
   );
 };

@@ -1,14 +1,14 @@
 import { useRef } from 'react';
-import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
-import { Box, Typography, Container, Grid, Skeleton, Chip, Stack, Button, Pagination, LinearProgress } from '@mui/material';
+import { Link as RouterLink, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
+import { Box, Typography, Container, Skeleton, Link, Button, Pagination, LinearProgress } from '@mui/material';
 import { useGSAP } from '@gsap/react';
 import { gsap } from '@/utils/gsap';
 import { useGalleryWorks } from '@/hooks/useGalleryWorks';
 import { useGalleryCategories } from '@/hooks/useGalleryCategories';
 import SEOHead from '@/components/ui/SEOHead';
 import ResponsiveImage from '@/components/ui/ResponsiveImage';
-import { Home, PhotoLibraryOutlined } from '@mui/icons-material';
-import { getImageSource, getImageSrcSet } from '@/utils/imageVariants';
+import { PhotoLibraryOutlined } from '@mui/icons-material';
+import { getImageAspectRatio, getImageSource, getImageSrcSet } from '@/utils/imageVariants';
 import { prefersReducedMotion } from '@/utils/motion';
 import { getFriendlyErrorMessage } from '@/utils/error';
 
@@ -60,68 +60,154 @@ const GalleryListPage = () => {
   useGSAP(() => {
     if (prefersReducedMotion() || works.length === 0) return;
     gsap.fromTo('.gallery-grid-item',
-      { y: 50, opacity: 0 },
+      { y: 24, opacity: 0 },
       {
         y: 0,
         opacity: 1,
-        duration: 0.8,
-        stagger: 0.1,
+        duration: 0.7,
+        stagger: 0.06,
         ease: 'power3.out',
         scrollTrigger: {
-          trigger: containerRef.current,
-          start: 'top 80%',
+          trigger: listTopRef.current,
+          start: 'top 90%',
         },
       },
     );
   }, { scope: containerRef, dependencies: [categoryKey, works.length] });
 
+  const filterItems = [
+    { slug: '', name: '全部' },
+    ...categories.map((cat) => ({ slug: cat.slug, name: cat.name })),
+  ];
+
   return (
-    <Box ref={containerRef} sx={{ minHeight: '100vh', bgcolor: '#050505', pt: { xs: 9, md: 12 }, pb: { xs: 8, md: 10 } }}>
+    <Box ref={containerRef} sx={{ minHeight: '100vh', bgcolor: '#050505', pt: { xs: 8.5, md: 9 }, pb: { xs: 8, md: 10 } }}>
       <SEOHead title="画廊" description="精选作品集。在这里，光影不再是物理现象，而是叙事的语言。" url="/gallery" />
       <Container maxWidth="xl">
-        <Button
-          onClick={() => navigate('/#gallery')}
-          startIcon={<Home />}
-          sx={{ mb: 4, color: '#EAEAEA', textTransform: 'none', fontSize: '0.9rem', '&:hover': { color: 'primary.main' } }}
+        <Link
+          component={RouterLink}
+          to="/"
+          underline="hover"
+          sx={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            height: 20,
+            mb: '12px',
+            fontSize: '0.8125rem',
+            lineHeight: 1,
+            color: '#888',
+            textDecoration: 'none',
+            border: 'none',
+            '&:hover': { color: '#EAEAEA' },
+          }}
         >
-          返回首页
-        </Button>
-        <Box sx={{ mb: 4 }}>
-          <Typography variant="h1" sx={{ fontSize: { xs: '2.5rem', md: '4rem' }, fontWeight: 700, mb: 2 }}>
-            画廊
+          ← 返回首页
+        </Link>
+
+        <Box sx={{ mb: 0 }}>
+          <Typography
+            variant="h1"
+            component="h1"
+            sx={{
+              display: 'flex',
+              alignItems: 'baseline',
+              gap: '14px',
+              fontSize: { xs: '2rem', md: '2.5rem' },
+              fontWeight: 500,
+              textTransform: 'none',
+              letterSpacing: 0,
+              lineHeight: 1.15,
+              color: '#EAEAEA',
+              mb: '6px',
+            }}
+          >
+            <Box component="span">画廊</Box>
+            <Box
+              component="span"
+              sx={{
+                fontFamily: "'Space Grotesk', sans-serif",
+                fontSize: { xs: '0.95rem', md: '1.125rem' },
+                fontWeight: 400,
+                letterSpacing: '0.12em',
+                color: '#888',
+              }}
+            >
+              GALLERY
+            </Box>
           </Typography>
-          <Typography variant="body1" sx={{ fontSize: '1.2rem', color: 'text.secondary', maxWidth: '600px' }}>
-            精选作品集。在这里，光影不再是物理现象，而是叙事的语言。
+          <Typography
+            variant="body1"
+            sx={{
+              fontSize: { xs: '0.875rem', md: '0.9rem' },
+              lineHeight: 1.4,
+              color: 'text.secondary',
+            }}
+          >
+            光影与时间的切片
           </Typography>
         </Box>
 
-        <Stack direction="row" spacing={1} sx={{ mb: 1, flexWrap: 'wrap', gap: 1 }}>
-          <Chip
-            label="全部"
-            onClick={() => handleCategoryFilter('')}
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: '12px', gap: 2 }}>
+          <Box
+            role="group"
+            aria-label="作品分类筛选"
             sx={{
-              bgcolor: !currentCategory ? 'primary.main' : 'rgba(255,255,255,0.08)',
-              color: !currentCategory ? '#000' : '#888',
-              fontWeight: 600,
-              '&:hover': { bgcolor: !currentCategory ? 'primary.main' : 'rgba(255,255,255,0.12)' },
+              display: 'flex',
+              flexWrap: 'nowrap',
+              gap: { xs: '20px', md: '28px' },
+              overflowX: 'auto',
+              scrollbarWidth: 'none',
+              '&::-webkit-scrollbar': { display: 'none' },
             }}
-          />
-          {categories.map((cat) => (
-            <Chip
-              key={cat.id}
-              label={cat.name}
-              onClick={() => handleCategoryFilter(cat.slug)}
-              sx={{
-                bgcolor: currentCategory === cat.slug ? 'primary.main' : 'rgba(255,255,255,0.08)',
-                color: currentCategory === cat.slug ? '#000' : '#888',
-                fontWeight: 600,
-                '&:hover': { bgcolor: currentCategory === cat.slug ? 'primary.main' : 'rgba(255,255,255,0.12)' },
-              }}
-            />
-          ))}
-        </Stack>
+          >
+            {filterItems.map((item) => {
+              const active = currentCategory === item.slug;
+              return (
+                <Box
+                  key={item.slug || 'all'}
+                  component="button"
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => handleCategoryFilter(item.slug)}
+                  sx={{
+                    appearance: 'none',
+                    flexShrink: 0,
+                    bgcolor: 'transparent',
+                    backgroundColor: 'transparent',
+                    border: 'none',
+                    boxShadow: 'none',
+                    outline: 'none',
+                    cursor: 'pointer',
+                    fontFamily: 'inherit',
+                    fontSize: '0.875rem',
+                    lineHeight: '20px',
+                    py: '7px',
+                    px: 0,
+                    paddingBottom: '6px',
+                    borderBottom: active ? '1px solid #E0A458' : '1px solid transparent',
+                    color: active ? '#EAEAEA' : '#8C8C8C',
+                    fontWeight: active ? 500 : 400,
+                    transition: 'color 0.25s ease, border-color 0.25s ease',
+                    '&:hover': { color: '#EAEAEA', bgcolor: 'transparent' },
+                    '&:focus-visible': { color: '#EAEAEA', boxShadow: 'inset 0 -2px 0 #E0A458' },
+                  }}
+                >
+                  {item.name}
+                </Box>
+              );
+            })}
+          </Box>
+          {!isLoading && !isError && total > 0 && (
+            <Typography
+              variant="body2"
+              sx={{ fontSize: '0.75rem', color: '#777', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', flexShrink: 0 }}
+            >
+              {total} 件作品
+            </Typography>
+          )}
+        </Box>
 
-        <Box sx={{ position: 'relative', height: 2, mb: 3, bgcolor: isFetching && !isLoading ? 'rgba(224,164,88,0.1)' : 'transparent', borderRadius: 1 }}>
+        <Box sx={{ position: 'relative', height: 2, mt: '10px', mb: '16px', bgcolor: isFetching && !isLoading ? 'rgba(224,164,88,0.1)' : 'transparent' }}>
           {isFetching && !isLoading && (
             <LinearProgress
               color="primary"
@@ -132,152 +218,142 @@ const GalleryListPage = () => {
         </Box>
 
         <Box ref={listTopRef} data-testid="gallery-list-content">
-          {!isLoading && !isError && total > 0 && (
-            <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3 }}>
-              共 {total} 件作品{pagination ? ` · 第 ${currentPage}/${Math.max(totalPages, 1)} 页` : ''}
-            </Typography>
-          )}
-
         {isLoading ? (
-          <Grid container spacing={3}>
-            {Array.from({ length: 8 }).map((_, i) => (
-              <Grid key={i} size={{ xs: 12, sm: 6, md: 4, lg: 3 }}>
-                <Skeleton variant="rectangular" height={400} sx={{ bgcolor: '#1a1a1a', borderRadius: 1 }} />
-              </Grid>
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))' },
+              gap: { xs: '40px', sm: '32px', md: '44px 32px' },
+            }}
+          >
+            {Array.from({ length: 6 }).map((_, i) => (
+              <Box key={i}>
+                <Skeleton variant="rectangular" sx={{ aspectRatio: i % 3 === 0 ? '16 / 10' : '4 / 5', height: 'auto', bgcolor: '#121212', borderRadius: 0 }} />
+                <Skeleton variant="text" width="45%" sx={{ mt: '14px', bgcolor: '#121212' }} />
+              </Box>
             ))}
-          </Grid>
+          </Box>
         ) : (
-          <Grid container spacing={3}>
-            {works.map((work) => (
-              <Grid key={work.id} size={{ xs: 12, sm: 6, md: 4, lg: 3 }}>
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))' },
+              gap: { xs: '40px', sm: '32px', md: '44px 32px' },
+              alignItems: 'start',
+              transition: 'opacity 0.25s ease',
+              opacity: isFetching && !isLoading ? 0.6 : 1,
+            }}
+          >
+            {works.map((work, index) => {
+              const ratio = Math.min(3, Math.max(0.65, getImageAspectRatio(work.coverImageVariants, 4 / 5)));
+              const year = (work.shootDate || work.publishedAt || '').slice(0, 4);
+              const meta = [work.category?.name, /^\d{4}$/.test(year) ? year : ''].filter(Boolean).join(' · ');
+
+              return (
                 <Box
+                  key={work.id}
                   className="gallery-grid-item interactable"
-                  role="button"
+                  data-work-slug={work.slug}
+                  role="link"
                   tabIndex={0}
+                  aria-label={`查看作品：${work.title}`}
                   onClick={() => navigate(`/gallery/${work.slug}`, { state: { from: location.pathname + location.search } })}
-                  onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate(`/gallery/${work.slug}`, { state: { from: location.pathname + location.search } }); } }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      navigate(`/gallery/${work.slug}`, { state: { from: location.pathname + location.search } });
+                    }
+                  }}
                   sx={{
                     position: 'relative',
-                    height: { xs: 'min(62svh, 420px)', sm: 400 },
-                    bgcolor: '#111',
-                    borderRadius: 1,
-                    overflow: 'hidden',
+                    minWidth: 0,
+                    bgcolor: 'transparent',
+                    borderRadius: 0,
+                    border: 'none',
+                    boxShadow: 'none',
                     cursor: 'pointer',
-                    transition: 'transform 0.5s cubic-bezier(0.165, 0.84, 0.44, 1), box-shadow 0.5s ease',
-                    '&:hover': {
-                      transform: { xs: 'none', md: 'translateY(-8px)' },
-                      boxShadow: { xs: 'none', md: '0 20px 40px rgba(0,0,0,0.5)' },
-                    },
                     '&:focus-visible': {
-                      outline: 'none',
-                      boxShadow: { xs: 'inset 0 0 0 2px #E0A458', md: '0 20px 40px rgba(0,0,0,0.5), inset 0 0 0 2px #E0A458' },
+                      outline: '2px solid #E0A458',
+                      outlineOffset: '6px',
                     },
-                    '&:hover img, &:focus-visible img': { transform: { xs: 'none', md: 'scale(1.04)' } },
-                    '&:hover .overlay, &:focus-visible .overlay': { opacity: { xs: 0, md: 1 } },
-                    '&:hover .info, &:focus-visible .info': { transform: 'translateY(0)' },
+                    '&:hover img, &:focus-visible img': { opacity: 0.88 },
+                    '&:hover .work-caption-title': { color: '#E0A458' },
                   }}
                 >
-                  <ResponsiveImage
-                    src={getImageSource(work.coverImage, work.coverImageVariants, 'thumbnail')}
-                    fallbackSrc={work.coverImage}
-                    srcSet={getImageSrcSet(work.coverImageVariants, 'thumbnail')}
-                    alt={work.title}
-                    sizes="(min-width: 1200px) calc((min(100vw, 1536px) - 96px) / 4), (min-width: 900px) calc((100vw - 72px) / 3), (min-width: 600px) calc((100vw - 48px) / 2), calc(100vw - 48px)"
-                    sx={{
-                      opacity: isFetching && !isLoading ? 0.55 : 1,
-                      pointerEvents: isFetching && !isLoading ? 'none' : 'auto',
-                      width: '100%',
-                      height: '100%',
-                      objectFit: 'cover',
-                      transition: 'transform 0.6s cubic-bezier(0.165, 0.84, 0.44, 1), opacity 0.25s ease',
-                    }}
-                  />
                   <Box
-                    className="overlay"
+                    className="work-cover-frame"
                     sx={{
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
+                      position: 'relative',
                       width: '100%',
-                      height: '100%',
-                      bgcolor: 'rgba(0,0,0,0.3)',
-                      opacity: 0,
-                      transition: 'opacity 0.4s ease',
-                    }}
-                  />
-                  <Box
-                    className="info"
-                    sx={{
-                      position: 'absolute',
-                      bottom: 0,
-                      left: 0,
-                      width: '100%',
-                      maxHeight: '52%',
+                      aspectRatio: String(ratio),
                       overflow: 'hidden',
-                      p: { xs: 2, md: 2.5 },
-                      background: 'linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.65) 60%, transparent 100%)',
-                      transform: { xs: 'translateY(0)', md: 'translateY(100%)' },
-                      transition: 'transform 0.4s cubic-bezier(0.165, 0.84, 0.44, 1)',
+                      bgcolor: '#0A0A0A',
+                      borderRadius: 0,
                     }}
                   >
-                    <Stack direction="row" spacing={0.5} sx={{ mb: 0.75, flexWrap: 'nowrap', overflow: 'hidden' }}>
-                      <Chip
-                        label={work.category?.name || '未分类'}
-                        size="small"
-                        sx={{ height: 20, bgcolor: 'rgba(224,164,88,0.15)', color: 'primary.main', fontSize: '0.7rem', flexShrink: 0 }}
-                      />
-                      {work.tags?.slice(0, 2).map((tag) => (
-                        <Chip
-                          key={tag}
-                          label={tag}
-                          size="small"
-                          sx={{ height: 20, bgcolor: 'rgba(255,255,255,0.12)', color: '#ccc', fontSize: '0.68rem', maxWidth: 96, flexShrink: 1 }}
-                        />
-                      ))}
-                      {work.isFeatured && (
-                        <Chip
-                          label="精选"
-                          size="small"
-                          sx={{ height: 20, bgcolor: 'rgba(224,164,88,0.15)', color: 'primary.main', fontSize: '0.7rem', flexShrink: 0 }}
-                        />
-                      )}
-                    </Stack>
-                    <Typography
-                      variant="h6"
+                    <ResponsiveImage
+                      src={getImageSource(work.coverImage, work.coverImageVariants, 'thumbnail')}
+                      fallbackSrc={work.coverImage}
+                      srcSet={getImageSrcSet(work.coverImageVariants, 'thumbnail')}
+                      alt={work.title}
+                      sizes="(min-width: 1200px) calc((min(100vw, 1536px) - 112px) / 3), (min-width: 600px) calc((100vw - 80px) / 2), calc(100vw - 32px)"
+                      lazy={index >= 3}
+                      fetchPriority={index < 3 ? 'high' : 'auto'}
                       sx={{
-                        fontSize: '1rem',
-                        fontWeight: 600,
-                        lineHeight: 1.4,
-                        display: '-webkit-box',
-                        WebkitLineClamp: 2,
-                        WebkitBoxOrient: 'vertical',
-                        overflow: 'hidden',
+                        display: 'block',
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'cover',
+                        borderRadius: 0,
+                        transition: 'opacity 0.4s ease',
                       }}
-                    >
-                      {work.title}
-                    </Typography>
-                    {work.summary && (
+                    />
+                  </Box>
+
+                  <Box sx={{ mt: '14px', display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 1.5 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'baseline', gap: '8px', minWidth: 0, overflow: 'hidden' }}>
                       <Typography
-                        variant="body2"
+                        className="work-caption-title"
+                        variant="h6"
+                        component="h2"
+                        title={work.title}
                         sx={{
-                          color: 'text.secondary',
-                          mt: 0.5,
-                          fontSize: '0.82rem',
-                          lineHeight: 1.5,
-                          display: '-webkit-box',
-                          WebkitLineClamp: 2,
-                          WebkitBoxOrient: 'vertical',
+                          fontSize: '0.95rem',
+                          fontWeight: 400,
+                          lineHeight: 1.45,
+                          letterSpacing: '0.01em',
+                          textTransform: 'none',
+                          color: '#EAEAEA',
+                          whiteSpace: 'nowrap',
                           overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          transition: 'color 0.3s ease',
                         }}
                       >
-                        {work.summary}
+                        {work.title}
+                      </Typography>
+                      {work.isFeatured && (
+                        <Typography
+                          component="span"
+                          sx={{ flexShrink: 0, fontSize: '0.72rem', lineHeight: 1.4, color: '#E0A458', whiteSpace: 'nowrap' }}
+                        >
+                          精选
+                        </Typography>
+                      )}
+                    </Box>
+                    {meta && (
+                      <Typography
+                        component="span"
+                        sx={{ flexShrink: 0, fontSize: '0.78rem', lineHeight: 1.45, color: '#8C8C8C', whiteSpace: 'nowrap' }}
+                      >
+                        {meta}
                       </Typography>
                     )}
                   </Box>
                 </Box>
-              </Grid>
-            ))}
-          </Grid>
+              );
+            })}
+          </Box>
         )}
 
         {isError && !isLoading && (
@@ -285,7 +361,13 @@ const GalleryListPage = () => {
             <Typography variant="h6" sx={{ color: 'text.secondary', mb: 3 }}>
               {getFriendlyErrorMessage(error, '作品加载失败，请稍后重试')}
             </Typography>
-            <Button variant="outlined" onClick={() => refetch()}>重新加载</Button>
+            <Button
+              variant="contained"
+              onClick={() => refetch()}
+              sx={{ bgcolor: 'primary.main', color: '#000', border: 'none', borderRadius: 0, '&:hover': { bgcolor: 'rgba(224,164,88,0.85)' } }}
+            >
+              重新加载
+            </Button>
           </Box>
         )}
 
@@ -303,7 +385,7 @@ const GalleryListPage = () => {
                 <Button
                   variant="contained"
                   onClick={() => { handleCategoryFilter(''); scrollToListTop(); }}
-                  sx={{ bgcolor: 'primary.main', color: '#000', fontWeight: 600, '&:hover': { bgcolor: 'rgba(224,164,88,0.85)' } }}
+                  sx={{ bgcolor: 'primary.main', color: '#000', border: 'none', borderRadius: 0, fontWeight: 500, '&:hover': { bgcolor: 'rgba(224,164,88,0.85)' } }}
                 >
                   查看全部作品
                 </Button>
@@ -316,7 +398,7 @@ const GalleryListPage = () => {
                 <Button
                   variant="contained"
                   onClick={() => navigate('/')}
-                  sx={{ bgcolor: 'primary.main', color: '#000', fontWeight: 600, '&:hover': { bgcolor: 'rgba(224,164,88,0.85)' } }}
+                  sx={{ bgcolor: 'primary.main', color: '#000', border: 'none', borderRadius: 0, fontWeight: 500, '&:hover': { bgcolor: 'rgba(224,164,88,0.85)' } }}
                 >
                   返回首页
                 </Button>
@@ -326,15 +408,43 @@ const GalleryListPage = () => {
         )}
 
         {!isError && totalPages > 1 && (
-          <Stack alignItems="center" sx={{ mt: 6 }}>
+          <Box sx={{ display: 'flex', justifyContent: 'center', mt: 8 }}>
             <Pagination
               count={totalPages}
               page={currentPage}
               onChange={handlePageChange}
               color="primary"
-              size="large"
+              shape="rounded"
+              size="medium"
+              sx={{
+                '& .MuiPagination-ul': { gap: '6px', flexWrap: 'wrap', justifyContent: 'center' },
+                '& .MuiPaginationItem-root': {
+                  borderRadius: 0,
+                  bgcolor: 'transparent',
+                  backgroundColor: 'transparent',
+                  color: '#888',
+                  minWidth: '36px',
+                  width: '36px',
+                  height: '36px',
+                  fontSize: '0.85rem',
+                  border: 'none',
+                  margin: 0,
+                  boxShadow: 'none',
+                  '&:hover': { bgcolor: 'transparent', color: '#EAEAEA' },
+                  '&.Mui-disabled': { color: 'rgba(255,255,255,0.22)' },
+                },
+                '& .MuiPaginationItem-root.Mui-selected': {
+                  color: '#EAEAEA',
+                  bgcolor: 'transparent',
+                  backgroundColor: 'transparent',
+                  borderBottom: '1px solid #E0A458',
+                  borderRadius: 0,
+                  fontWeight: 500,
+                  '&:hover': { bgcolor: 'transparent', color: '#EAEAEA' },
+                },
+              }}
             />
-          </Stack>
+          </Box>
         )}
         </Box>
       </Container>

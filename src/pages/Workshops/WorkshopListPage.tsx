@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Box, Typography, Container, Grid, Skeleton, Chip, Stack, Button } from '@mui/material';
-import { CalendarToday, LocationOn, People, ArrowBack, PhotoCamera } from '@mui/icons-material';
+import { ArrowBack, PhotoCamera } from '@mui/icons-material';
 import { useGSAP } from '@gsap/react';
 import { gsap } from '@/utils/gsap';
 import { useWorkshops } from '@/hooks/useWorkshops';
@@ -12,11 +12,29 @@ import { getImageSource, getImageSrcSet, isPlaceholderImage } from '@/utils/imag
 import { prefersReducedMotion } from '@/utils/motion';
 
 const statusMap: Record<WorkshopStatus, string> = {
-  draft: '草稿',
-  published: '已发布',
+  draft: '未开放',
+  published: '即将开放',
   registration_open: '报名中',
   full: '已满员',
   closed: '已结束',
+};
+
+const formatCompactDate = (dateStr?: string | null) => {
+  if (!dateStr) return '';
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return '';
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}.${mm}.${dd}`;
+};
+
+const formatListDateRange = (startDate?: string | null, endDate?: string | null) => {
+  const start = formatCompactDate(startDate);
+  const end = formatCompactDate(endDate);
+  if (start && end) return start.slice(0, 4) === end.slice(0, 4) ? `${start} – ${end.slice(5)}` : `${start} – ${end}`;
+  if (start) return `${start} 起`;
+  if (end) return `截至 ${end}`;
+  return '';
 };
 
 const WorkshopListPage = () => {
@@ -28,7 +46,7 @@ const WorkshopListPage = () => {
   useGSAP(() => {
     if (prefersReducedMotion()) return;
     gsap.fromTo('.workshop-grid-item',
-      { y: 50, opacity: 0 },
+      { y: 32, opacity: 0 },
       {
         y: 0,
         opacity: 1,
@@ -44,28 +62,54 @@ const WorkshopListPage = () => {
   }, { scope: containerRef, dependencies: [workshops.length] });
 
   return (
-    <Box ref={containerRef} sx={{ minHeight: '100vh', bgcolor: '#0a0a0a', pt: { xs: 9, md: 12 }, pb: { xs: 8, md: 10 } }}>
+    <Box ref={containerRef} sx={{ minHeight: '100vh', bgcolor: '#080808', pt: { xs: 9.5, md: 11 }, pb: { xs: 8, md: 10 } }}>
       <SEOHead title="摄影研学" description="深入自然与文化的摄影研学之旅。" url="/workshops" />
       <Container maxWidth="xl">
         <Button
+          variant="text"
           onClick={() => navigate('/#photographystudy')}
-          startIcon={<ArrowBack />}
+          startIcon={<ArrowBack sx={{ fontSize: 16 }} />}
           sx={{
-            mb: 4,
-            color: '#EAEAEA',
+            mb: { xs: 3, md: 4 },
+            p: 0,
+            minWidth: 0,
+            minHeight: 24,
+            color: '#9E9E9E',
+            fontSize: '13.6px',
+            fontWeight: 400,
             textTransform: 'none',
-            fontSize: '1rem',
-            '&:hover': { color: 'primary.main' },
+            letterSpacing: '0.02em',
+            border: 'none',
+            bgcolor: 'transparent',
+            boxShadow: 'none',
+            '& .MuiButton-startIcon': { mr: 0.75 },
+            '&:hover': {
+              color: '#FFFFFF',
+              border: 'none',
+              bgcolor: 'transparent',
+              boxShadow: 'none',
+            },
           }}
         >
           返回首页
         </Button>
 
-        <Box sx={{ mb: 6 }}>
-          <Typography variant="h1" sx={{ fontSize: { xs: '2.5rem', md: '4rem' }, fontWeight: 700, mb: 2 }}>
+        <Box sx={{ mb: { xs: 5, md: 6.5 }, borderBottom: '1px solid rgba(255,255,255,0.08)', pb: { xs: 3.5, md: 4.5 } }}>
+          <Typography
+            variant="h1"
+            sx={{
+              fontSize: { xs: '2rem', md: '2.75rem' },
+              fontWeight: 500,
+              color: '#EAEAEA',
+              textTransform: 'none',
+              letterSpacing: '0.01em',
+              lineHeight: 1.25,
+              mb: 2,
+            }}
+          >
             摄影研学
           </Typography>
-          <Typography variant="body1" sx={{ fontSize: '1.2rem', color: 'text.secondary', maxWidth: '600px' }}>
+          <Typography variant="body1" sx={{ fontSize: { xs: '0.9rem', md: '1rem' }, color: 'text.secondary', maxWidth: '600px', lineHeight: 1.75 }}>
             深入自然与文化的摄影研学之旅。与志同道合的摄影爱好者一起，探索世界的美。
           </Typography>
         </Box>
@@ -74,179 +118,209 @@ const WorkshopListPage = () => {
           <Grid container spacing={3}>
             {Array.from({ length: 6 }).map((_, i) => (
               <Grid key={i} size={{ xs: 12, sm: 6, md: 4 }}>
-                <Skeleton variant="rectangular" height={360} sx={{ bgcolor: '#1a1a1a', borderRadius: 1 }} />
+                <Skeleton variant="rectangular" height={360} sx={{ bgcolor: '#1a1a1a', borderRadius: 0 }} />
               </Grid>
             ))}
           </Grid>
         ) : (
-          <Grid container spacing={3}>
-            {workshops.map((ws) => (
-              <Grid key={ws.id} size={{ xs: 12, sm: 6, md: 4 }}>
-                <Box
-                  className="workshop-grid-item interactable"
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => navigate(`/workshops/${ws.slug}`)}
-                  onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate(`/workshops/${ws.slug}`); } }}
-                  sx={{
-                    bgcolor: '#111',
-                    border: ws.isFeatured ? '2px solid' : '1px solid rgba(255,255,255,0.05)',
-                    borderColor: ws.isFeatured ? 'primary.main' : 'transparent',
-                    borderRadius: 1,
-                    overflow: 'hidden',
-                    cursor: 'pointer',
-                    transition: 'all 0.5s cubic-bezier(0.165, 0.84, 0.44, 1)',
-                    '&:hover': {
-                      transform: 'translateY(-8px)',
-                      borderColor: ws.isFeatured ? 'primary.main' : 'rgba(255,255,255,0.2)',
-                      boxShadow: ws.isFeatured ? '0 20px 40px rgba(224, 164, 88, 0.2)' : '0 20px 40px rgba(0,0,0,0.4)',
-                    },
-                    '&:hover img': { transform: 'scale(1.08)' },
-                  }}
-                >
-                  <Box sx={{ position: 'relative', aspectRatio: '16/9', overflow: 'hidden' }}>
-                    {!isPlaceholderImage(ws.coverImage) ? (
-                     <ResponsiveImage
-                       src={getImageSource(ws.coverImage, ws.coverImageVariants, 'thumbnail')}
-                       fallbackSrc={ws.coverImage}
-                       srcSet={getImageSrcSet(ws.coverImageVariants, 'thumbnail')}
-                       alt={ws.title}
-                       sizes="(min-width: 900px) calc((min(100vw, 1200px) - 72px) / 3), (min-width: 600px) calc((100vw - 72px) / 2), calc(100vw - 48px)"
-                      sx={{
-                        width: '100%',
-                        height: '100%',
-                        objectFit: 'cover',
-                        transition: 'transform 0.7s cubic-bezier(0.165, 0.84, 0.44, 1)',
-                      }}
-                     />
-                    ) : (
-                      // 无封面时渲染品牌色渐变占位，避免出现纯黑空块
-                      <Box
-                        aria-hidden
-                        sx={{
-                          width: '100%',
-                          height: '100%',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          background: 'linear-gradient(135deg, rgba(224,164,88,0.16) 0%, rgba(224,164,88,0.04) 55%, rgba(255,255,255,0.02) 100%)',
-                          color: 'rgba(224,164,88,0.55)',
-                        }}
-                      >
-                        <PhotoCamera sx={{ fontSize: 40 }} />
-                      </Box>
-                    )}
-                    {ws.isFeatured && (
+          <Grid container spacing={{ xs: 3, md: 3.5 }}>
+            {workshops.map((ws) => {
+              const isOpen = ws.status === 'registration_open';
+              const dateRange = formatListDateRange(ws.startDate, ws.endDate);
+              return (
+                <Grid key={ws.id} size={{ xs: 12, sm: 6, md: 4 }}>
+                  <Box
+                    className="workshop-grid-item interactable"
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => navigate(`/workshops/${ws.slug}`)}
+                    onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate(`/workshops/${ws.slug}`); } }}
+                    sx={{
+                      bgcolor: '#0D0D0D',
+                      border: '1px solid rgba(255,255,255,0.08)',
+                      borderRadius: '2px',
+                      overflow: 'hidden',
+                      cursor: 'pointer',
+                      transition: 'border-color 0.35s ease, transform 0.35s ease, box-shadow 0.35s ease',
+                      '&:hover': {
+                        transform: 'translateY(-3px)',
+                        borderColor: 'rgba(224,164,88,0.4)',
+                        boxShadow: '0 16px 32px rgba(0,0,0,0.4)',
+                      },
+                      '&:hover img': { transform: 'scale(1.04)' },
+                    }}
+                  >
+                    <Box sx={{ position: 'relative', aspectRatio: '4/3', overflow: 'hidden', bgcolor: '#111' }}>
+                      {!isPlaceholderImage(ws.coverImage) ? (
+                        <ResponsiveImage
+                          src={getImageSource(ws.coverImage, ws.coverImageVariants, 'thumbnail')}
+                          fallbackSrc={ws.coverImage}
+                          srcSet={getImageSrcSet(ws.coverImageVariants, 'thumbnail')}
+                          alt={ws.title}
+                          sizes="(min-width: 900px) calc((min(100vw, 1200px) - 72px) / 3), (min-width: 600px) calc((100vw - 72px) / 2), calc(100vw - 48px)"
+                          sx={{
+                            width: '100%',
+                            height: '100%',
+                            objectFit: 'cover',
+                            objectPosition: 'center 25%',
+                            transition: 'transform 0.7s cubic-bezier(0.165, 0.84, 0.44, 1)',
+                          }}
+                        />
+                      ) : (
+                        <Box
+                          aria-hidden
+                          sx={{
+                            width: '100%',
+                            height: '100%',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            background: 'linear-gradient(135deg, rgba(224,164,88,0.1) 0%, rgba(224,164,88,0.03) 55%, rgba(255,255,255,0.02) 100%)',
+                            color: 'rgba(224,164,88,0.4)',
+                          }}
+                        >
+                          <PhotoCamera sx={{ fontSize: 36 }} />
+                        </Box>
+                      )}
+                      {ws.isFeatured && (
+                        <Chip
+                          label="精选"
+                          size="small"
+                          sx={{
+                            position: 'absolute',
+                            top: 12,
+                            left: 12,
+                            height: 24,
+                            borderRadius: '2px',
+                            bgcolor: 'rgba(10,10,10,0.75)',
+                            color: '#E0A458',
+                            border: '1px solid rgba(224,164,88,0.4)',
+                            fontWeight: 500,
+                            fontSize: '0.72rem',
+                            '& .MuiChip-label': { px: 1 },
+                          }}
+                        />
+                      )}
                       <Chip
-                        label="重磅推出"
+                        label={statusMap[ws.status]}
                         size="small"
                         sx={{
                           position: 'absolute',
                           top: 12,
-                          left: 12,
-                          bgcolor: 'primary.main',
-                          color: '#000',
-                          fontWeight: 600,
-                          fontSize: '0.75rem',
+                          right: 12,
+                          height: 24,
+                          borderRadius: '2px',
+                          bgcolor: 'rgba(10,10,10,0.78)',
+                          color: isOpen ? '#E0A458' : '#B8B8B8',
+                          border: isOpen ? '1px solid rgba(224,164,88,0.35)' : '1px solid rgba(255,255,255,0.16)',
+                          fontWeight: 400,
+                          fontSize: '0.72rem',
+                          letterSpacing: '0.04em',
+                          '& .MuiChip-label': { px: 1 },
                         }}
                       />
-                    )}
-                    <Chip
-                      label={statusMap[ws.status]}
-                      size="small"
-                      sx={{
-                        position: 'absolute',
-                        top: 12,
-                        right: 12,
-                        bgcolor: ws.status === 'registration_open' ? 'rgba(76,175,80,0.9)' : ws.status === 'full' ? 'rgba(244,67,54,0.9)' : 'rgba(255,255,255,0.2)',
-                        color: '#fff',
-                        fontWeight: 600,
-                        fontSize: '0.75rem',
-                      }}
-                    />
-                  </Box>
+                    </Box>
 
-                  <Stack spacing={1.5} sx={{ p: { xs: 2, sm: 3 } }}>
-                    <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', gap: 0.5 }}>
-                      {ws.tags.map((tag) => (
+                    <Stack spacing={1.5} sx={{ p: { xs: 2.25, sm: 2.75 } }}>
+                      <Typography
+                        variant="h6"
+                        sx={{
+                          fontSize: '1.05rem',
+                          fontWeight: 500,
+                          color: '#EAEAEA',
+                          lineHeight: 1.45,
+                          letterSpacing: '0.01em',
+                        }}
+                      >
+                        {ws.title}
+                      </Typography>
+
+                      {ws.summary && (
+                        <Typography variant="body2" sx={{ color: '#999', fontSize: '0.85rem', lineHeight: 1.65, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                          {ws.summary}
+                        </Typography>
+                      )}
+
+                      <Stack spacing={0.6} sx={{ pt: 0.25 }}>
+                        {dateRange && (
+                          <Typography sx={{ color: '#A8A8A8', fontSize: '0.82rem', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+                            {dateRange}
+                          </Typography>
+                        )}
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, fontSize: '0.8rem', color: '#888' }}>
+                          <Typography component="span" sx={{ fontSize: 'inherit', color: 'inherit' }}>{ws.location || '地点待定'}</Typography>
+                          {ws.capacity ? (
+                            <Typography component="span" sx={{ fontSize: 'inherit', color: 'inherit', whiteSpace: 'nowrap' }}>
+                              限 {ws.capacity} 人
+                            </Typography>
+                          ) : null}
+                        </Box>
+                      </Stack>
+
+                      {ws.tags.length > 0 && (
+                        <Stack direction="row" spacing={0.75} sx={{ flexWrap: 'wrap', gap: 0.75 }}>
+                          {ws.tags.map((tag) => (
+                            <Chip
+                              key={tag}
+                              label={tag}
+                              size="small"
+                              sx={{
+                                height: 24,
+                                borderRadius: '2px',
+                                bgcolor: 'transparent',
+                                border: '1px solid rgba(255,255,255,0.1)',
+                                color: '#A8A8A8',
+                                fontSize: '0.75rem',
+                                '& .MuiChip-label': { px: 1 },
+                              }}
+                            />
+                          ))}
+                        </Stack>
+                      )}
+
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pt: 1.25, mt: 'auto', borderTop: '1px solid rgba(255,255,255,0.07)' }}>
+                        <Typography sx={{ color: '#E0A458', fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: '1.05rem' }}>
+                          {ws.priceText}
+                        </Typography>
                         <Chip
-                          key={tag}
-                          label={tag}
+                          label={ws.level}
                           size="small"
                           sx={{
-                            bgcolor: ws.isFeatured ? 'rgba(224,164,88,0.2)' : 'rgba(255,255,255,0.05)',
-                            color: ws.isFeatured ? 'primary.main' : 'text.secondary',
-                            fontSize: '0.7rem',
+                            height: 24,
+                            borderRadius: '2px',
+                            bgcolor: 'rgba(255,255,255,0.04)',
+                            color: '#A8A8A8',
+                            fontSize: '0.72rem',
+                            '& .MuiChip-label': { px: 1 },
                           }}
                         />
-                      ))}
+                      </Box>
                     </Stack>
-
-                    <Typography variant="h6" sx={{ fontWeight: 600, lineHeight: 1.3 }}>
-                      {ws.title}
-                    </Typography>
-
-                    {ws.summary && (
-                      <Typography variant="body2" sx={{ color: 'text.secondary', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                        {ws.summary}
-                      </Typography>
-                    )}
-
-                    <Stack spacing={0.5}>
-                      {ws.startDate && (
-                        <Stack direction="row" spacing={1} alignItems="center">
-                          <CalendarToday sx={{ color: 'primary.main', fontSize: 16 }} />
-                          <Typography variant="body2" sx={{ color: '#888', fontSize: '0.85rem' }}>
-                            {new Date(ws.startDate).toLocaleDateString('zh-CN')}
-                            {ws.endDate ? ` - ${new Date(ws.endDate).toLocaleDateString('zh-CN')}` : ''}
-                          </Typography>
-                        </Stack>
-                      )}
-                      {ws.location && (
-                        <Stack direction="row" spacing={1} alignItems="center">
-                          <LocationOn sx={{ color: 'primary.main', fontSize: 16 }} />
-                          <Typography variant="body2" sx={{ color: '#888', fontSize: '0.85rem' }}>{ws.location}</Typography>
-                        </Stack>
-                      )}
-                      {ws.capacity && (
-                        <Stack direction="row" spacing={1} alignItems="center">
-                          <People sx={{ color: 'primary.main', fontSize: 16 }} />
-                          <Typography variant="body2" sx={{ color: '#888', fontSize: '0.85rem' }}>
-                            {ws.enrolledCount}/{ws.capacity}人
-                          </Typography>
-                        </Stack>
-                      )}
-                    </Stack>
-
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pt: 1 }}>
-                      <Typography variant="h6" sx={{ color: 'primary.main', fontWeight: 600 }}>
-                        {ws.priceText}
-                      </Typography>
-                      <Chip
-                        label={ws.level}
-                        size="small"
-                        sx={{ bgcolor: 'rgba(255,255,255,0.08)', color: '#888' }}
-                      />
-                    </Box>
-                  </Stack>
-                </Box>
-              </Grid>
-            ))}
+                  </Box>
+                </Grid>
+              );
+            })}
           </Grid>
         )}
 
         {isError && !isLoading && (
           <Box sx={{ textAlign: 'center', py: 10 }}>
-            <Typography variant="h6" sx={{ color: 'text.secondary', mb: 3 }}>
+            <Typography variant="h6" sx={{ color: 'text.secondary', mb: 3, fontSize: '1rem' }}>
               研学活动加载失败，请稍后重试
             </Typography>
-            <Button variant="outlined" onClick={() => refetch()}>重新加载</Button>
+            <Button
+              variant="outlined"
+              onClick={() => refetch()}
+              sx={{ borderColor: 'rgba(224,164,88,0.4)', color: '#E0A458', borderRadius: '2px', height: 44, '&:hover': { borderColor: '#E0A458', bgcolor: 'transparent' } }}
+            >
+              重新加载
+            </Button>
           </Box>
         )}
 
         {!isError && !isLoading && workshops.length === 0 && (
           <Box sx={{ textAlign: 'center', py: 10 }}>
-            <Typography variant="h6" sx={{ color: 'text.secondary' }}>
+            <Typography variant="h6" sx={{ color: 'text.secondary', fontSize: '1rem' }}>
               暂无研学活动
             </Typography>
           </Box>

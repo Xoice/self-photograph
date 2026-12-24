@@ -5,7 +5,7 @@ import { PhotoLibraryOutlined } from '@mui/icons-material';
 import { useGalleryWorks } from '@/hooks/useGalleryWorks';
 import { useNavigate } from 'react-router-dom';
 import ResponsiveImage from '@/components/ui/ResponsiveImage';
-import { getImageSource, getImageSrcSet } from '@/utils/imageVariants';
+import { getImageSource, getImageSrcSet, getImageAspectRatio } from '@/utils/imageVariants';
 import SectionSkeleton from '@/components/ui/SectionSkeleton';
 import { scrollToPositionImmediate } from '@/utils/navigation';
 
@@ -190,79 +190,110 @@ const GallerySection = () => {
     navigate(`/gallery/${slug}`);
   };
 
-  const cardSx = {
-    width: { xs: 'min(76vw, 340px)', md: 400 },
-    height: { xs: 'min(62svh, 480px)', md: 'min(600px, 56vh)' },
-    minHeight: { xs: 300, md: 340 },
+  const cardFrameSx = {
     flexShrink: 0,
     position: 'relative',
-    overflow: 'hidden',
-    borderRadius: 1,
-    bgcolor: '#111',
+    bgcolor: 'transparent',
+    borderRadius: 0,
     cursor: 'pointer',
-    transition: 'transform 0.5s cubic-bezier(0.165,0.84,0.44,1), box-shadow 0.5s ease',
-    scrollSnapAlign: 'center' as const,
-    '&:hover': {
-      transform: { xs: 'none', md: 'translateY(-8px)' },
-      boxShadow: { xs: 'none', md: '0 20px 40px rgba(0,0,0,0.5)' },
-    },
+    scrollSnapAlign: 'start' as const,
     '&:focus-visible': {
-      outline: 'none',
-      boxShadow: { xs: 'inset 0 0 0 2px #E0A458', md: '0 20px 40px rgba(0,0,0,0.5), inset 0 0 0 2px #E0A458' },
+      outline: '1px solid rgba(224,164,88,0.6)',
+      outlineOffset: '4px',
+      boxShadow: 'none',
     },
-    '&:hover img': { transform: { xs: 'none', md: 'scale(1.08)' } },
-    '&:hover .gallery-summary': { maxHeight: 80, opacity: 1, mt: 1 },
+    '&:hover img': {
+      opacity: 0.9,
+      transform: { xs: 'none', md: 'scale(1.02)' },
+    },
   };
 
-  const infoOverlaySx = {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    width: '100%',
-    p: { xs: 2.5, md: 3 },
-    background: 'linear-gradient(to top, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.45) 65%, transparent 100%)',
+  const getCardSx = (isLandscape: boolean) => ({
+    ...cardFrameSx,
+    width: isLandscape
+      ? { xs: 'min(88vw, 380px)', md: 'clamp(540px, 48vw, 720px)' }
+      : { xs: 'min(76vw, 340px)', md: 'calc(min(54vh, 500px) * 3 / 4)' },
+  });
+
+  const skeletonCardSx = {
+    ...cardFrameSx,
+    cursor: 'default',
+    width: { xs: 'min(76vw, 340px)', md: 420 },
+    height: { xs: 'calc(min(88vw, 380px) * 2 / 3 + 68px)', md: 'calc(min(54vh, 500px) + 68px)' },
+    minHeight: { xs: 0, md: 388 },
+    '&:hover img': { opacity: 1, transform: 'none' },
   };
 
-  const renderCardBody = (work: (typeof works)[number]) => (
-    <>
-      <ResponsiveImage
-        src={getImageSource(work.coverImage, work.coverImageVariants, 'thumbnail')}
-        fallbackSrc={work.coverImage}
-        srcSet={getImageSrcSet(work.coverImageVariants, 'thumbnail')}
-        alt={work.title}
-        sizes="(min-width: 900px) 400px, min(76vw, 340px)"
-        sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', transition: 'transform 0.7s cubic-bezier(0.165,0.84,0.44,1)' }}
-      />
-      <Box className="gallery-info" sx={infoOverlaySx}>
-        {work.category?.name && (
-          <Typography variant="caption" sx={{ color: 'primary.main', display: 'block', mb: 0.5, letterSpacing: '0.08em' }}>
-            {work.category.name}
-          </Typography>
-        )}
-        <Typography variant="h6" sx={{ fontSize: '1.15rem', fontWeight: 600, lineHeight: 1.3, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-          {work.title}
-        </Typography>
-        {work.summary && (
-          <Typography
-            className="gallery-summary"
-            variant="body2"
+  const renderCardBody = (work: (typeof works)[number]) => {
+    const isLandscape = getImageAspectRatio(work.coverImageVariants, 4 / 5) >= 1.2;
+    return (
+      <>
+        <Box
+          className="gallery-image-stage"
+          data-orientation={isLandscape ? 'landscape' : 'portrait'}
+          sx={{
+            position: 'relative',
+            width: '100%',
+            aspectRatio: { xs: isLandscape ? '3 / 2' : '3 / 4', md: 'auto' },
+            height: { xs: 'auto', md: 'min(54vh, 500px)' },
+            minHeight: { xs: 0, md: 320 },
+            overflow: 'hidden',
+            bgcolor: '#000',
+            borderRadius: 0,
+          }}
+        >
+          <ResponsiveImage
+            src={getImageSource(work.coverImage, work.coverImageVariants, 'thumbnail')}
+            fallbackSrc={work.coverImage}
+            srcSet={getImageSrcSet(work.coverImageVariants, 'thumbnail')}
+            alt={work.title}
+            sizes={isLandscape ? '(min-width: 900px) 691px, 88vw' : '(min-width: 900px) 365px, 76vw'}
             sx={{
-              color: 'rgba(234,234,234,0.85)',
-              maxHeight: 0,
-              opacity: 0,
+              width: '100%',
+              height: '100%',
+              objectFit: 'cover',
+              display: 'block',
+              borderRadius: 0,
+              transition: 'opacity 0.4s ease, transform 0.6s ease',
+            }}
+          />
+        </Box>
+        <Box className="gallery-caption" sx={{ pt: 1.5, minHeight: 68, bgcolor: 'transparent' }}>
+          <Typography
+            variant="caption"
+            sx={{
+              color: '#8C8C8C',
+              display: 'block',
+              fontSize: '0.75rem',
+              lineHeight: 1.4,
+              minHeight: '1.05rem',
+              letterSpacing: '0.08em',
+              whiteSpace: 'nowrap',
               overflow: 'hidden',
-              transition: 'max-height 0.35s ease, opacity 0.35s ease, margin-top 0.35s ease',
-              display: '-webkit-box',
-              WebkitLineClamp: 2,
-              WebkitBoxOrient: 'vertical',
+              textOverflow: 'ellipsis',
             }}
           >
-            {work.summary}
+            {work.category?.name || ''}
           </Typography>
-        )}
-      </Box>
-    </>
-  );
+          <Typography
+            variant="body2"
+            sx={{
+              fontSize: '0.95rem',
+              fontWeight: 400,
+              color: '#EAEAEA',
+              lineHeight: 1.45,
+              mt: 0.25,
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+          >
+            {work.title}
+          </Typography>
+        </Box>
+      </>
+    );
+  };
 
   if (isEmpty) {
     return (
@@ -339,7 +370,7 @@ const GallerySection = () => {
                 count={8}
                 variant="rectangular"
                 layout="horizontal"
-                itemSx={cardSx}
+                itemSx={skeletonCardSx}
                 containerSx={{ gap: '1rem' }}
               />
             : works.map((work) => (
@@ -350,7 +381,7 @@ const GallerySection = () => {
                   tabIndex={0}
                   onClick={() => handleWorkClick(work.slug)}
                   onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleWorkClick(work.slug); } }}
-                  sx={cardSx}
+                  sx={getCardSx(getImageAspectRatio(work.coverImageVariants, 4 / 5) >= 1.2)}
                 >
                   {renderCardBody(work)}
                 </Box>
@@ -425,7 +456,7 @@ const GallerySection = () => {
                   count={8}
                   variant="rectangular"
                   layout="horizontal"
-                  itemSx={cardSx}
+                  itemSx={skeletonCardSx}
                   containerSx={{ gap: '2rem', px: 4, width: 'max-content' }}
                 />
               : works.map((work) => (
@@ -436,7 +467,7 @@ const GallerySection = () => {
                     tabIndex={0}
                     onClick={() => handleWorkClick(work.slug)}
                     onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleWorkClick(work.slug); } }}
-                    sx={cardSx}
+                    sx={getCardSx(getImageAspectRatio(work.coverImageVariants, 4 / 5) >= 1.2)}
                   >
                     {renderCardBody(work)}
                   </Box>

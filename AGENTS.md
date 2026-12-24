@@ -51,6 +51,7 @@ npm run prisma:seed  # 非 production 默认 admin@xoice.com / admin123；produc
 
 - **Lenis 与 GSAP 高危**：`src/App.tsx` 创建 Lenis 并同步 `ScrollTrigger.update`；不要移除 Lenis 或破坏其他 Section 的 ScrollTrigger。`GallerySection` 横向滚动当前是原生 `position: sticky` + rAF `translateX`（**不是** GSAP pin），改动后仍需实测横滚。
 - **Hero 首屏规则**：满足 `canvasEligible && !reducedMotion` 时，Hero 直接首帧挂载 `HeroCanvas`，`HeroFallback` 深色渐变垫底，**不得**再拉精选作品背景图或恢复图片 `onLoad` 门控（会引入 1~2 秒闪图）；只有低功耗或减少动态效果的降级分支才拉 1 条精选封面且用 `medium` 档。
+- **原画幅字段（画廊不裁切依赖）**：后端 `coverImageVariants` / `imageVariants` 现已携带 `width`/`height`（原图像素尺寸，外链图或缺 MediaAsset 时为 `null`）；前端卡片与详情用 `getImageAspectRatio(variants, fallback)` 读取比例避免硬裁横幅作品，不要退回写死 `aspectRatio` 裁一切。
 - **图片变体必须走对档位**：
   - 卡片/列表优先 `thumbnail`（400w）或按场景用 `medium`（1200w），`srcSet` 用 `getImageSrcSet(variants, preferred)` 裁剪候选，避免浏览器挑到 1200w/2400w。
   - 灯箱当前图与相邻预加载用 `detail`，不要预加载 `original`（原图可达数 MB ~ 10MB）。
