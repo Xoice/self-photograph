@@ -63,21 +63,50 @@ function Footer() {
   const navigate = useNavigate();
   if (location.pathname.startsWith('/admin')) return null;
 
-  return (
-    <Box component="footer" sx={{ py: 6, pb: 'calc(3rem + env(safe-area-inset-bottom))', px: { xs: 2, md: 4 }, borderTop: '1px solid rgba(255,255,255,0.08)', bgcolor: '#060606' }}>
-      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, justifyContent: 'space-between', alignItems: { xs: 'flex-start', md: 'center' }, gap: 3, mb: 4 }}>
-        {/* 品牌 + 版权 */}
-        <Box>
-          <Typography sx={{ fontSize: '1.2rem', fontWeight: 700, color: 'text.primary', mb: 0.5 }}>
-            {config?.brandName || 'Xoice'} Photography
-          </Typography>
-          <Typography variant="caption" sx={{ color: '#999' }}>
-            &copy; {year} All rights reserved.
-          </Typography>
-        </Box>
+  const brandLabel = `${config?.brandName || 'XOICE'} Photography`;
+  const linkSx = {
+    color: '#B0B0B0',
+    fontSize: '0.85rem',
+    lineHeight: 1.4,
+    textDecoration: 'none',
+    transition: 'color 0.2s ease',
+    display: 'inline-flex',
+    alignItems: 'center',
+    minHeight: 40,
+    py: 0.75,
+    px: 0.5,
+    '&:hover': { color: 'primary.main' },
+  };
 
-        {/* 快速导航 */}
-        <Box sx={{ display: 'flex', columnGap: { xs: 1.5, md: 3 }, rowGap: 1, flexWrap: 'wrap' }}>
+  return (
+    <Box
+      component="footer"
+      data-testid="site-footer"
+      sx={{
+        bgcolor: 'background.default',
+        borderTop: '1px solid rgba(255,255,255,0.08)',
+        px: { xs: 2.5, md: 5 },
+        pt: { xs: 4, md: 5 },
+        pb: 'calc(24px + env(safe-area-inset-bottom, 0px))',
+      }}
+    >
+      <Box
+        sx={{
+          display: 'flex',
+          flexDirection: { xs: 'column', md: 'row' },
+          justifyContent: 'space-between',
+          alignItems: { xs: 'flex-start', md: 'center' },
+          gap: { xs: 2.5, md: 3 },
+        }}
+      >
+        <Typography sx={{ fontSize: '0.95rem', fontWeight: 600, letterSpacing: '0.04em', color: '#EAEAEA', lineHeight: 1.4 }}>
+          {brandLabel}
+        </Typography>
+
+        <Box
+          data-testid="footer-links"
+          sx={{ display: 'flex', flexWrap: 'wrap', columnGap: { xs: 1.5, md: 3.5 }, rowGap: 0.5, mx: -0.5 }}
+        >
           {[
             { label: '首页', to: '/', hash: '#hero' },
             { label: '画廊', to: '/gallery' },
@@ -93,36 +122,42 @@ function Footer() {
                 event.preventDefault();
                 handleNavigation(item.hash!.slice(1), navigate, location);
               } : undefined}
-              sx={{ color: '#A0A0A0', fontSize: '0.85rem', textDecoration: 'none', transition: 'color 0.3s', display: 'inline-flex', alignItems: 'center', minWidth: 44, minHeight: 44, px: { xs: 0.75, md: 0 }, '&:hover': { color: 'primary.main' } }}
+              sx={linkSx}
             >
               {item.label}
             </Typography>
           ))}
-        </Box>
-
-        {/* 社交媒体 */}
-        {bilibili && (
-          <Box sx={{ display: 'flex', gap: 2 }}>
+          {bilibili && (
             <Typography
               component="a"
               href={bilibili}
               target="_blank"
               rel="noopener noreferrer"
-              sx={{ color: '#999', fontSize: '0.85rem', textDecoration: 'none', transition: 'color 0.3s', display: 'inline-flex', alignItems: 'center', minWidth: 44, minHeight: 44, '&:hover': { color: 'primary.main' } }}
+              sx={linkSx}
             >
-              B站空间
+              B 站空间
             </Typography>
-          </Box>
-        )}
+          )}
+        </Box>
       </Box>
 
-      {/* 底部信息 */}
-      <Box sx={{ borderTop: '1px solid rgba(255,255,255,0.06)', pt: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
-        <Typography variant="caption" sx={{ color: '#9E9E9E' }}>
-          {config?.footerText || 'Designed with React 19'}
+      <Box
+        sx={{
+          borderTop: '1px solid rgba(255,255,255,0.06)',
+          pt: 2.5,
+          mt: { xs: 3, md: 3.5 },
+          display: 'flex',
+          flexDirection: { xs: 'column', md: 'row' },
+          justifyContent: 'space-between',
+          alignItems: { xs: 'flex-start', md: 'center' },
+          gap: 1,
+        }}
+      >
+        <Typography variant="caption" sx={{ fontSize: '0.75rem', color: '#8C8C8C', lineHeight: 1.5 }}>
+          &copy; {year} {config?.brandName || 'XOICE'}. All rights reserved.
         </Typography>
-        <Typography variant="caption" sx={{ color: '#9E9E9E' }}>
-          Capturing the soul of the county & stars.
+        <Typography variant="caption" sx={{ fontSize: '0.75rem', color: '#8C8C8C', lineHeight: 1.5 }}>
+          {config?.footerText || '记录县城与星空之间'}
         </Typography>
       </Box>
     </Box>

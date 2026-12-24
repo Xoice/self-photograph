@@ -137,7 +137,7 @@ const Navbar = () => {
           py: 2,
           pt: 'calc(1rem + env(safe-area-inset-top))',
           zIndex: 100,
-          bgcolor: 'rgba(6,6,6,0.86)',
+          bgcolor: '#060606',
           borderBottom: '1px solid rgba(255,255,255,0.06)',
           color: '#EAEAEA',
         }}

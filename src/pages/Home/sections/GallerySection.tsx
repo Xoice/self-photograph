@@ -530,10 +530,12 @@ const GallerySection = () => {
         </Box>
       </Box>
 
-      <Box sx={{ display: 'flex', justifyContent: 'center', py: 8, bgcolor: '#060606' }}>
-        <Button variant="outlined" onClick={() => navigate('/gallery')} className="interactable" sx={{ px: 4, py: 1.25, borderRadius: 0, textTransform: 'none' }}>
-          查看全部作品
-        </Button>
+      <Box sx={{ bgcolor: '#060606', pt: { xs: 3, md: 2 }, pb: { xs: 6, md: 8 } }}>
+        <Container maxWidth="xl">
+          <Button variant="outlined" onClick={() => navigate('/gallery')} className="interactable" sx={{ px: 3.5, py: 1.25, borderRadius: 0, textTransform: 'none' }}>
+            查看全部作品
+          </Button>
+        </Container>
       </Box>
     </>
   );
